@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora Eléctrica NOM-001-SEDE-2012 · Beta</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['"IBM Plex Sans"','system-ui','sans-serif'],mono:['"IBM Plex Mono"','ui-monospace','monospace']},colors:{white:'var(--sf)',gray:{50:'var(--g50)',100:'var(--g100)',200:'var(--g200)',300:'var(--g300)',400:'var(--g400)',500:'var(--g500)',600:'var(--g600)',700:'var(--g700)',800:'var(--g800)',900:'var(--g900)'},green:{50:'var(--a50)',100:'var(--a100)',200:'var(--a200)',300:'var(--a300)',700:'var(--a700)',800:'var(--a800)',900:'var(--a900)'},red:{50:'var(--r50)',300:'var(--r300)',600:'var(--r600)',700:'var(--r700)',800:'var(--r800)'}}}}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.75.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+:root{--bg:#ECF4F7;--sf:#F8FBFC;--g50:#E3ECF1;--g100:#D9E4EB;--g200:#C9D7E1;--g300:#B3C3D0;--g400:#8693A9;--g500:#667189;--g600:#4B5672;--g700:#35405F;--g800:#26325A;--g900:#192853;--a50:#E3EAF6;--a100:#D2DCF0;--a200:#B5C4E4;--a300:#8D9FCB;--a700:#4A5E9A;--a800:#192853;--a900:#101B3D;--hi:#FF5A0A;--hi-soft:rgba(255,90,10,.30);--r50:#F6E6E3;--r300:#D9A8A1;--r600:#B24A40;--r700:#9C3F36;--r800:#85352E;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0D1530;--sf:#131D3E;--g50:#18234A;--g100:#1E2B55;--g200:#293762;--g300:#37457A;--g400:#7684A9;--g500:#93A1C3;--g600:#A9B6D4;--g700:#C3CCE3;--g800:#D8DFEF;--g900:#ECF4F7;--a50:#18244F;--a100:#202F62;--a200:#2E3F7A;--a300:#475C9C;--a700:#8FA4DB;--a800:#C2CFF0;--a900:#E0E8FA;--hi:#FF6A1F;--hi-soft:rgba(255,106,31,.34);--r50:#34202B;--r300:#6E3F45;--r600:#E58C84;--r700:#EA9D96;--r800:#F0ADA7}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--g900);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.rounded-xl{border-radius:6px}.shadow-sm{box-shadow:none}
+.hud{position:relative}
+.hud::before,.hud::after{content:'';position:absolute;width:10px;height:10px;pointer-events:none;border:0 solid var(--hi);opacity:.55;transition:width .2s,height .2s,opacity .2s}
+.hud::before{top:0;left:0;border-top-width:2px;border-left-width:2px}
+.hud::after{bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}
+.hud:hover::before,.hud:hover::after{width:16px;height:16px;opacity:1}
+button{transition:background-color .15s,box-shadow .2s,transform .1s,color .15s}
+button:hover:not(:disabled){box-shadow:0 0 0 1px var(--hi),0 4px 14px -8px var(--hi)}
+button:active:not(:disabled){transform:translateY(1px)}
+input:focus,select:focus{outline:none;border-color:var(--hi)!important;box-shadow:0 0 0 3px var(--hi-soft)!important}
+nav button:hover{box-shadow:none}
+nav button svg{transition:transform .2s,color .2s}
+nav button:hover svg{transform:translateY(-1px) scale(1.12);color:var(--a700)}
+nav button.tab-on{border-color:var(--hi)!important}
+nav button.tab-on svg{color:var(--a700)}
+.pulse{width:7px;height:7px;border-radius:50%;background:var(--hi);box-shadow:0 0 0 0 var(--hi-soft);animation:pl 2s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){.pulse,.flash{animation:none}button,nav button svg{transition:none}}
+.flash{display:inline-block;animation:fl 1.4s ease-out}
+@keyframes fl{from{background:var(--a200)}to{background:transparent}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useReducer,useMemo,useState,useEffect,useRef}=React;
+const html=htm.bind(React.createElement);
+const cx=(...a)=>a.filter(Boolean).join(' ');
+const fmt=(n,d=2)=>Number(n).toLocaleString('es-MX',{minimumFractionDigits:d,maximumFractionDigits:d});
+const inp='border border-gray-300 rounded-md px-2 py-1 text-sm w-full bg-white focus:outline-none focus:ring-2 focus:ring-green-700';
+const card='hud bg-white border border-gray-200 rounded-xl shadow-sm';
+
+/* ---------- Tablas (referenciales: Cu 75 °C, Tabla 310-15(b)(16), 430-250, 240-6) ---------- */
+const SIS={'127 V · 1F-2H':{ll:127,ln:127,f:1,one:true},'120/240 V · 1F-3H':{ll:240,ln:120,f:1},'220/127 V · 2F-3H':{ll:220,ln:127,f:1},'220Y/127 V · 3F-4H':{ll:220,ln:127,f:3},'440Y/254 V · 3F-4H':{ll:440,ln:254,f:3},'480Y/277 V · 3F-4H':{ll:480,ln:277,f:3}};
+const CT=[['14',15,20,25,0,0,0,10.2],['12',20,25,30,0,0,0,6.6],['10',30,35,40,0,0,0,3.9],['8',40,50,55,30,40,45,2.56],['6',55,65,75,40,50,55,1.61],['4',70,85,95,55,65,75,1.02],['3',85,100,115,65,75,85,.82],['2',95,115,130,75,90,100,.66],['1/0',125,150,170,100,120,135,.43],['2/0',145,175,195,115,135,150,.33],['3/0',165,200,225,130,155,175,.27],['4/0',195,230,260,150,180,205,.21],['250',215,255,290,170,205,230,.19],['300',240,285,320,195,230,260,.16],['350',260,310,350,210,250,280,.14],['400',280,335,380,225,270,305,.12],['500',320,380,430,260,310,350,.1],['600',350,420,475,285,340,385,.085],['750',385,475,535,320,385,435,.07],['1000',445,545,615,375,445,500,.058]];
+const CN=CT.map(c=>c[0]);
+const INS={'TW':[60,'W'],'THW':[75,'W'],'THW-LS':[75,'W'],'THHW':[75,'W'],'THHW-LS':[75,'W'],'THWN':[75,'N'],'THHN':[90,'N'],'THWN-2':[90,'N'],'THHN/THWN-2':[90,'N'],'XHHW':[75,'W'],'XHHW-2':[90,'W'],'XHH':[90,'W'],'RHW':[75,'W'],'RHW-2':[90,'W'],'RHH':[90,'W'],'USE':[75,'W'],'USE-2':[90,'W'],'SIS':[90,'W']};
+const FTC={60:[1.08,1,.91,.82,.71,.58,.41,0,0],75:[1.05,1,.94,.88,.82,.75,.67,.58,.33],90:[1.04,1,.96,.91,.87,.82,.76,.71,.58]};
+const ftc=(t,c)=>{const i=[25,30,35,40,45,50,55,60,70].findIndex(x=>t<=x);return i<0?0:FTC[c][i]};
+const ARN={'14':6.26,'12':8.58,'10':13.61,'8':23.55,'6':32.71,'4':53.16,'3':62.77,'2':74.71,'1/0':119.7,'2/0':143.4,'3/0':172.8,'4/0':215.5};
+const GT=[[15,'14'],[20,'12'],[60,'10'],[100,'8'],[200,'6'],[300,'4'],[400,'3'],[500,'2'],[600,'1/0'],[800,'1/0'],[1000,'2/0'],[1200,'3/0']];
+const gnd=i=>(GT.find(g=>g[0]>=i)||GT[GT.length-1])[1];
+const ao=(c,a)=>INS[a]&&INS[a][1]==='N'?(ARN[c]||AREA[c]*.87):AREA[c];
+const AREA={'14':8.97,'12':11.68,'10':15.68,'8':28.19,'6':46.84,'4':62.77,'3':73.16,'2':86,'1/0':143.4,'2/0':168,'3/0':197.4,'4/0':232.9,'250':296.5,'300':340.7,'350':384.8,'400':427,'500':509.7,'600':627.7,'750':798.5,'1000':1013};
+const TUB={PVC:[15.3,20.4,26.1,34.5,40.4,52,62.1,77.3,89.4,101.5],EMT:[15.8,20.9,26.6,35.1,40.9,52.5,69.4,85.2,97.4,110.1]};
+const DN=[['1/2',16],['3/4',21],['1',27],['1-1/4',35],['1-1/2',41],['2',53],['2-1/2',63],['3',78],['3-1/2',91],['4',103]];
+const MONO=[1,1.5,2,3,5,7.5,10,15,25,37.5,50,75,100,167,250,333,500],TRI=[15,30,45,75,112.5,150,225,300,500,750,1000,1500,2000,2500],KR=[1,4,9,13,20,30,40,50];
+const FO={1:['A','B','C'],2:['AB','BC','AC'],3:['ABC']};
+const TSV={'220Y/127 V · 3F-4H':{ll:220,f:3},'208Y/120 V · 3F-4H':{ll:208,f:3},'480Y/277 V · 3F-4H':{ll:480,f:3},'240/120 V · 1F-3H':{ll:240,f:1}};
+const TS0={vs:'220Y/127 V · 3F-4H',res:'20',eta:'98',z:'4',kvaOv:'',ovSec:''};
+const STD=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250,300,350,400,450,500,600,700,800,1000,1200,1600,2000];
+const HP=[[.5,2.2],[.75,3.2],[1,4.2],[1.5,6],[2,6.8],[3,9.6],[5,15.2],[7.5,22],[10,28],[15,42],[20,54],[25,68],[30,80],[40,104],[50,130],[60,154],[75,192],[100,248]];
+const up=(a,x)=>a.find(v=>v>=x)||a[a.length-1];
+const ftemp=t=>t<=20?1.08:t<=25?1.05:t<=30?1:t<=35?.94:t<=40?.88:t<=45?.82:t<=50?.75:t<=55?.67:t<=60?.58:.33;
+const TABS=['Datos','Transformador','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Diagrama Unifilar','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
+const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','transformador seco','otros'];
+const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
+const ARR={'Tensión plena':[6,2.5],'Tensión reducida':[4,2],'Arrancador suave':[3,1.75],'Variador de frecuencia':[1.5,1.25]};
+const tabs0=[{id:'TG-1',tipo:'TG',nombre:'Tablero general',from:'main'},{id:'TD-1',tipo:'TD',nombre:'Fuerza',from:'TG-1'},{id:'TD-2',tipo:'TD',nombre:'Alumbrado y contactos',from:'TG-1'}];
+const bn=(tabs,id)=>{const b=tabs.find(t=>t.id===id);return b?id+(b.nombre?' '+b.nombre:''):id};
+const MB=(s,RS)=>s.tabs.filter(b=>b.from==='main').map(b=>RS[b.id]).filter(Boolean);
+const ICO={'Datos':['M9 3h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V4a1 1 0 0 1 1-1z','M8 11h8','M8 15h6'],
+'Transformador':['M3 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0M12 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0'],
+'Cargas':['M13 2L4 14h7l-1 8 9-12h-7z'],
+'Circuitos':['M3 12h5l2-5 4 10 2-5h5'],
+'Canalizaciones':['M3 9h18v6H3z','M8 9v6','M16 9v6'],
+'Cuadro de Cargas':['M4 4h16v16H4z','M4 10h16','M10 4v16'],
+'Diagrama Unifilar':['M12 3v5','M12 8H6v5','M12 8h6v5','M4 13h4v4H4z','M16 13h4v4h-4z'],
+'UPS y Plantas':['M3 8h15v8H3z','M18 11h3v2h-3','M6 11v2','M9 11v2'],
+'Capacitores':['M12 3v7','M12 14v7','M6 10h12','M6 14h12'],
+'Fotovoltaico':['M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0','M12 2v3','M12 19v3','M2 12h3','M19 12h3','M5 5l2 2','M17 17l2 2','M5 19l2-2','M17 7l2-2'],
+'Presupuesto':['M4 4h16v16H4z','M8 8h8','M8 12h3','M13 12h3','M8 16h3','M13 16h3'],
+'Memoria de Cálculo':['M6 3h8l4 4v14H6z','M14 3v4h4','M9 12h6','M9 16h6'],
+'Administración':['M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z','M9 12l2 2 4-4'],
+'Fuentes 24 Vcd':['M9 2v4','M15 2v4','M6 6h12v4a6 6 0 0 1-12 0z','M12 16v6'],
+'Cortocircuito':['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z','M13 8l-3 5h4l-3 5'],
+'Malla de tierra':['M4 6h16','M4 12h16','M4 18h16','M6 4v16','M12 4v16','M18 4v16'],
+'bal':['M12 4v16','M5 8h14','M5 8l-3 7a3 3 0 0 0 6 0z','M19 8l-3 7a3 3 0 0 0 6 0z'],
+'exp':['M12 3v12','M7 10l5 5 5-5','M4 20h16'],
+'up':['M12 15V3','M7 8l5-5 5 5','M4 20h16']};
+const Ic=({n,s=16})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">${(ICO[n]||[]).map((d,i)=>html`<path key=${i} d=${d}/>`)}</svg>`;
+const Ring=({v,max,l,u,bad})=>{const c=2*Math.PI*26,f=Math.max(0,Math.min(1,v/max));return html`<div className="flex items-center gap-2"><svg width="64" height="64" viewBox="0 0 64 64" style=${{color:'var(--g900)'}}><circle cx="32" cy="32" r="26" fill="none" stroke="var(--g200)" strokeWidth="5"/><circle cx="32" cy="32" r="26" fill="none" stroke=${bad?'var(--r600)':'var(--hi)'} strokeWidth="5" strokeLinecap="round" strokeDasharray=${(c*f)+' '+c} transform="rotate(-90 32 32)" style=${{transition:'stroke-dasharray .6s ease'}}/><circle cx="32" cy="32" r="18" fill="none" stroke="var(--a300)" strokeWidth="1" strokeDasharray="2 3"/><text x="32" y="36" textAnchor="middle" fontSize="11" fill="currentColor" className="font-mono">${fmt(v,v<10?1:0)}</text></svg><div className="text-xs text-gray-500 leading-tight">${l}<br/>${u}</div></div>`};
+
+/* ---------- Cálculo de UN circuito (Art. 210, 240, 310, 430, 110-14(c)) ---------- */
+function calc(l,d,sy){
+  const s=sy||SIS[d.tension], f3=s.f===3, tri=l.fases===3&&f3, ll=l.fases===2||(l.fases===3&&!f3);
+  const V=tri||ll?s.ll:s.ln, k=tri?Math.sqrt(3):1, fp=+l.fp||1, v=+l.valor||0;
+  let kW,kVA,I;
+  if(l.unidad==='HP'){
+    I=tri?(HP.find(h=>h[0]>=v)||HP[HP.length-1])[1]*230/s.ll:v*746/(k*V*.9*fp);
+    kVA=k*V*I/1000;kW=kVA*fp;
+  }else if(l.unidad==='A'){I=v;kVA=k*V*I/1000;kW=kVA*fp;}
+  else{
+    if(l.unidad==='VA'){kVA=v/1000;kW=kVA*fp;}
+    else if(l.unidad==='kVA'){kVA=v;kW=kVA*fp;}
+    else{kW=l.unidad==='W'?v/1000:v;kVA=kW/fp;}
+    I=kVA*1000/(k*V);
+  }
+  const trf=l.tipo==='transformador seco';let ts=null;
+  if(trf){
+    const T={...TS0,...(l.ts||{})},Vs=TSV[T.vs]||TSV[TS0.vs],eta=(+T.eta||98)/100,lst=(l.fases===3?TRI:MONO).filter(x=>x>=(l.fases===3?15:5)),req=v*(1+(+T.res||0)/100),knA=up(lst,req),kn=+T.kvaOv||knA,Ip=kn*1000/(k*V),ks=l.fases===3?Math.sqrt(3):1,Is=kn*1000/(ks*Vs.ll),isecA=up(STD,1.25*Is),isec=+T.ovSec||isecA;
+    const rc=CT.find(r=>r[2]*ftc(+d.temp,75)>=1.25*Is)||CT[CT.length-1];
+    ts={kn,knA,req,Ip,Is,eta,vs:T.vs,Vsll:Vs.ll,isec,isecA,calS:rc[0],gnS:gnd(isec),z:+T.z||4,isc:Is/((+T.z||4)/100),pri:Ip<9?1.67:1.25};
+    kVA=v/eta;kW=kVA*fp;I=Ip;
+  }
+  const mot=isM(l.tipo), ar=ARR[l.arr]||ARR['Tensión plena'], fc=mot||trf||l.tipo==='alumbrado'?1.25:1, Id=I*fc;
+  const mat=l.mat==='Al'?'Al':'Cu', ais=INS[l.ais]?l.ais:'THW-LS', col=INS[ais][0], ix=(mat==='Cu'?0:3)+(col===60?1:col===75?2:3);
+  const rows=CT.filter(r=>r[ix]>0), eff=r=>{const a=r[ix]*ftc(+d.temp,col);return col===90?Math.min(a,r[ix-1]):a}, Rr=r=>r[7]*(mat==='Al'?1.64:1);
+  const protA=up(STD,mot?Math.max(Id,ar[1]*I):trf?I*ts.pri:Id);
+  const drop=r=>(tri?k:2)*I*Rr(r)*(+l.long||0)/1000/V*100;
+  let i=rows.findIndex(r=>eff(r)>=Id); if(i<0)i=rows.length-1;
+  while(drop(rows[i])>3&&i<rows.length-1)i++;
+  const cA=rows[i], c=rows.find(x=>x[0]===l.ovCal)||cA, prot=+l.ovProt||protA, gn=l.ovGnd||gnd(prot), e=drop(c), w=[];
+  if(eff(c)<Id-1e-9)w.push('Ampacidad corregida menor que I diseño (310-15)');
+  if(e>3)w.push('Caída mayor a 3 % (210-19)');
+  if(prot<Id-1e-9)w.push('ITM menor que I diseño (240-4)');
+  if(prot>up(STD,mot||trf?2.5*I:eff(c)))w.push(mot?'ITM mayor a 250 % FLC (430-52)':trf?'ITM primario mayor a 250 % de Ip (450-3(b))':'ITM mayor que la ampacidad (240-4)');
+  const sm={'14':15,'12':20,'10':30};if(mat==='Cu'&&sm[c[0]]&&prot>sm[c[0]])w.push('ITM mayor al máximo del conductor pequeño (240-4(D))');
+  if(ts&&ts.isec>ts.isecA)w.push('ITM secundario mayor a 125 % de Is (450-3(b))');
+  return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,ft:ftc(+d.temp,col),cal:c[0],calA:cA[0],amp:eff(c),e,prot,protA,gn,w,tri,ll,mat,ais,col,opts:rows.map(r=>r[0])};
+}
+const mk=(cargas,d,tabs)=>{const sys=bsys(tabs,cargas,d);return Object.fromEntries(cargas.map(l=>[l.id,calc(l,d,sys[l.tab])]))};
+
+const part=(l,c,ph)=>c.tri?ph.map(p=>[p,c.kVA/3]):c.ll?(ph.length<3||!/^[ABC]{2}$/.test(l.fase)?['A','B']:l.fase.split('')).map(p=>[p,c.kVA/2]):[[ph.includes(l.fase)?l.fase:ph[0],c.kVA]];
+
+/* ---------- Resumen de un tablero (Art. 220) ---------- */
+function resumen(cargas,circ,d,tb,sy,extra=0){
+  const s=sy||SIS[d.tension], ph=s.f===3?['A','B','C']:s.one?['A']:['A','B'];
+  const L=cargas.filter(l=>l.tab===tb), P={A:0,B:0,C:0};
+  L.forEach(l=>part(l,circ[l.id],ph).forEach(([q,v])=>P[q]+=v));
+  if(extra)ph.forEach(q=>P[q]+=extra/ph.length);
+  const sm=t=>L.filter(l=>l.tipo===t).reduce((a,l)=>a+circ[l.id].kVA,0);
+  const al=sm('alumbrado'),ct=sm('contactos'),ot=sm('otros')+sm('transformador seco'),mo=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+circ[l.id].kVA,0);
+  const big=Math.max(0,...L.filter(l=>isM(l.tipo)).map(l=>circ[l.id].kVA));
+  const dAl=d.inmueble==='Vivienda'?Math.min(al,3)+Math.max(al-3,0)*.35:al;
+  const dem=dAl+Math.min(ct,10)+Math.max(ct-10,0)*.5+ot+mo+.25*big+extra;
+  const inst=L.reduce((a,l)=>a+circ[l.id].kVA,0)+extra, instKW=L.reduce((a,l)=>a+circ[l.id].kW,0)+extra*.9;
+  const Ia=s.f===3?dem*1000/(Math.sqrt(3)*s.ll):dem*1000/s.ll;
+  const vals=ph.map(p=>P[p]), avg=vals.reduce((a,b)=>a+b,0)/ph.length;
+  const des=avg?(Math.max(...vals)-avg)/avg*100:0;
+  return{L,P,ph,inst,instKW,dem,Ia,main:up(STD,Ia),des,f:s.f,ll:s.ll,ln:s.ln,extra};
+}
+const SYS_T=v=>{const T=TSV[v]||TSV[TS0.vs];return T.f===3?{ll:T.ll,ln:Math.round(T.ll/Math.sqrt(3)),f:3}:{ll:T.ll,ln:T.ll/2,f:1}};
+function bsys(tabs,cargas,d){
+  const out={},main=SIS[d.tension];
+  const get=(id,n)=>{if(out[id])return out[id];const b=tabs.find(t=>t.id===id);if(!b||n>6)return main;
+    const f=b.from;if(f==='main')return out[id]=main;
+    if(f[0]==='X'){const l=cargas.find(x=>x.id===+f.slice(2));return out[id]=l?SYS_T((l.ts||TS0).vs):main}
+    return out[id]=get(f,n+1)};
+  tabs.forEach(t=>get(t.id,0));return out;
+}
+function descOf(tabs,cargas,id){
+  const out=new Set([id]);let ch=true;
+  while(ch){ch=false;tabs.forEach(t=>{if(out.has(t.id))return;const f=t.from,par=f==='main'?null:f[0]==='X'?(cargas.find(l=>l.id===+f.slice(2))||{}).tab:f;if(par&&out.has(par)){out.add(t.id);ch=true}})}
+  return out;
+}
+function RSall(cargas,circ,d,tabs,sys,ex){
+  const out={},get=(id,n)=>{if(out[id])return out[id];const exK=n>6?0:tabs.filter(c=>c.from===id).reduce((a,c)=>a+get(c.id,n+1).dem,0);const r=resumen(cargas,circ,d,id,sys[id],exK),b=tabs.find(t=>t.id===id),mc=Math.max(0,...r.L.map(l=>circ[l.id].prot)),mk=n>6?0:Math.max(0,...tabs.filter(c=>c.from===id).map(c=>get(c.id,n+1).main)),ov=+(b&&b.itmOv)||0;
+    r.mc=mc;r.mk=mk;r.mainAuto=up(STD,Math.max(r.Ia,mc,mk));r.ov=!!ov;r.main=ov||r.mainAuto;r.coordOk=r.main>=mc&&r.main>=mk;r.ampOk=r.main>=r.Ia-1e-9;
+    const fd=feederSpec(ex?ex.e:{},id,r.main,b&&b.from==='main'?10:20);
+    r.fd=fd;r.dvAlim=(r.f===3?Math.sqrt(3):2)*r.Ia*fd.R/r.ll*100;
+    return out[id]=r};
+  tabs.forEach(t=>get(t.id,0));
+  tabs.forEach(t=>{let acc=0,cur=t,g=0;while(cur&&g++<6){acc+=out[cur.id].dvAlim;if(cur.from==='main'||cur.from[0]==='X')break;cur=tabs.find(x=>x.id===cur.from)}out[t.id].dvCum=acc});
+  return out;
+}
+function settle(s){
+  let st=s;
+  for(let i=0;i<4;i++){
+    const sys=bsys(st.tabs,st.cargas,st.datos),RS=RSall(st.cargas,st.circ,st.datos,st.tabs,sys,st.ex),ids=[];
+    const cargas=st.cargas.map(l=>{
+      if(l.tipo!=='transformador seco')return l;
+      const b=st.tabs.find(t=>t.from==='X:'+l.id);if(!b)return l;
+      const v=+RS[b.id].dem.toFixed(2);if(+l.valor===v)return l;ids.push(l.id);return{...l,valor:v}});
+    if(!ids.length)break;
+    const circ={...st.circ};cargas.forEach(l=>{if(ids.includes(l.id))circ[l.id]=calc(l,st.datos,sys[l.tab])});
+    st={...st,cargas,circ,rev:bump(st,ids)};
+  }
+  return st;
+}
+const MVT=[['2',120,95],['1/0',160,125],['2/0',185,145],['4/0',240,190],['250',265,210],['350',320,255],['500',390,310],['750',490,395],['1000',560,455]];
+function mvCable(tr,d,Ip){
+  const cls=tr.mvC||(+d.kv<=15?'15 kV':+d.kv<=25?'25 kV':'35 kV'),al=tr.mvMat==='Al',a=r=>al?r[2]:r[1],Im=1.25*Ip,m0=cls==='15 kV'?0:1;
+  let i=MVT.findIndex((r,j)=>j>=m0&&a(r)>=Im);if(i<0)i=MVT.length-1;
+  const r=MVT.find(x=>x[0]===tr.mvCal)||MVT[i];
+  return{cls,auto:MVT[i][0],cal:r[0],amp:a(r),Im,ok:a(r)>=Im};
+}
+function trafo(RS,d,tr,s){
+  const sy=SIS[d.tension],f3=sy.f===3,lst=f3?TRI:MONO,dem=MB(s,RS).reduce((a,r)=>a+r.dem,0);
+  const der=Math.max(0,((+d.alt||0)-1000)/100*.003),req=dem*(1+(+tr.res||0)/100)/(1-der);
+  let sk=0,sv=0;const bsM=bsys(s.tabs,s.cargas,d);
+  s.cargas.filter(l=>bsM[l.tab]===sy).forEach(l=>{const c=s.circ[l.id],K=isM(l.tipo)?(l.arr==='Variador de frecuencia'?+tr.kf:+tr.ko):l.tipo==='alumbrado'?+tr.ka:l.tipo==='contactos'?+tr.kc:+tr.ko;sk+=c.kVA*K;sv+=c.kVA});
+  const Ks=sv?sk/sv:1,Kr=up(KR,Ks),auto=up(lst,req),sel=+tr.kvaOv||auto,f=f3?Math.sqrt(3):1,Is=sel*1000/(f*sy.ll),Ip=sel/(f*(+d.kv)),Z=+tr.z||5;
+  const mxB=Math.max(0,...s.tabs.filter(b=>b.from==='main').map(b=>RS[b.id]?RS[b.id].main:0)),p125=up(STD,1.25*Is),pSa=up(STD,Math.max(1.25*Is,mxB));
+  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,mxB,pP:2.5*Ip,mv:mvCable(tr,d,Ip),mvOn:tr.sub==='Pedestal'};
+}
+
+/* ---------- Estado global (useReducer) ---------- */
+const C=(id,nombre,tab,tipo,fases,fase,valor,unidad,fp,long,arr='Tensión plena')=>({id,nombre,tab,tipo,fases,fase,valor,unidad,fp,long,arr,ovCal:'',ovProt:'',ovGnd:'',tTipo:'PVC',ovTub:'',mat:'Cu',ais:'THW-LS',ts:{...TS0}});
+const cargas0=[
+  C(1,'Bomba de agua','TD-1','motobomba',3,'ABC',10,'HP',.85,25,'Arrancador suave'),
+  C(2,'Compresor','TD-1','compresor',3,'ABC',25,'HP',.85,40,'Variador de frecuencia'),
+  C(3,'Ventilador extractor','TD-1','motor',3,'ABC',5,'HP',.85,30),
+  C(4,'Aire acondicionado 1','TD-1','aire acondicionado',1,'A',4.5,'kW',.9,20),
+  C(5,'Aire acondicionado 2','TD-1','aire acondicionado',1,'A',3.2,'kW',.9,20),
+  C(6,'Soldadora','TD-1','otros',1,'A',6000,'VA',.9,15),
+  C(7,'Horno eléctrico','TD-1','otros',1,'B',2.5,'kW',1,15),
+  C(8,'Cargador montacargas','TD-1','otros',1,'A',1.2,'kW',.9,18),
+  C(9,'Alumbrado nave','TD-2','alumbrado',1,'A',3.2,'kW',.95,35),
+  C(10,'Alumbrado oficinas','TD-2','alumbrado',1,'A',1.8,'kW',.95,25),
+  C(11,'Alumbrado exterior','TD-2','alumbrado',1,'A',1200,'W',.95,45),
+  C(12,'Contactos oficina','TD-2','contactos',1,'A',2400,'VA',.9,22),
+  C(13,'Contactos taller','TD-2','contactos',1,'B',2800,'VA',.9,30),
+  C(14,'Contactos servicio','TD-2','contactos',1,'C',1800,'VA',.9,18)];
+const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F-4H',kv:'23',inmueble:'Industrial',alt:1800,temp:35};
+const tr0={kSel:'1',sub:'Pedestal',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
+const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
+  f:{inc:false,lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',renderImg:'',kwh:'1500',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:''},
+  c:{fo:'0.95',fm:''},
+  e:{inc:false,mva:'250',xrs:'8',xrt:'',z0t:'1',k0:'3',lines:{},aic:{}},
+  g:{suelo:'100',rho:'100',rhos:'3000',hs:'0.15',lx:'30',ly:'20',h:'0.6',D:'5',tf:'0.5',sf:'0.6',ig:'',nr:'',rl:'3',rd:'5/8',rlim:'5',baj:'6'},
+  d:{inc:false,enUPS:false,sys:'700',v:'24',sim:'100',res:'25',eta:'90',vac:'127',fp:'0.9',red:'no',min:'60',dod:'0.8',kf:'1.25',len:'15',
+    cargas:[{id:1,n:'CPU del PLC',val:'0.5',u:'A',cant:'1'},{id:2,n:'Módulos de E/S',val:'0.3',u:'A',cant:'4'},{id:3,n:'Relevadores auxiliares',val:'0.04',u:'A',cant:'12'},{id:4,n:'Sensores y transmisores',val:'0.1',u:'A',cant:'10'},{id:5,n:'Electroválvulas',val:'0.5',u:'A',cant:'4'},{id:6,n:'Pilotos y señalización',val:'0.02',u:'A',cant:'8'}]},
+  p:{pr:{},sal:'450',ay:'300',dof:'20',nay:'2',imss:'21',inf:'5',sar:'2',imo:'2.5',isr:'6',ind:'10',ut:'10'}};
+let lg0=null;try{lg0=JSON.parse(localStorage.getItem('nomLogo'))}catch(e){}
+const proy0={proyecto:'',cliente:'',domicilio:'',contacto:'',ing:'',ced:'',icontacto:'',fecha:'',logo:lg0};
+const init={tabs:tabs0,ex:ex0,tr:tr0,proy:proy0,datos:datos0,cargas:cargas0,circ:mk(cargas0,datos0,tabs0),rev:{},log:null};
+const bump=(s,ids)=>{const r={...s.rev};ids.forEach(i=>r[i]=(r[i]||0)+1);return r};
+const nlog=(s,txt,casc)=>({txt,casc,n:(s.log?s.log.n:0)+1});
+
+function red(s,a){
+  switch(a.t){
+    case 'datos':{
+      const datos={...s.datos,...a.p};
+      return settle({...s,datos,circ:mk(s.cargas,datos,s.tabs),rev:bump(s,s.cargas.map(l=>l.id)),
+        log:nlog(s,'Cambió la base de cálculo (datos generales): se recalcularon todos los circuitos.',true)});}
+    case 'ex':return{...s,ex:{...s.ex,[a.k]:{...s.ex[a.k],...a.p}}};
+    case 'dset':return{...s,datos:{...s.datos,...a.p}};
+    case 'kv':return{...s,datos:{...s.datos,kv:a.v}};
+    case 'tr':return{...s,tr:{...s.tr,...a.p}};
+    case 'set':return{...s,cargas:s.cargas.map(l=>l.id===a.id?{...l,...a.p}:l),log:nlog(s,a.txt,false)};
+    case 'proy':return{...s,proy:{...s.proy,...a.p}};
+    case 'coordAuto':return{...s,tabs:s.tabs.map(t=>({...t,itmOv:''})),tr:{...s.tr,itmOv:''},log:nlog(s,'Protecciones coordinadas en automático: cada interruptor principal queda al menos tan grande como los que cuelgan de él.',false)};
+    case 'load':{
+      const d=a.data||{},ex={};Object.keys(ex0).forEach(k=>{ex[k]={...ex0[k],...((d.ex||{})[k]||{})}});
+      const tabs=d.tabs&&d.tabs.length?d.tabs:tabs0,datos={...datos0,...(d.datos||{})};
+      const cargas=(d.cargas||[]).map(l=>({...C(l.id,l.nombre,l.tab,l.tipo,l.fases,l.fase,l.valor,l.unidad,l.fp,l.long,l.arr),...l,ts:{...TS0,...(l.ts||{})}}));
+      return settle({...s,tabs,cargas,datos,tr:{...tr0,...(d.tr||{})},ex,proy:{...proy0,...(d.proy||{}),logo:s.proy.logo},circ:mk(cargas,datos,tabs),rev:{},log:nlog(s,'Proyecto cargado.',false)});}
+    case 'reset':return{...init,proy:{...proy0,logo:s.proy.logo},log:nlog(s,'Proyecto nuevo.',false)};
+    case 'carga':{
+      const cargas=s.cargas.map(l=>l.id===a.id?{...l,...a.p}:l), l=cargas.find(x=>x.id===a.id), sys=bsys(s.tabs,cargas,s.datos);
+      const circ={...s.circ,[a.id]:calc(l,s.datos,sys[l.tab])},ids=[a.id],kids=s.tabs.filter(t=>t.from==='X:'+a.id);
+      if(kids.length){const D=new Set();kids.forEach(t=>descOf(s.tabs,cargas,t.id).forEach(x=>D.add(x)));cargas.forEach(x=>{if(D.has(x.tab)&&x.id!==a.id){circ[x.id]=calc(x,s.datos,sys[x.tab]);ids.push(x.id)}})}
+      return settle({...s,cargas,circ,rev:bump(s,ids),
+        log:nlog(s,'Recalculado solo: circuito de «'+l.nombre+'» → su protección → total de '+l.tab+(kids.length?' → tableros que cuelgan del transformador':'')+' → transformador. Los demás circuitos no se tocaron.',true)});}
+    case 'add':{
+      const id=Math.max(0,...s.cargas.map(l=>l.id))+1, l=C(id,'Nueva carga',a.tab,'otros',1,'A',1,'kW',.9,15), sys=bsys(s.tabs,[...s.cargas,l],s.datos);
+      return settle({...s,cargas:[...s.cargas,l],circ:{...s.circ,[id]:calc(l,s.datos,sys[a.tab])},rev:bump(s,[id]),
+        log:nlog(s,'Carga agregada a '+a.tab+': solo se calculó su circuito y se actualizó el total del tablero.',true)});}
+    case 'del':{
+      const tabs=s.tabs.map(t=>t.from==='X:'+a.id?{...t,from:'main'}:t),cargas=s.cargas.filter(l=>l.id!==a.id),kids=s.tabs.some(t=>t.from==='X:'+a.id);
+      const circ=kids?mk(cargas,s.datos,tabs):(({[a.id]:_,...r})=>r)(s.circ);
+      return settle({...s,tabs,cargas,circ,log:nlog(s,'Carga eliminada: se actualizó el total del tablero y el transformador.',true)});}
+    case 'tabAdd':{
+      const n=Math.max(0,...s.tabs.filter(t=>t.tipo===a.tipo).map(t=>+t.id.split('-')[1]||0))+1,id=a.tipo+'-'+n;
+      const from=a.from||(a.tipo==='TD'?(s.tabs.find(t=>t.tipo==='TG')||{id:'main'}).id:'main');
+      return{...s,tabs:[...s.tabs,{id,tipo:a.tipo,nombre:a.tipo==='TG'?'Tablero general':'Tablero de distribución',from}],log:nlog(s,'Tablero '+id+' agregado. Elígelo arriba para darle nombre, origen y cargas.',false)};}
+    case 'tabSet':{
+      const tabs=s.tabs.map(t=>t.id===a.id?{...t,...a.p}:t);
+      if(!a.p.from)return{...s,tabs};
+      const D=descOf(tabs,s.cargas,a.id),sys=bsys(tabs,s.cargas,s.datos),circ={...s.circ},ids=[];
+      s.cargas.forEach(l=>{if(D.has(l.tab)){circ[l.id]=calc(l,s.datos,sys[l.tab]);ids.push(l.id)}});
+      return settle({...s,tabs,circ,rev:bump(s,ids),log:nlog(s,'Tablero '+a.id+' cambió de origen: se recalcularon solo sus circuitos y los de los tableros que cuelgan de él.',true)});}
+    case 'tabDel':{
+      const has=s.cargas.some(l=>l.tab===a.id)||s.tabs.some(t=>t.from===a.id);
+      if(has||s.tabs.length<2)return{...s,log:nlog(s,'No se puede eliminar '+a.id+': tiene cargas o tableros que dependen de él. Mueve o elimina eso primero.',false)};
+      return{...s,tabs:s.tabs.filter(t=>t.id!==a.id),log:nlog(s,'Tablero '+a.id+' eliminado.',false)};}
+    case 'bal':{
+      const sy=bsys(s.tabs,s.cargas,s.datos)[a.tab],ph=sy.f===3?['A','B','C']:sy.one?['A']:['A','B'],P={A:0,B:0,C:0},one=[];
+      s.cargas.filter(l=>l.tab===a.tab).forEach(l=>{const c=s.circ[l.id];if(c.tri)ph.forEach(q=>P[q]+=c.kVA/3);else one.push(l)});
+      one.sort((x,y)=>s.circ[y.id].kVA-s.circ[x.id].kVA);
+      const prs=ph.length===3?['AB','BC','AC']:['AB'],asg={};
+      one.forEach(l=>{const c=s.circ[l.id],k=c.kVA,opt=c.ll?prs:ph,sc=o=>{const Q={...P};o.split('').forEach(q=>Q[q]+=k/o.length);return Math.max(...ph.map(q=>Q[q]))};
+        const b=opt.reduce((m,o)=>sc(o)<sc(m)?o:m,opt[0]);asg[l.id]=b;b.split('').forEach(q=>P[q]+=k/b.length)});
+      return{...s,cargas:s.cargas.map(l=>asg[l.id]?{...l,fase:asg[l.id]}:l),
+        log:nlog(s,'Fases de '+a.tab+' balanceadas (cargas de 1 y 2 fases reasignadas de mayor a menor). Puedes ajustar cualquier carga a mano. La corriente no cambia, por eso no se recalculó ningún calibre.',false)};}
+    default:return s;
+  }
+}
+
+/* ---------- UI ---------- */
+const Fld=({l,children})=>html`<label className="block text-xs font-medium text-gray-600">${l}<div className="mt-1">${children}</div></label>`;
+const Fl=({n,children})=>html`<span className=${n>0?'flash':''}>${children}</span>`;
+const Stat=({l,v,u,sub})=>html`<div className=${cx(card,'p-4')}><div className="text-xs text-gray-500">${l}</div><div className="text-2xl font-mono font-medium text-green-900 mt-1">${v} <span className="text-sm font-normal text-gray-500">${u}</span></div>${sub&&html`<div className="text-xs text-gray-400 mt-1">${sub}</div>`}</div>`;
+const Opts=a=>a.map(o=>html`<option key=${o} value=${o}>${o}</option>`);
+const TH=({children})=>html`<th className="text-left font-medium text-xs text-gray-500 px-3 py-2 whitespace-nowrap">${children}</th>`;
+
+function dpeaCheck(s){
+  const sup=+s.datos.sup||0;
+  const wAl=s.cargas.filter(l=>l.tipo==='alumbrado').reduce((a,l)=>a+s.circ[l.id].kW*1000,0);
+  const limMap={Vivienda:null,Comercial:16.0,Industrial:8.0};
+  const lim=limMap[s.datos.inmueble];
+  const dpea=sup>0?wAl/sup:0;
+  return{sup,wAl,dpea,lim,ok:!lim||!sup||dpea<=lim};
+}
+
+function Datos({s,dp,TR,RS}){
+  const d=s.datos,set=p=>dp({t:'datos',p}),py=s.proy,dpE=dpeaCheck(s),
+    setLogo=lg=>{dp({t:'proy',p:{logo:lg}});try{lg?localStorage.setItem('nomLogo',JSON.stringify(lg)):localStorage.removeItem('nomLogo')}catch(e){}},
+    onLogo=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);setLogo({d:c.toDataURL('image/png'),w:c.width,h:c.height})};im.src=r.result};r.readAsDataURL(f);e.target.value=''},F=(l,k,ph)=>html`<${Fld} l=${l}><input className=${inp} value=${py[k]} placeholder=${ph||''} onChange=${e=>dp({t:'proy',p:{[k]:e.target.value}})}/><//>`;
+  return html`<div className="space-y-4 max-w-3xl">
+    <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Ubicación y alcance del proyecto</div>
+      <${Fld} l="Ciudad (clima y sol para el fotovoltaico)"><select className=${inp} value=${s.datos.ciudad} onChange=${e=>{const c=CIUDADES.find(x=>x[0]===e.target.value);dp({t:'dset',p:{ciudad:e.target.value}});if(c)dp({t:'ex',k:'f',p:{lat:String(c[1]),lon:String(c[2]),fuente:''}})}}>${CIUDADES.map(c=>html`<option key=${c[0]} value=${c[0]}>${c[0]}</option>`)}</select><//>
+      <${Fld} l="Superficie útil alimentada (m²)"><input type="number" className=${inp} value=${s.datos.sup} onChange=${e=>dp({t:'dset',p:{sup:e.target.value}})}/><//>
+      <${Fld} l="Servicio sin transformador propio (residencial o comercio pequeño)"><select className=${inp} value=${s.datos.sinsub} onChange=${e=>dp({t:'dset',p:{sinsub:e.target.value}})}><option value="auto">Automático (sí en vivienda)</option><option value="si">Sí: acometida, medidor y centro de carga</option><option value="no">No: con transformador</option></select><//>
+      ${dpE.sup>0&&dpE.lim&&html`<div className="sm:col-span-3"><${Msg} ok=${dpE.ok}>${dpE.ok?'✓ DPEA Alumbrado (NOM-007-ENER-2014): '+fmt(dpE.dpea,2)+' W/m² ≤ '+fmt(dpE.lim,1)+' W/m² ('+d.inmueble+').':'⚠ DPEA Alumbrado (NOM-007-ENER-2014): '+fmt(dpE.dpea,2)+' W/m² excede el límite de '+fmt(dpE.lim,1)+' W/m² para '+d.inmueble+'.'}<//></div>`}
+    </div>
+    <div className=${cx(card,'p-5 space-y-2')}>
+      <div className="text-sm font-semibold text-green-900">Estudios para proyectos de más de 100 kW</div>
+      <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked=${estOn(s,RS).on} disabled=${estOn(s,RS).auto} onChange=${e=>dp({t:'ex',k:'e',p:{inc:e.target.checked}})}/> Incluir estudio de cortocircuito y malla de tierra</label>
+      <div className="text-xs text-gray-500">${estOn(s,RS).auto?'Se activó automáticamente: potencia instalada '+fmt(estOn(s,RS).inst,0)+' kW, demandada '+fmt(estOn(s,RS).dem,0)+' kW (más de 100 kW). Agrega las pestañas Cortocircuito y Malla de tierra y sus secciones en la memoria.':'Con '+fmt(estOn(s,RS).inst,0)+' kW instalados y '+fmt(estOn(s,RS).dem,0)+' kW de demanda está desactivado; se enciende solo al pasar de 100 kW.'}</div></div>
+    <div className=${cx(card,'p-5 flex flex-wrap items-center gap-4')}>
+      <div className="w-full text-sm font-semibold text-green-900">Logo de la empresa (sale en la memoria de cálculo y en el presupuesto)</div>
+      ${py.logo?html`<img src=${py.logo.d} alt="Logo" className="h-14 max-w-[10rem] object-contain border border-gray-200 rounded bg-white p-1"/>`:html`<div className="text-xs text-gray-500">Sin logo cargado</div>`}
+      <label className="px-3 py-1.5 rounded-md text-sm border border-green-800 text-green-900 hover:bg-green-50 cursor-pointer inline-flex items-center gap-2"><${Ic} n="up"/>Cargar logo<input type="file" accept="image/*" className="hidden" onChange=${onLogo}/></label>
+      ${py.logo&&html`<${Btn} onClick=${()=>setLogo(null)}>Quitar<//>`}
+      <div className="w-full text-xs text-gray-500">Se guarda solo en este navegador. Acepta PNG, JPG, SVG o WebP.</div></div>
+    <div className=${cx(card,'p-5 grid sm:grid-cols-2 gap-4')}>
+      <div className="sm:col-span-2 text-sm font-semibold text-green-900">Cliente y obra</div>
+      ${F('Nombre del proyecto','proyecto')}${F('Cliente','cliente')}${F('Domicilio de la obra','domicilio')}${F('Teléfono o correo del cliente','contacto')}
+      <div className="sm:col-span-2 text-sm font-semibold text-green-900 pt-2">Ingeniero responsable</div>
+      ${F('Nombre del ingeniero','ing')}${F('Cédula profesional','ced')}${F('Teléfono o correo','icontacto')}${F('Fecha','fecha','AAAA-MM-DD')}
+    </div>
+    <div className=${cx(card,'p-5 grid sm:grid-cols-2 gap-4')}>
+      <div className="sm:col-span-2 text-sm font-semibold text-green-900">Datos de cálculo</div>
+      <${Fld} l="Sistema en baja tensión, 100 a 1000 V (NMX-J-098-ANCE-2014)"><select className=${inp} value=${d.tension} onChange=${e=>set({tension:e.target.value})}>${Opts(Object.keys(SIS))}</select><//>
+      <${Fld} l="Tipo de inmueble (Art. 220)"><select className=${inp} value=${d.inmueble} onChange=${e=>set({inmueble:e.target.value})}>${Opts(['Vivienda','Comercial','Industrial'])}</select><//>
+      <${Fld} l="Altitud (m s. n. m.)"><input type="number" className=${inp} value=${d.alt} onChange=${e=>set({alt:e.target.value})}/><//>
+      <${Fld} l="Temperatura ambiente (°C)"><input type="number" className=${inp} value=${d.temp} onChange=${e=>set({temp:e.target.value})}/><//>
+    </div>
+    <div className="grid sm:grid-cols-3 gap-3">
+      <${Stat} l="Factor por temperatura (310-15(b)(2)(a), 75 °C)" v=${fmt(ftemp(+d.temp))} u=""/>
+      <${Stat} l="Sistema" v=${SIS[d.tension].f===3?'3F-4H':'1F-3H'} u=${SIS[d.tension].ll+'/'+SIS[d.tension].ln+' V'}/>
+      <${Stat} l="Derrateo del transformador por altitud" v=${fmt(TR.der*100)} u="%" sub="0.3 % por cada 100 m sobre 1000 m"/>
+    </div></div>`;
+}
+
+function Cargas({s,dp}){
+  const set=(id,p)=>dp({t:'carga',id,p}), num=(id,k)=>e=>set(id,{[k]:e.target.value});
+  return html`<div className="space-y-4"><div className=${cx(card,'overflow-x-auto')}>
+    <div className="flex items-center justify-between p-3 border-b border-gray-100">
+      <div className="text-sm text-gray-600">Motores: FLC de Tabla 430-250 y conductor al 125 % (Art. 430-22), protección hasta 250 % (430-52). A/A: Art. 440.</div>
+      <div className="flex flex-wrap gap-2 justify-end">${s.tabs.map(b=>html`<button key=${b.id} onClick=${()=>dp({t:'add',tab:b.id})} className="px-3 py-1.5 rounded-lg border border-green-800 text-green-900 text-xs hover:bg-green-50">+ ${b.id}</button>`)}</div></div>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','Tipo','Arranque','Fases','Fase','Valor','Unidad','FP','Long. (m)',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody>${s.cargas.map(l=>html`<tr key=${l.id} className="border-t border-gray-100">
+      <td className="px-3 py-1.5 min-w-[11rem]"><input className=${inp} value=${l.nombre} onChange=${num(l.id,'nombre')}/></td>
+      <td className="px-3 py-1.5"><select className=${inp} value=${l.tab} onChange=${num(l.id,'tab')}>${Opts(s.tabs.map(b=>b.id))}</select></td>
+      <td className="px-3 py-1.5"><select className=${inp} value=${l.tipo} onChange=${e=>{const t=e.target.value;set(l.id,{tipo:t,...(t==='transformador seco'?{unidad:'kVA',fases:3,fase:'ABC',ts:l.ts||{...TS0}}:{})})}}>${Opts(TIPOS)}</select></td>
+      <td className="px-3 py-1.5"><select className=${inp} disabled=${!isM(l.tipo)} value=${l.arr} onChange=${num(l.id,'arr')}>${Opts(Object.keys(ARR))}</select></td>
+      <td className="px-3 py-1.5"><select className=${inp} value=${l.fases} onChange=${e=>{const n=+e.target.value;set(l.id,{fases:n,fase:FO[n][0]})}}>${Opts([1,2,3])}</select></td>
+      <td className="px-3 py-1.5"><select className=${inp} disabled=${l.fases===3} value=${l.fase} onChange=${num(l.id,'fase')}>${Opts(FO[l.fases])}</select></td>
+      <td className="px-3 py-1.5 w-24"><input type="number" step="any" disabled=${s.tabs.some(t=>t.from==='X:'+l.id)} title=${s.tabs.some(t=>t.from==='X:'+l.id)?'Se toma de la demanda del tablero secundario':''} className=${inp} value=${l.valor} onChange=${num(l.id,'valor')}/></td>
+      <td className="px-3 py-1.5"><select className=${inp} value=${l.unidad} onChange=${num(l.id,'unidad')}>${Opts(['W','kW','VA','kVA','A','HP'])}</select></td>
+      <td className="px-3 py-1.5 w-20"><input type="number" step="0.01" className=${inp} value=${l.fp} onChange=${num(l.id,'fp')}/></td>
+      <td className="px-3 py-1.5 w-20"><input type="number" className=${inp} value=${l.long} onChange=${num(l.id,'long')}/></td>
+      <td className="px-3 py-1.5"><button onClick=${()=>dp({t:'del',id:l.id})} className="text-gray-400 hover:text-red-600" title="Eliminar">✕</button></td></tr>`)}</tbody></table></div><${TsPanel} s=${s} dp=${dp}/></div>`;
+}
+
+function TsPanel({s,dp}){
+  const L=s.cargas.filter(l=>l.tipo==='transformador seco');
+  const set=(l,p)=>dp({t:'carga',id:l.id,p:{ts:{...TS0,...(l.ts||{}),...p}}});
+  const F=(l,lab,k)=>html`<${Fld} l=${lab}><input type="number" step="any" className=${inp} value=${({...TS0,...(l.ts||{})})[k]} onChange=${e=>set(l,{[k]:e.target.value})}/><//>`;
+  return html`<div className=${cx(card,'p-5 space-y-4')}>
+    <div><div className="text-sm font-semibold text-green-900">Transformadores tipo seco (NMX-J-351-1-ANCE-2021)</div>
+    <p className="text-xs text-gray-500 mt-1">Se agregan como carga de un tablero para bajar la tensión (por ejemplo, de 440 V a 220/127 V). En la tabla de arriba elige el tipo «transformador seco» y captura la carga conectada al secundario en kVA. Protecciones según el Art. 450-3(b). Monofásicos desde 5 kVA.</p></div>
+    ${L.length===0?html`<p className="text-sm text-gray-500">Aún no hay transformadores secos. Agrega una carga y elige el tipo «transformador seco».</p>`:L.map(l=>{
+      const c=s.circ[l.id],t=c.ts,T={...TS0,...(l.ts||{})},lst=(l.fases===3?TRI:MONO).filter(x=>x>=(l.fases===3?15:5));
+      return html`<div key=${l.id} className="border border-gray-200 rounded-lg p-4 space-y-3">
+        <div className="text-sm font-medium">${l.nombre} <span className="text-xs text-gray-500">(${l.tab}, ${l.fases}F, primario ${(()=>{const b=bsys(s.tabs,s.cargas,s.datos)[l.tab];return c.tri||c.ll?b.ll:b.ln})()} V)</span></div>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <${Fld} l="Tensión del secundario"><select className=${inp} value=${T.vs} onChange=${e=>set(l,{vs:e.target.value})}>${Opts(Object.keys(TSV))}</select><//>
+          <${Fld} l="Capacidad (kVA)"><select className=${inp} value=${T.kvaOv} onChange=${e=>set(l,{kvaOv:e.target.value})}><option value="">Auto (${t.knA} kVA)</option>${lst.map(k=>html`<option key=${k} value=${k}>${k} kVA</option>`)}</select><//>
+          <${Fld} l="ITM del secundario (A)"><select className=${inp} value=${T.ovSec} onChange=${e=>set(l,{ovSec:e.target.value})}><option value="">Auto (${t.isecA} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select><//>
+          ${F(l,'Reserva (%)','res')}${F(l,'Eficiencia (%)','eta')}${F(l,'Impedancia Z (%)','z')}</div>
+        <div className="grid sm:grid-cols-4 gap-3">
+          <${Stat} l="kVA nominal" v=${t.kn} u="kVA"/><${Stat} l="I primaria" v=${fmt(t.Ip,1)} u="A" sub=${'ITM primario '+c.prot+' A'}/>
+          <${Stat} l=${'I secundaria ('+t.Vsll+' V)'} v=${fmt(t.Is,1)} u="A" sub=${'ITM secundario '+t.isec+' A'}/><${Stat} l="Cortocircuito secundario" v=${fmt(t.isc/1000,1)} u="kA" sub=${'Conductor sec. #'+t.calS+' Cu + T #'+t.gnS}/></div>
+        ${(()=>{const kids=s.tabs.filter(t=>t.from==='X:'+l.id);return kids.length?html`<${Msg} ok=${true}>Alimenta a ${kids.map(k=>k.id).join(', ')}: la carga del secundario se toma automáticamente de la demanda de ese tablero.<//>`:html`<${Btn} onClick=${()=>dp({t:'tabAdd',tipo:'TD',from:'X:'+l.id})}>Crear tablero secundario (TD) con sus propios circuitos<//>`})()}
+        ${c.w.length?html`<${Msg} ok=${false}>${c.w.join(' · ')}<//>`:''}</div>`})}</div>`;
+}
+
+function Circuitos({s,dp,RS}){
+  const set=(id,p)=>dp({t:'carga',id,p}),CID=cids(s);
+  const Sel=(l,k,auto,opts,w)=>html`<select className=${cx(inp,w||'!w-24')} value=${l[k]} onChange=${e=>set(l.id,{[k]:e.target.value})}><option value="">Auto (${auto})</option>${opts.map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
+  return html`<div className=${cx(card,'overflow-x-auto')}>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','I (A)','I diseño (A)','Material','Aislamiento','Calibre','Ampac. corr. (A)','Caída (%)','Acum. (%)','ITM (A)','Tierra','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody>${s.cargas.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0,dvAl=(RS&&RS[l.tab]?RS[l.tab].dvCum:0),dvTot=c.e+dvAl;return html`<tr key=${l.id} className="border-t border-gray-100">
+      <td className="px-3 py-1.5"><span className="font-mono text-xs text-gray-500">${CID[l.id]}</span> ${l.nombre}</td><td className="px-3 py-1.5">${l.tab}</td>
+      <td className="px-3 py-1.5"><${Fl} n=${n}>${fmt(c.I)}<//></td><td className="px-3 py-1.5">${fmt(c.Id)}</td>
+      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.mat} onChange=${e=>set(l.id,{mat:e.target.value,ovCal:''})}>${Opts(['Cu','Al'])}</select></td>
+      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-32')} value=${l.ais} onChange=${e=>set(l.id,{ais:e.target.value,ovCal:''})}>${Opts(Object.keys(INS))}</select></td>
+      <td className="px-3 py-1.5">${Sel(l,'ovCal',c.calA,c.opts)}</td><td className="px-3 py-1.5">${fmt(c.amp,1)}</td>
+      <td className=${cx('px-3 py-1.5',c.e>3&&'text-red-700 font-medium')}>${fmt(c.e)}</td>
+      <td className=${cx('px-3 py-1.5 font-mono',dvTot>5&&'text-red-700 font-medium')} title=${'Alimentador '+fmt(dvAl)+' % + Derivado '+fmt(c.e)+' %'}>${fmt(dvTot)}</td>
+      <td className="px-3 py-1.5">${Sel(l,'ovProt',c.protA,STD,'!w-28')}</td><td className="px-3 py-1.5">${Sel(l,'ovGnd',gnd(c.prot),CN)}</td>
+      <td className=${cx('px-3 py-1.5 text-xs',c.w.length||dvTot>5?'text-red-700 font-medium':'text-green-800')}>${c.w.map(x=>html`<div key=${x}>⚠ ${x}</div>`)}${dvTot>5?html`<div>⚠ Caída acumulada &gt; 5 % (210-19 Nota 4)</div>`:(!c.w.length?'✓ Cumple':'')}</td></tr>`})}</tbody></table>
+    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">«Auto» es el óptimo calculado. Caída derivado máx. 3 % (210-19) y acumulada (alimentador + derivado) máx. 5 % (Art. 210-19(a) Nota 4 y Art. 215-2(a)(3) Nota 2). Ampacidad: Tabla 310-15(b)(16) con límite de terminales 75 °C (110-14(c)).</p></div>`;
+}
+
+function canal(l,c){
+  const nf=c.tri?3:c.ll?2:1,nn=c.tri||c.ll?0:1,n=nf+nn+1,A=(nf+nn)*ao(c.cal,c.ais)+ao(c.gn,'THW'),lim=n===1?.53:n===2?.31:.4;
+  const ar=TUB[l.tTipo].map(d=>Math.PI/4*d*d);let mi=ar.findIndex(a=>A<=a*lim);if(mi<0)mi=ar.length-1;
+  const si=l.ovTub?DN.findIndex(d=>d[0]===l.ovTub):mi,fill=A/ar[si]*100;
+  return{nf,nn,A,lim,mi,si,fill,ok:fill<=lim*100+1e-9,di:TUB[l.tTipo][si]};
+}
+function Canal({s,dp}){
+  const set=(id,p)=>dp({t:'set',id,p,txt:'Canalización modificada (los circuitos no se recalculan).'});
+  return html`<div className=${cx(card,'overflow-x-auto')}>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Circuito','Conductores','Área conductores','Tubo','Diámetro (mm y pulg.)','Diám. interior','Ocupación / límite','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody>${s.cargas.map(l=>{const c=s.circ[l.id],k=canal(l,c);return html`<tr key=${l.id} className="border-t border-gray-100">
+      <td className="px-3 py-1.5">${l.nombre}</td>
+      <td className="px-3 py-1.5 whitespace-nowrap font-mono text-xs">${k.nf}F${k.nn?'+N':''} #${c.cal} + T #${c.gn}</td>
+      <td className="px-3 py-1.5 whitespace-nowrap">${fmt(k.A,0)} mm² · ${fmt(k.A/645.16,3)} pulg²</td>
+      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${l.tTipo} onChange=${e=>set(l.id,{tTipo:e.target.value})}>${Opts(['PVC','EMT'])}</select></td>
+      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-44')} value=${l.ovTub} onChange=${e=>set(l.id,{ovTub:e.target.value})}><option value="">Auto (${DN[k.mi][0]} pulg · ${DN[k.mi][1]} mm)</option>${DN.map(d=>html`<option key=${d[0]} value=${d[0]}>${d[0]} pulg · ${d[1]} mm</option>`)}</select></td>
+      <td className="px-3 py-1.5 whitespace-nowrap">${fmt(k.di,1)} mm · ${fmt(k.di/25.4,2)} pulg</td>
+      <td className=${cx('px-3 py-1.5 whitespace-nowrap',!k.ok&&'text-red-700 font-medium')}>${fmt(k.fill,1)} % / ${fmt(k.lim*100,0)} %</td>
+      <td className=${cx('px-3 py-1.5 text-xs',k.ok?'text-green-800':'text-red-700 font-medium')}>${k.ok?'✓ Cumple':'⚠ Espacio insuficiente: mínimo '+DN[k.mi][0]+' pulg ('+DN[k.mi][1]+' mm)'}</td></tr>`})}</tbody></table>
+    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">Ocupación máxima: 53 % (1 conductor), 31 % (2) y 40 % (más de 2), Cap. 9 Tabla 1. Áreas de conductor THW (Tabla 5) y de tubo PVC cédula 40 (Art. 352) o EMT (Art. 358).</p></div>`;
+}
+
+function BoardBar({s,dp,tb,setTb,R}){
+  const b=s.tabs.find(t=>t.id===tb),[nt,setNt]=useState('TD'),D=descOf(s.tabs,s.cargas,b.id);
+  const opts=[['main','Transformador / acometida']].concat(b.tipo==='TG'?[]:s.tabs.filter(x=>x.tipo==='TG'&&!D.has(x.id)).map(x=>[x.id,x.id+' '+x.nombre])).concat(s.cargas.filter(l=>l.tipo==='transformador seco'&&!D.has(l.tab)).map(l=>['X:'+l.id,'T. seco «'+l.nombre+'» ('+l.tab+')']));
+  const warn=[];
+  if(!R.ampOk)warn.push('El ITM principal ('+R.main+' A) es menor que la corriente del alimentador ('+fmt(R.Ia,1)+' A): se dispararía por sobrecarga.');
+  if(R.main<R.mc)warn.push('El ITM principal ('+R.main+' A) es menor que el mayor ITM de circuito ('+R.mc+' A): el principal dispararía antes que el circuito.');
+  if(R.main<R.mk)warn.push('El ITM principal ('+R.main+' A) es menor que el mayor ITM de un tablero que cuelga de él ('+R.mk+' A).');
+  return html`<div className="space-y-2"><div className=${cx(card,'p-4 flex flex-wrap items-end gap-3')}>
+    <${Fld} l="Nuevo tablero"><select className=${inp} value=${nt} onChange=${e=>setNt(e.target.value)}><option value="TG">Tablero general (TG)</option><option value="TD">Tablero de distribución (TD)</option></select><//>
+    <${Btn} onClick=${()=>{dp({t:'tabAdd',tipo:nt})}}>+ Agregar ${nt}<//>
+    <div className="w-px h-9 bg-gray-200 hidden sm:block"></div>
+    <${Fld} l=${'Nombre de '+b.id}><input className=${inp} value=${b.nombre} onChange=${e=>dp({t:'tabSet',id:b.id,p:{nombre:e.target.value}})}/><//>
+    <${Fld} l="Alimentado desde"><select className=${inp} value=${b.from} onChange=${e=>dp({t:'tabSet',id:b.id,p:{from:e.target.value}})}>${opts.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>
+    <${Fld} l="ITM principal (A)"><select className=${inp} value=${b.itmOv||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{itmOv:e.target.value}})}><option value="">Auto (${R.mainAuto} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select><//>
+    <${Btn} onClick=${()=>dp({t:'tabDel',id:b.id})}>Eliminar ${b.id}<//>
+    <span className="text-xs text-gray-500 font-mono">${R.f===3?'3F-4H':'1F-3H'} · ${R.ll}/${R.ln} V · ΔV alim: ${fmt(R.dvCum)} %</span></div>
+    ${warn.length?html`<${Msg} ok=${false}>${warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`:html`<div className="text-xs text-gray-500">✓ Coordinado: alimentador ${fmt(R.Ia,1)} A · mayor ITM de circuito ${R.mc} A${R.mk?' · mayor ITM de tablero hijo '+R.mk+' A':''} · ITM principal ${R.main} A${R.ov?' (manual)':''}.</div>`}</div>`;
+}
+function Coord({s,dp,RS,TR}){
+  const rows=[],walk=(id,lv)=>{rows.push([id,lv]);s.tabs.filter(t=>t.from===id).forEach(c=>walk(c.id,lv+1))};
+  s.tabs.filter(t=>t.from==='main').forEach(t=>walk(t.id,1));s.tabs.filter(t=>t.from[0]==='X').forEach(t=>walk(t.id,1));
+  const sel=(val,auto,fn)=>html`<select className=${cx(inp,'!w-32')} value=${val||''} onChange=${e=>fn(e.target.value)}><option value="">Auto (${auto} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select>`;
+  const gOk=TR.pS>=TR.mxB;
+  return html`<div className=${cx(card,'overflow-x-auto')}>
+    <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-gray-100"><div><div className="text-sm font-semibold text-green-900">Coordinación de interruptores principales</div><div className="text-xs text-gray-500">Cada principal no debe ser menor que los interruptores que cuelgan de él.</div></div><${Btn} onClick=${()=>dp({t:'coordAuto'})}>Coordinar todo (Auto)<//></div>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Nivel','ITM principal','Corriente del alimentador','Mayor ITM de circuito','Mayor ITM de tablero hijo','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody><tr className="border-t border-gray-100"><td className="px-3 py-1.5 font-medium">ITM general (acometida)</td><td className="px-3 py-1.5">${sel(s.tr.itmOv,TR.pSa,v=>dp({t:'tr',p:{itmOv:v}}))}</td><td className="px-3 py-1.5 font-mono">${fmt(TR.Is,0)} A (Is)</td><td className="px-3 py-1.5">–</td><td className="px-3 py-1.5 font-mono">${TR.mxB} A</td><td className=${cx('px-3 py-1.5 text-xs',gOk?'text-green-800':'text-red-700 font-medium')}>${gOk?'✓ Coordinado':'⚠ Menor que un ITM de tablero'}${TR.pS>TR.p125?' · supera 125 % de Is':''}</td></tr>
+    ${rows.map(([id,lv])=>{const R=RS[id],ok=R.coordOk&&R.ampOk;return html`<tr key=${id} className="border-t border-gray-100"><td className="px-3 py-1.5" style=${{paddingLeft:(12+lv*18)+'px'}}>${bn(s.tabs,id)}</td><td className="px-3 py-1.5">${sel((s.tabs.find(t=>t.id===id)||{}).itmOv,R.mainAuto,v=>dp({t:'tabSet',id,p:{itmOv:v}}))}</td><td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)} A</td><td className="px-3 py-1.5 font-mono">${R.mc||'–'}${R.mc?' A':''}</td><td className="px-3 py-1.5 font-mono">${R.mk?R.mk+' A':'–'}</td><td className=${cx('px-3 py-1.5 text-xs',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Coordinado':!R.ampOk?'⚠ Menor que su corriente':'⚠ Menor que un ITM aguas abajo'}${R.ov?' · manual':''}</td></tr>`})}</tbody></table></div>`;
+}
+function Cuadro({s,dp,RS,TR,tb,setTb}){
+  tb=RS[tb]?tb:s.tabs[0].id;const CID=cids(s);
+  const R=RS[tb], bad=R.des>5, mx=Math.max(...R.ph.map(p=>R.P[p]),.001);
+  return html`<div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-2">
+      ${s.tabs.map(bb=>bb.id).map(t=>html`<button key=${t} onClick=${()=>setTb(t)} className=${cx('px-3 py-1.5 rounded-lg text-sm border',t===tb?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}>${bn(s.tabs,t)}</button>`)}
+      <button onClick=${()=>dp({t:'bal',tab:tb})} className="ml-auto flex items-center gap-2 px-4 py-2 rounded-lg bg-green-800 text-white text-sm font-medium hover:bg-green-900"><${Ic} n="bal"/>Balancear fases</button></div>
+    <${BoardBar} s=${s} dp=${dp} tb=${tb} setTb=${setTb} R=${R}/>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <${Stat} l="Carga instalada" v=${fmt(R.inst)} u="kVA" sub=${fmt(R.instKW)+' kW'}/>
+      <${Stat} l="Demanda máxima (Art. 220)" v=${fmt(R.dem)} u="kVA" sub=${fmt(R.dem/R.inst*100,0)+' % de la instalada'}/>
+      <${Stat} l="Corriente del alimentador" v=${fmt(R.Ia,1)} u="A" sub=${'Caída alim: '+fmt(R.dvCum)+' %'}/>
+      <${Stat} l="Interruptor principal" v=${(R.f===3?'3P · ':'2P · ')+R.main} u="A" sub="Art. 215-3 y 240-6"/></div>
+    <div className=${cx(card,'p-4')}>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3"><div className="text-sm font-medium">Carga por fase</div>
+        <div className="flex gap-5"><${Ring} v=${R.des} max=${10} bad=${bad} l="Desbalance" u="% (límite 5)"/><${Ring} v=${TR.dem/TR.sel*100} max=${100} bad=${TR.dem>TR.sel} l="Uso del transformador" u=${'% de '+TR.sel+' kVA'}/></div></div>
+      <div className=${cx('grid gap-4',R.f===3?'grid-cols-3':'grid-cols-2')}>${R.ph.map(p=>html`<div key=${p}>
+        <div className="flex justify-between text-sm"><span className="font-medium">Fase ${p}</span><span>${fmt(R.P[p])} kVA</span></div>
+        <div className="relative h-4 mt-1"><div className="absolute w-full h-1.5 rounded bg-gray-200" style=${{top:'50%',transform:'translateY(-50%)'}}></div><div className="absolute h-1.5 rounded bg-green-700" style=${{top:'50%',transform:'translateY(-50%)',width:(R.P[p]/mx*100)+'%',transition:'width .4s'}}></div><div className="absolute w-3.5 h-3.5 rounded-full bg-green-800 border-2 border-white" style=${{top:'50%',left:'calc('+(R.P[p]/mx*100)+'% - 7px)',transform:'translateY(-50%)',transition:'left .4s',boxShadow:'0 0 0 3px var(--hi-soft)'}}></div></div></div>`)}</div>
+      <div className=${cx('mt-4 rounded-lg border px-4 py-3 text-sm font-medium',bad?'bg-red-50 border-red-300 text-red-800':'bg-green-50 border-green-300 text-green-800')}>
+        ${bad?'⚠ Desbalance de '+fmt(R.des)+' % (mayor a 5 %). Use «Balancear fases».':'✓ Desbalance de '+fmt(R.des)+' % (dentro del límite de 5 %).'}</div></div>
+    <div className=${cx(card,'overflow-x-auto')}>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tipo','Fase','Valor','kVA','I diseño (A)','Calibre','Caída Acum.','Protección (A)'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${R.L.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0,dvTot=R.dvCum+c.e;return html`<tr key=${l.id} className="border-t border-gray-100">
+        <td className="px-3 py-1.5"><span className="font-mono text-xs text-gray-500">${CID[l.id]}</span> ${l.nombre}</td><td className="px-3 py-1.5 text-gray-500">${l.tipo}</td>
+        <td className="px-3 py-1.5">${c.tri?html`<span className="px-2 py-0.5 rounded bg-green-100 text-green-900 text-xs font-medium">ABC</span>`:html`<select className=${cx(inp,'!w-20')} value=${part(l,c,R.ph).map(x=>x[0]).join('')} onChange=${e=>dp({t:'set',id:l.id,p:{fase:e.target.value},txt:'Fase de «'+l.nombre+'» cambiada a '+e.target.value+': se actualizó el desbalance.'})}>${Opts(c.ll?(R.ph.length===2?['AB']:FO[2]):R.ph)}</select>`}</td>
+        <td className="px-3 py-1.5 whitespace-nowrap"><input type="number" step="any" className=${cx(inp,'!w-20')} value=${l.valor} onChange=${e=>dp({t:'carga',id:l.id,p:{valor:e.target.value}})}/> <span className="text-xs text-gray-500">${l.unidad}</span></td>
+        <td className="px-3 py-1.5"><${Fl} n=${n}>${fmt(c.kVA)}<//></td><td className="px-3 py-1.5"><${Fl} n=${n}>${fmt(c.Id)}<//></td>
+        <td className="px-3 py-1.5"><${Fl} n=${n}>${c.cal}<//></td>
+        <td className=${cx('px-3 py-1.5 font-mono',dvTot>5&&'text-red-700 font-medium')}>${fmt(dvTot)} %</td>
+        <td className="px-3 py-1.5"><${Fl} n=${n}>${c.prot}<//></td></tr>`})}</tbody></table>
+      <p className="p-3 text-xs text-gray-500 border-t border-gray-100">Demanda: alumbrado 100 % (vivienda: 3 kVA al 100 % y resto al 35 %, 220-11), contactos 10 kVA al 100 % y resto al 50 % (220-13), motores al 100 % más 25 % del mayor (430-24). Caída acumulada = ΔV alimentador + ΔV circuito derivado (máx. 5 %, Art. 210-19(a) Nota 4).</p></div></div>`;
+}
+
+const Sec=({n,t,children})=>html`<section className="space-y-3"><h2 className="text-sm font-semibold text-gray-700 border-b border-gray-200 pb-1">${n}. ${t}</h2>${children}</section>`;
+function Trafo({TR,RS,s,dp}){
+  const tr=s.tr,d=s.datos,st=p=>dp({t:'tr',p}),I=(l,k)=>html`<${Fld} l=${l}><input type="number" step="any" className=${inp} value=${tr[k]} onChange=${e=>st({[k]:e.target.value})}/><//>`,ac=+d.kv<=15?'15 kV':+d.kv<=25?'25 kV':'35 kV';
+  return html`<div className="space-y-6 max-w-4xl">
+    <${Sec} n="1" t="Media tensión: acometida y primario">
+      <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+        <${Fld} l="Tensión primaria, media tensión 1 a 35 kV (NMX-J-098-ANCE-2014)"><select className=${inp} value=${d.kv} onChange=${e=>dp({t:'kv',v:e.target.value})}>${Opts(['13.2','23','34.5'])}</select><//>
+        <${Fld} l="Tipo de subestación"><select className=${inp} value=${tr.sub} onChange=${e=>st({sub:e.target.value})}>${Opts(['Pedestal','Poste','Estación'])}</select><//>
+        <${Stat} l="Clase del cable y del equipo" v=${TR.mv.cls} u="" sub=${tr.mvC?'Forzada por ti':'Según el primario'}/></div>
+      ${TR.mvOn?html`<div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900">Cable de media tensión · primario ${d.kv} kV · clase ${TR.mv.cls}</div>
+        <${Fld} l="Clase de aislamiento"><select className=${inp} value=${tr.mvC} onChange=${e=>st({mvC:e.target.value})}><option value="">Auto (${ac})</option>${['15 kV','25 kV','35 kV'].map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select><//>
+        <${Fld} l="Material"><select className=${inp} value=${tr.mvMat} onChange=${e=>st({mvMat:e.target.value,mvCal:''})}>${Opts(['Cu','Al'])}</select><//>
+        <${Fld} l="Aislamiento"><select className=${inp} value=${tr.mvIns} onChange=${e=>st({mvIns:e.target.value})}>${Opts(['XLP','EPR'])}</select><//>
+        <${Fld} l="Nivel de aislamiento"><select className=${inp} value=${tr.mvNiv} onChange=${e=>st({mvNiv:e.target.value})}>${Opts(['100 %','133 %','173 %'])}</select><//>
+        <${Fld} l="Calibre"><select className=${inp} value=${tr.mvCal} onChange=${e=>st({mvCal:e.target.value})}><option value="">Auto (${TR.mv.auto})</option>${MVT.map(r=>html`<option key=${r[0]} value=${r[0]}>${r[0]}</option>`)}</select><//>
+        ${I('Longitud (m)','mvL')}
+        <${Stat} l="Corriente mínima (125 % de I primaria)" v=${fmt(TR.mv.Im,1)} u="A"/><${Stat} l="Ampacidad del cable" v=${TR.mv.amp} u="A" sub="3 cables en ducto subterráneo, 90 °C (referencial)"/>
+        <${Msg} ok=${TR.mv.ok}>${TR.mv.ok?'✓ Cumple ampacidad':'⚠ Ampacidad insuficiente'}<//></div>`:html`<${Msg} ok=${true}>Subestación tipo ${tr.sub}: no lleva cable de media tensión en tubería.<//>`}
+      <div className="grid sm:grid-cols-2 gap-3"><${Stat} l=${'Corriente primaria ('+d.kv+' kV)'} v=${fmt(TR.Ip,1)} u="A"/><${Stat} l="Protección primaria máxima (250 %)" v=${fmt(TR.pP,1)} u="A" sub="Art. 450-3(a)"/></div><//>
+    <${Sec} n="2" t="Transformador">
+      <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+        ${I('Reserva (%)','res')}${I('Impedancia Z (%)','z')}
+        <${Fld} l=${'Capacidad comercial ('+(TR.lst===TRI?'trifásico':'monofásico')+')'}><select className=${inp} value=${tr.kvaOv} onChange=${e=>st({kvaOv:e.target.value})}><option value="">Automática (${TR.auto} kVA)</option>${TR.lst.map(k=>html`<option key=${k} value=${k}>${k} kVA</option>`)}</select><//>
+        <${Fld} l="Factor K del transformador (el que vayas a comprar)"><select className=${inp} value=${tr.kSel} onChange=${e=>st({kSel:e.target.value})}>${KR.map(k=>html`<option key=${k} value=${k}>K-${k}</option>`)}</select><//>
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900">Factor K por tipo de carga (IEEE C57.110 / UL 1561; aproximación ponderada por kVA)</div>
+        ${I('K variador de frecuencia','kf')}${I('K alumbrado','ka')}${I('K contactos','kc')}${I('K resto de cargas','ko')}</div>
+      <${Msg} ok=${TR.Kt>=TR.Kr}>${TR.Kt>=TR.Kr?'✓ El factor K calculado de tus cargas es '+fmt(TR.Ks,1)+' (se cubre con K-'+TR.Kr+'): el K-'+TR.Kt+' que elegiste es suficiente.':'⚠ Tus cargas piden K-'+TR.Kr+' (K calculado '+fmt(TR.Ks,1)+') y elegiste K-'+TR.Kt+': el transformador puede sobrecalentarse. Compra uno K-'+TR.Kr+' o mayor, o aumenta su capacidad en kVA.'}<//>
+      <div className="grid sm:grid-cols-3 gap-3">
+        <${Stat} l="Demanda total" v=${fmt(TR.dem)} u="kVA"/>
+        <${Stat} l=${'Con reserva '+tr.res+' % y altitud '+d.alt+' m'} v=${fmt(TR.req)} u="kVA" sub=${'Derrateo '+fmt(TR.der*100)+' % (0.3 % por 100 m sobre 1000 m)'}/>
+        <${Stat} l="Capacidad seleccionada" v=${TR.sel} u=${'kVA'+(TR.Kt>1?' K-'+TR.Kt:'')} sub="Art. 450 · valores estandarizados"/></div><//>
+    <${Sec} n="3" t="Secundario y protección">
+      <div className="grid sm:grid-cols-3 gap-3">
+        <${Stat} l=${'I secundaria ('+d.tension+')'} v=${fmt(TR.Is,0)} u="A"/>
+        <div className=${cx(card,'p-4')}><${Fld} l="ITM principal general (acometida)"><select className=${inp} value=${tr.itmOv} onChange=${e=>st({itmOv:e.target.value})}><option value="">Auto (${TR.pSa} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select><//></div>
+        <${Stat} l=${'I de cortocircuito (Z '+TR.Z+' %)'} v=${fmt(TR.Isc/1000,1)} u="kA"/></div>
+      ${TR.pS<TR.mxB?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) es menor que el mayor ITM de tablero (${TR.mxB} A): se dispararía antes que ellos. Súbelo o vuelve a Auto.<//>`:TR.pS>TR.p125?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) supera el 125 % de la corriente secundaria (${TR.p125} A, Art. 450-3(b)). Verifica que sea necesario para coordinar con los tableros.<//>`:html`<${Msg} ok=${true}>✓ El ITM principal (${TR.pS} A) no es menor que ningún interruptor de tablero (mayor: ${TR.mxB} A).<//>`}<//>
+    <${Sec} n="4" t="Tableros alimentados">
+      <div className=${cx(card,'overflow-x-auto')}><table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Tablero','Demanda (kVA)','I alimentador (A)','ITM principal (A)','Desbalance'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${s.tabs.map(bb=>bb.id).map(t=>html`<tr key=${t} className="border-t border-gray-100"><td className="px-3 py-1.5">${bn(s.tabs,t)}</td><td className="px-3 py-1.5 font-mono">${fmt(RS[t].dem)}</td><td className="px-3 py-1.5 font-mono">${fmt(RS[t].Ia,1)}</td><td className="px-3 py-1.5 font-mono">${RS[t].main}</td><td className=${cx('px-3 py-1.5',RS[t].des>5?'text-red-700 font-medium':'text-green-800')}>${fmt(RS[t].des,1)} %</td></tr>`)}</tbody></table></div><//>
+  </div>`;
+}
+
+/* ---------- Diagrama unifilar (simbología convencional NMX-J-136-ANCE / NOM-001-SEDE-2012) ---------- */
+const NR={'Tensión plena':'ARR. PLENO','Tensión reducida':'ARR. REDUC.','Arrancador suave':'ARR. SUAVE','Variador de frecuencia':'VFD'};
+const Ln=(a,b,c,d,w)=>['l',a,b,c,d,w],Tx=(x,y,t,an,z)=>['t',x,y,t,an||'middle',z||10],Ci=(x,y,r)=>['c',x,y,r],Re=(x,y,w,h)=>['r',x,y,w,h];
+const brk=(x,y)=>[Ln(x,y,x,y+6),Ln(x,y+6,x+9,y+17),Ln(x,y+20,x,y+26),Ln(x-5,y+20,x+5,y+20)];
+function build(s,RS,TR){
+  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=132,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
+  const sinT=d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda'),ic=iccCalc(s,RS,TR,ex),nd=id=>ic?ic.nodes.find(n=>n.id===id):null;
+  const aicOf=(id,a)=>{const n=nd(id);return n?n.aic:((ex.e.aic||{})[id]||aicDef(a))},kA=v=>fmt(v/1000,1);
+  const prL=pr=>{pr=pr||{};const a=[[pr.marca,pr.ajuste].filter(Boolean).join(' · ')];a.push(pr.dif&&pr.dif!=='no'?'ID '+pr.dif+' · '+(pr.clase||'A')+' · '+(pr.ret||'Instantaneo'):'');return a};
+  const kidsB=id=>T.filter(t=>t.from===id);
+  const xkids=id=>RS[id].L.filter(l=>l.tipo==='transformador seco').map(l=>({l,bs:T.filter(t=>t.from==='X:'+l.id)})).filter(o=>o.bs.length);
+  const meas={};
+  const measure=(id,n)=>{if(meas[id])return meas[id];const wo=RS[id].L.length*PI;let wx=0,wb=0;
+    if(n<6){xkids(id).forEach(o=>o.bs.forEach(b=>{wx+=measure(b.id,n+1).w}));kidsB(id).forEach(b=>{wb+=measure(b.id,n+1).w})}
+    return meas[id]={w:Math.max(PI,wo+wx+wb),wo}};
+  const tops=T.filter(t=>t.from==='main'),x00=fvOn?430:60;let xs=x00;
+  const pos=tops.map(t=>{measure(t.id,0);const p={t,x0:xs};xs+=meas[t.id].w+60;return p});
+  const W=Math.max(xs,1100),cx=Math.max((x00+xs-60)/2,fvOn?760:560),Y0=fvOn?400:340,nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
+  g('ttl',true,Tx(60,24,'DIAGRAMA UNIFILAR'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',14));
+  g('src',false,Ci(cx,50,12),Tx(cx,54,'CFE','middle',9),Ln(cx,62,cx,sinT?96:82));
+  g('l-src',true,Tx(cx+20,54,'Acometida CFE','start'),Tx(cx-20,54,'Servicio '+sv.txt+' · '+nom,'end',9));
+  if(!sinT){
+    g('trf',false,Ci(cx,96,14),Ci(cx,114,14),Ln(cx,128,cx,160));
+    g('l-trf',true,Tx(cx+26,96,'Transformador '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:''),'start'),Tx(cx+26,106,Number(+d.kv*1000).toLocaleString('es-MX')+' V - '+nom,'start',9),Tx(cx+26,116,f3?'Delta - Estrella aterrizada':'Monofasico, secundario aterrizado','start',9),Tx(cx+26,126,'Z = '+TR.Z+' %'+(nd('N0')?' · Icc 3F = '+kA(nd('N0').i3t)+' kA':''),'start',9));
+    TR.mvOn&&g('l-mv',true,Tx(cx+20,72,'Cable MT '+TR.mv.cls+' '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns,'start',9));
+    g('itm',false,...brk(cx,160),Ln(cx,186,cx,200));
+    const gp=prL(s.tr.pr);g('l-itm',true,Tx(cx+14,170,'ITM general '+pg+'-'+TR.pS+' A / '+aicOf('N0',TR.pS)+' kA','start',9),Tx(cx+14,180,gp[0],'start',8),Tx(cx+14,190,gp[1],'start',8));
+  }else{
+    g('med',false,Ci(cx,110,14),Tx(cx,114,'kWh','middle',9),Ln(cx,124,cx,200));
+    g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',9),Tx(cx+24,116,'Sin transformador propio: servicio en baja tension','start',9));
+  }
+  const draw=(id,x0,y0,fy,src)=>{
+    const R=RS[id],b=T.find(t=>t.id===id),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:null;
+    g(id+'-f',false,Ln(bx,fy,bx,y0-60),...brk(bx,y0-60),Ln(bx,y0-34,bx,y0));
+    g(id+'-m',true,Tx(bx+14,y0-50,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',9),Tx(bx+14,y0-41,bp[0],'start',8),Tx(bx+14,y0-32,bp[1],'start',8));
+    if(b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-26,y0-52,14,9),Tx(bx-19,y0-45,'ID','middle',6));
+    if(src)g(id+'-src',true,Tx(bx-10,y0-24,src,'end',9));
+    if(fd){const sy2=bsys(T,s.cargas,d)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(R.main),par=fd.par>1?fd.par+'x':'',big=(KCM[fd.cal]||parseFloat(fd.cal))>=250||fd.par>1;
+      const A=(svc.nf+svc.n)*ao(fd.cal,'THW')*fd.par+ao(gn,'THW'),tb=tubeFor(A,(svc.nf+svc.n)*fd.par+1,'EMT'),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
+      g(id+'-fc',true,Tx(bx+8,fy+12,par+svc.nf+'#'+fd.cal+(svc.n?'+1#'+fd.cal+'(N)':'')+'+1#'+gn+'(T) AWG','start',8),Tx(bx+8,fy+21,'Cu THW-LS 75C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+30,big?'Charola tipo escalerilla':'EMT '+tb[1]+' mm ('+tb[0]+' pulg)','start',8),Tx(bx+8,fy+39,'L = '+fd.len+' m · dV = '+fmt(dr,2)+' % <= 3 %','start',8))}
+    const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
+    g(id+'-n',true,Tx(x0,y0-10,bn(T,id)+' · dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',10));
+    if(sinT&&b.from==='main')g(id+'-cc',true,Tx(x0,y0-22,'Centro de carga '+polos+' polos · barras '+busA+' A','start',9));
+    g(id+'-b',false,Ln(x0,y0,x0+w,y0,4));
+    let my=y0+30;
+    R.L.forEach((l,i)=>{
+      const c=s.circ[l.id],x=x0+PI*(i+.5),k=id+'-'+l.id,pol=c.tri?3:c.ll?2:1,mo=isM(l.tipo),cn=canal(l,c),lp=prL(l.pr),dif=l.pr&&l.pr.dif&&l.pr.dif!=='no';
+      g(k+'-w',false,Ln(x,y0,x,Y(315)),...brk(x,Y(315)),Ln(x,Y(341),x,Y(392)));
+      g(k+'-p',true,Tx(x+14,Y(322),'ITM '+pol+'P-'+c.prot+' A / '+aicOf(id,R.main)+' kA','start',8),Tx(x+14,Y(331),lp[0],'start',8),Tx(x+14,Y(340),lp[1],'start',8));
+      if(dif)g(k+'-id',false,Re(x-22,Y(325),14,9),Tx(x-15,Y(332),'ID','middle',6));
+      g(k+'-c',true,Tx(x+14,Y(352),c.tri||c.ll||cn.nn===0?cn.nf+'#'+c.cal+'+1#'+c.gn+'(T) AWG':cn.nf+'#'+c.cal+'+1#'+c.cal+'(N)+1#'+c.gn+'(T) AWG','start',8),Tx(x+14,Y(361),c.mat+' '+c.ais+' '+c.col+'C · '+fmt(MM2[c.cal],1)+' mm2','start',8),Tx(x+14,Y(370),l.tTipo+' '+DN[cn.si][1]+'mm('+DN[cn.si][0]+'") L='+l.long+'m','start',8),Tx(x+14,Y(379),'dV = '+fmt(c.e)+' % <= 3 %','start',8));
+      let yy=Y(392);
+      if(mo){g(k+'-a',false,Re(x-26,Y(392),52,22),Ln(x,Y(414),x,Y(432)));g(k+'-at',true,Tx(x,Y(407),NR[l.arr]||NR['Tensión plena'],'middle',8));yy=Y(432)}
+      const tt=l.tipo==='transformador seco',r=mo?16:tt?12:l.tipo==='alumbrado'?12:10,cy=Y(432+r);
+      const sy=tt?[Ci(x,Y(442),10),Ci(x,Y(456),10)]:mo?[Ci(x,cy,r),Tx(x,cy+5,'M','middle',13)]:l.tipo==='alumbrado'?[Ci(x,cy,r),Ln(x-8.5,cy-8.5,x+8.5,cy+8.5),Ln(x-8.5,cy+8.5,x+8.5,cy-8.5)]:l.tipo==='contactos'?[Ci(x,cy,r),Ln(x-r,cy,x+r,cy)]:[Re(x-18,Y(432),36,24)];
+      g(k+'-s',false,Ln(x,yy,x,Y(432)),...sy);
+      const yb=Y((l.tipo==='otros'?456:432+2*r)+14);
+      g(k+'-n1',true,Tx(x,yb,CID[l.id]+' · '+l.nombre.slice(0,18),'middle',9));
+      g(k+'-n2',true,Tx(x,yb+12,tt?'T. seco '+c.ts.kn+' kVA '+(c.tri||c.ll?R.ll:R.ln)+'/'+c.ts.Vsll+' V':l.valor+' '+l.unidad+' · '+l.fases+'F','middle',9));
+      g(k+'-n3',true,Tx(x,yb+24,fmt(c.I,1)+' A','middle',9));
+      if(tt)g(k+'-n4',true,Tx(x,yb+36,'ITM sec '+c.ts.isec+' A · #'+c.ts.calS,'middle',9));
+      my=Math.max(my,yb+44);
+    });
+    let xc=x0+m.wo;
+    xkids(id).forEach((o,ki)=>{
+      const lx=x0+PI*(R.L.indexOf(o.l)+.5);
+      o.bs.forEach((b2,bi)=>{const mb=meas[b2.id],yh=y0+236+(ki+bi)*8,cxx=xc+mb.w/2;
+        g(id+'-x'+b2.id,false,Ln(lx+10,Y(449),lx+54,Y(449)),Ln(lx+54,Y(449),lx+54,yh),Ln(lx+54,yh,cxx,yh));
+        my=Math.max(my,draw(b2.id,xc,y0+340,yh,'desde '+o.l.nombre.slice(0,18)));xc+=mb.w});
+    });
+    kidsB(id).forEach(b2=>{const mb=meas[b2.id];my=Math.max(my,draw(b2.id,xc,y0+150,y0,'desde '+id));xc+=mb.w});
+    return my;
+  };
+  const bxs=[];let maxY=520;
+  pos.forEach(p=>{bxs.push(p.x0+meas[p.t.id].w/2);maxY=Math.max(maxY,draw(p.t.id,p.x0,Y0,200,''))});
+  if(bxs.length)g('dist',false,Ln(Math.min(bxs[0],cx),200,Math.max(bxs[bxs.length-1],cx),200,2));
+  if(fvOn){const F=fvInfo(s,RS,TR);fvUni(g,F,s,40,Y0-340);const bp=pos.find(q=>q.t.id===F.bd.id)||pos[0];g('fv-bus',false,Ln(80,Y0,(bp?bp.x0:x00),Y0,4))}
+  const mm=MB(s,RS),kwC=mm.reduce((a,r)=>a+r.instKW,0),kvaC=mm.reduce((a,r)=>a+r.inst,0),kvaD=mm.reduce((a,r)=>a+r.dem,0),kwD=mm.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),sup=+d.sup||0;
+  const cjx=Math.max(60,W-380),cjy=maxY+40,rows=[['PROYECTO',s.proy.proyecto||'-'],['CLIENTE',s.proy.cliente||'-'],['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],['SUPERFICIE UTIL',sup?sup+' m2 · '+fmt(kwC*1000/sup,1)+' W/m2':'-'],['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'],['CARGA DEMANDADA',fmt(kwD)+' kW / '+fmt(kvaD)+' kVA'],['SISTEMA',d.tension],['FECHA / NORMA',(s.proy.fecha||'-')+' · NOM-001-SEDE-2012']];
+  g('caj-box',false,Re(cjx,cjy,360,20+rows.length*17),Ln(cjx,cjy+20,cjx+360,cjy+20),Ln(cjx+120,cjy+20,cjx+120,cjy+20+rows.length*17));
+  g('caj-h',true,Tx(cjx+8,cjy+14,'DATOS GENERALES DEL PROYECTO','start',9));
+  rows.forEach((r,i)=>{g('caj-r'+i,false,Ln(cjx,cjy+20+(i+1)*17,cjx+360,cjy+20+(i+1)*17));g('caj-t'+i,true,Tx(cjx+6,cjy+20+i*17+12,r[0],'start',7),Tx(cjx+126,cjy+20+i*17+12,String(r[1]).slice(0,44),'start',8))});
+  const H=Math.max(600,maxY+300),ly=H-40,LG=[['Motor / compresor / bomba',x=>[Ci(x+12,ly,12),Tx(x+12,ly+4,'M','middle',12)]],['Luminaria',x=>[Ci(x+12,ly,10),Ln(x+5,ly-7,x+19,ly+7),Ln(x+5,ly+7,x+19,ly-7)]],['Contacto',x=>[Ci(x+12,ly,10),Ln(x+2,ly,x+22,ly)]],['Interruptor termomagnético',x=>brk(x+12,ly-13)],['Transformador',x=>[Ci(x+8,ly,9),Ci(x+18,ly,9)]],['Arrancador / VFD',x=>[Re(x,ly-9,24,18)]],['Diferencial (ID)',x=>[Re(x,ly-5,16,10),Tx(x+8,ly+2,'ID','middle',6)]]];
+  LG.forEach((e,i)=>{const x=60+i*180;g('lg'+i,false,...e[1](x));g('lgt'+i,true,Tx(x+34,ly+4,e[0],'start',9))});
+  g('lgh',true,Tx(60,ly-26,'SIMBOLOGÍA (convencional, NMX-J-136-ANCE / NOM-001-SEDE-2012; código colores Art. 200-6 y 250-119)','start',9));
+  g('firma',true,Tx(60,H-8,'Ing. '+(s.proy.ing||'________')+' · Cédula prof. '+(s.proy.ced||'________')+' · Cliente: '+(s.proy.cliente||'________')+' · Vo.Bo. UVIE: ________','start',10));
+  return{G,W,H};
+}
+const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},dx=o.dx||0,dy=o.dy||0;
+  return{...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='t'&&o.txt!=null)q[3]=o.txt;if(q[0]==='l'){q[1]+=dx;q[3]+=dx;q[2]+=dy;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}});
+const asc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'');
+const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-TEXTOS',2],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8]];
+const layerOf=(g,p)=>/^caj-/.test(g.k)?'UNIFILAR-CAJETIN':/^fv-/.test(g.k)?'UNIFILAR-FV':p[0]==='t'?'UNIFILAR-TEXTOS':/^(src|trf|itm|dist|med)$/.test(g.k)?'UNIFILAR-ACOMETIDA':'UNIFILAR-SIMBOLOS';
+function dxf(FG){
+  const o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(DXL.length)],n=(...a)=>o.push(...a.map(String));
+  DXL.forEach(l=>n(0,'LAYER',2,l[0],70,0,62,l[1],6,'CONTINUOUS'));n(0,'ENDTAB',0,'ENDSEC',0,'SECTION','2','ENTITIES');
+  FG.forEach(g=>g.prims.forEach(p=>{const L=layerOf(g,p),ln=(a,b,c,d)=>n(0,'LINE',8,L,10,a,20,-b,30,0,11,c,21,-d,31,0);
+    if(p[0]==='l')ln(p[1],p[2],p[3],p[4]);
+    else if(p[0]==='r'){const[,x,y,w,h]=p;ln(x,y,x+w,y);ln(x+w,y,x+w,y+h);ln(x+w,y+h,x,y+h);ln(x,y+h,x,y)}
+    else if(p[0]==='c')n(0,'CIRCLE',8,L,10,p[1],20,-p[2],30,0,40,p[3]);
+    else if(p[4]==='start')n(0,'TEXT',8,L,10,p[1],20,-p[2],30,0,40,p[5],1,asc(p[3]));
+    else if(p[4]==='end')n(0,'TEXT',8,L,10,p[1],20,-p[2],30,0,40,p[5],1,asc(p[3]),72,2,11,p[1],21,-p[2],31,0);
+    else n(0,'TEXT',8,L,10,p[1],20,-p[2],30,0,40,p[5],1,asc(p[3]),72,1,11,p[1],21,-p[2],31,0)}));
+  n(0,'ENDSEC',0,'EOF');return o.join('\r\n')+'\r\n';
+}
+function zipOne(name,text){
+  const E=new TextEncoder(),d=E.encode(text),nm=E.encode(name),t=[];
+  for(let i=0,c;i<256;i++){c=i;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[i]=c>>>0}
+  let r=0xFFFFFFFF;for(const b of d)r=t[(r^b)&255]^(r>>>8);r=(r^0xFFFFFFFF)>>>0;
+  const a=v=>[v&255,v>>8&255],b=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+  const lh=[0x50,0x4b,3,4,...a(20),...a(0),...a(0),...a(0),...a(0x21),...b(r),...b(d.length),...b(d.length),...a(nm.length),...a(0)];
+  const ch=[0x50,0x4b,1,2,...a(20),...a(20),...a(0),...a(0),...a(0),...a(0x21),...b(r),...b(d.length),...b(d.length),...a(nm.length),...a(0),...a(0),...a(0),...a(0),...b(0),...b(0)];
+  const eo=[0x50,0x4b,5,6,...a(0),...a(0),...a(1),...a(1),...b(ch.length+nm.length),...b(lh.length+nm.length+d.length),...a(0)];
+  return new Uint8Array([...lh,...nm,...d,...ch,...nm,...eo]);
+}
+const Pr=(p,i)=>p[0]==='l'?html`<line key=${i} x1=${p[1]} y1=${p[2]} x2=${p[3]} y2=${p[4]} strokeWidth=${p[5]||1.5}/>`:p[0]==='c'?html`<circle key=${i} cx=${p[1]} cy=${p[2]} r=${p[3]} strokeWidth="1.5"/>`:p[0]==='r'?html`<rect key=${i} x=${p[1]} y=${p[2]} width=${p[3]} height=${p[4]} strokeWidth="1.5"/>`:html`<text key=${i} x=${p[1]} y=${p[2]} textAnchor=${p[4]} fontSize=${p[5]} fill="currentColor" stroke="none">${p[3]}</text>`;
+const Btn=({c,...r})=>html`<button className=${cx('px-3 py-1.5 rounded-md text-sm border border-green-800',c?'bg-green-800 text-white':'text-green-900 hover:bg-green-50')} ...${r}/>`;
+
+function PrTable({s,dp}){
+  const CID=cids(s),mk=(kind,id,pr,nombre)=>({kind,id,pr:pr||{},nombre});
+  const rows=[mk('gen','',s.tr.pr,'ITM general (acometida)'),...s.tabs.map(b=>mk('tab',b.id,b.pr,'Principal de '+bn(s.tabs,b.id))),...s.cargas.map(l=>mk('load',l.id,l.pr,CID[l.id]+' · '+l.nombre))];
+  const upd=(r,patch)=>{const pr={...r.pr,...patch};if(r.kind==='gen')dp({t:'tr',p:{pr}});else if(r.kind==='tab')dp({t:'tabSet',id:r.id,p:{pr}});else dp({t:'set',id:r.id,p:{pr},txt:'Datos del interruptor actualizados (el cálculo no cambia).'})};
+  const sel=(r,k,opts,def)=>html`<select className=${cx(inp,'!w-28')} value=${r.pr[k]||def} onChange=${e=>upd(r,{[k]:e.target.value})}>${opts.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select>`;
+  return html`<div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Datos de protecciones para el unifilar (opcionales)</div>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Interruptor','Marca / modelo','Ajuste de disparo','Diferencial','Clase','Retardo'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody>${rows.map(r=>html`<tr key=${r.kind+r.id} className="border-t border-gray-100"><td className="px-3 py-1.5 whitespace-nowrap">${r.nombre}</td>
+      <td className="px-3 py-1.5"><input className=${cx(inp,'!w-36')} value=${r.pr.marca||''} placeholder="Square D / ABB / Siemens" onChange=${e=>upd(r,{marca:e.target.value})}/></td>
+      <td className="px-3 py-1.5"><input className=${cx(inp,'!w-36')} value=${r.pr.ajuste||''} placeholder="Ir=0.8 In, Im=6 In" onChange=${e=>upd(r,{ajuste:e.target.value})}/></td>
+      <td className="px-3 py-1.5">${sel(r,'dif',[['no','Sin diferencial'],['30 mA','30 mA'],['100 mA','100 mA'],['300 mA','300 mA']],'no')}</td>
+      <td className="px-3 py-1.5">${sel(r,'clase',['AC','A','F','B'].map(x=>[x,x]),'A')}</td>
+      <td className="px-3 py-1.5">${sel(r,'ret',[['Instantáneo','Instantáneo'],['Selectivo 40 ms','Selectivo 40 ms'],['Selectivo 100 ms','Selectivo 100 ms']],'Instantáneo')}</td></tr>`)}</tbody></table></div>`;
+}
+function Unifilar({s,RS,TR,ov,setOv,dp}){
+  const [sel,setSel]=useState(null),[msg,setMsg]=useState('');
+  const B=build(s,RS,TR),FG=fin(B.G,ov),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
+  const set=p=>setOv(v=>({...v,o:{...v.o,[sel]:{...(v.o[sel]||{}),...p}}}));
+  const nud=(x,y)=>set({dx:(o.dx||0)+x,dy:(o.dy||0)+y});
+  const exp=async()=>{try{
+    await saveFile({filename:'unifilar-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar.dxf',dxf(FG))});logEv('dxf');
+    setMsg('Listo: descomprime el .zip y abre el .dxf en AutoCAD.');
+  }catch(e){setMsg('No se pudo guardar el archivo.')}};
+  const add=()=>{const k='n'+((ov.extra||[]).length+1);setOv(v=>({...v,extra:[...(v.extra||[]),{k,x:60,y:B.H-70,txt:'Nota'}]}));setSel(k)};
+  return html`<div className="space-y-3">
+    <p className="text-sm text-gray-600">Diagrama generado desde las cargas y tableros; si cambias una carga, se actualiza. Haz clic en una etiqueta para editar su texto, moverla u ocultarla. Los símbolos son convencionales (NMX-J-136-ANCE): valídalos con el verificador.</p>
+    <div className="flex flex-wrap items-center gap-2">
+      <${Btn} c=${1} onClick=${exp}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar a AutoCAD (.dxf)</span><//>
+      <${Btn} onClick=${add}>+ Nota de texto<//>
+      <${Btn} onClick=${()=>{setOv({o:{},extra:[]});setSel(null)}}>Restablecer ediciones<//>
+      <span className="text-xs text-gray-500">${msg}</span></div>
+    ${cur&&html`<div className=${cx(card,'p-3 flex flex-wrap items-end gap-3')}>
+      ${tp&&html`<div className="flex-1 min-w-[14rem]"><${Fld} l="Texto de la etiqueta"><input className=${inp} value=${tp[3]} onChange=${e=>set({txt:e.target.value})}/><//></div>`}
+      <div className="flex gap-1"><${Btn} onClick=${()=>nud(-10,0)}>←<//><${Btn} onClick=${()=>nud(10,0)}>→<//><${Btn} onClick=${()=>nud(0,-10)}>↑<//><${Btn} onClick=${()=>nud(0,10)}>↓<//></div>
+      <${Btn} onClick=${()=>{set({h:true});setSel(null)}}>Ocultar<//><${Btn} onClick=${()=>setSel(null)}>Cerrar<//></div>`}
+    <div className=${cx(card,'p-3 overflow-auto')}>
+      <svg viewBox=${'0 0 '+B.W+' '+B.H} width=${B.W} height=${B.H} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none'}}>
+        ${FG.map(g=>html`<g key=${g.k} onClick=${g.ed?()=>setSel(g.k):null} style=${{cursor:g.ed?'pointer':'default',color:g.k===sel?'var(--a700)':undefined}}>${g.prims.map(Pr)}</g>`)}</svg></div>
+    <${PrTable} s=${s} dp=${dp}/></div>`;
+}
+
+/* ---------- Ingeniería adicional ---------- */
+const DC_STD=[1,2.5,5,10,20,40,60,80,120],DCP=[1,2,3,4,5,6,8,10,13,16,20,25,32,40,50,63,80,100,125],AC_STD=[1,2,3,4,6,10,16,20,25,32,40,50,63,80,100],AH_STD=[7,9,12,18,26,38,40,55,65,100,150,200];
+function dcCalc(ex,s){
+  const d=ex.d,V=+d.v||24,N=k=>+d[k]||0,ft=ftc(+s.datos.temp,75);
+  const rows=d.cargas.map(r=>({...r,i:(r.u==='W'?(+r.val||0)/V:(+r.val||0))*(+r.cant||0)}));
+  const itot=rows.reduce((a,r)=>a+r.i,0),isim=itot*(N('sim')||100)/100,ireq=isim*(1+N('res')/100);
+  const bat=N('min')>0,ah=bat?isim*(N('min')/60)/(N('dod')||.8)*(N('kf')||1):0,ns=ah>200?Math.ceil(ah/200):1,ahS=bat?up(AH_STD,ah/ns):0,nb=Math.max(1,Math.round(V/12)),ibat=ahS*ns/10;
+  const ireqB=ireq+ibat,sel=up(DC_STD,ireqB),eta=(N('eta')||90)/100,vac=N('vac')||127,fp=N('fp')||.9,units=d.red==='1+1'?2:1;
+  const pout=V*isim,pin=V*(isim+ibat)/eta,iac=pin/(vac*fp),iacR=V*sel/eta/(vac*fp),itmAC=up(AC_STD,1.25*iacR);
+  const pdc=up(DCP,1.25*isim),drop=r=>2*isim*r[7]*N('len')/1000/V*100;
+  const cdc=CT.find(r=>r[2]*ft>=pdc&&drop(r)<=3)||CT[CT.length-1],cac=CT.find(r=>r[2]*ft>=1.25*iacR)||CT[CT.length-1];
+  return{V,rows,itot,isim,ireq,ireqB,sel,units,pout,pin,iac,iacR,itmAC,pdc,cdc:cdc[0],drop:drop(cdc),cac:cac[0],bat,ah,ahS,ns,nb,ibat,pbat:up(DCP,1.25*isim),clase2:pout<=100};
+}
+
+const CIUDADES=[['Los Mochis',25.79,-108.99,5.9,11,36],['Culiacán',24.80,-107.39,5.8,12,37],['Hermosillo',29.07,-110.96,6.1,8,42],['Monterrey',25.67,-100.31,5.0,8,38],['Guadalajara',20.67,-103.35,5.6,9,31],['CDMX',19.43,-99.13,5.4,6,29],['Tijuana',32.51,-117.04,5.3,9,28],['Mérida',20.97,-89.62,5.5,17,37],['Chihuahua',28.63,-106.07,5.9,2,34],['Querétaro',20.59,-100.39,5.7,7,32],['León',21.12,-101.68,5.7,8,33],['Puebla',19.04,-98.20,5.5,6,29],['Cancún',21.16,-86.85,5.3,20,35],['Veracruz',19.17,-96.13,5.0,17,34],['Saltillo',25.42,-101.00,5.6,4,32],['Aguascalientes',21.88,-102.29,5.9,5,32],['San Luis Potosí',22.15,-100.98,5.7,4,33],['Torreón',25.54,-103.41,6.0,5,38],['Mexicali',32.66,-115.47,6.0,8,43],['La Paz',24.14,-110.31,6.0,13,37]];
+const MESES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const localSol=c=>{const f=CIUDADES.find(x=>x[0]===c)||CIUDADES[0],a=f[3],raw=MESES.map((_,m)=>1+.25*Math.cos(2*Math.PI*(m-5)/12)),mean=raw.reduce((x,y)=>x+y,0)/12,w=m=>(1+Math.cos(2*Math.PI*(m-6)/12))/2;
+  return{hsp:a,hspm:raw.map(r=>+(a*r/mean).toFixed(2)),tmin:MESES.map((_,m)=>+(f[4]+10*w(m)).toFixed(1)),tmax:MESES.map((_,m)=>+(f[5]-10+10*w(m)).toFixed(1)),fuente:'Base Referencial Local'}};
+const svcInfo=k=>{const m=/(\d)F-(\d)H/.exec(k||''),a=m?+m[1]:3,h=m?+m[2]:4;return{txt:m?m[0]:'3F-4H',nf:a===1&&h===3?2:a,n:h>a||(a===1&&h===3)?1:0}};
+const MM2={'14':2.08,'12':3.31,'10':5.26,'8':8.37,'6':13.3,'4':21.2,'3':26.7,'2':33.6,'1/0':53.5,'2/0':67.4,'3/0':85,'4/0':107.2,'250':127,'300':152,'350':177,'400':203,'500':253,'600':304,'750':380,'1000':507};
+function cids(s){let c=0,m=0,t=0;const o={};s.cargas.forEach(l=>{if(l.tipo==='transformador seco')o[l.id]='T-'+(++t);else if(isM(l.tipo))o[l.id]='M-'+(++m);else o[l.id]='C-'+(++c)});return o}
+function feederSpec(e,bid,main,def){
+  const fp=(e.lines||{})[bid]||{},len=+fp.len||def;let cal=fp.cal,par=+fp.par||0;
+  if(!cal){const r=CT.find(q=>q[2]>=main)||CT[CT.length-1];cal=r[0];if(!par&&main>CT[CT.length-1][2])par=Math.ceil(main/CT[CT.length-1][2])}
+  par=par||1;const row=CT.find(q=>q[0]===cal)||CT[CT.length-1];
+  return{R:row[7]*len/1000/par,X:(XL[cal]||.13)*len/1000/par,cal,par,len}
+}
+const XL={'14':.190,'12':.177,'10':.164,'8':.171,'6':.167,'4':.157,'3':.154,'2':.148,'1/0':.144,'2/0':.141,'3/0':.138,'4/0':.135,'250':.135,'300':.135,'350':.131,'400':.131,'500':.128,'600':.128,'750':.125,'1000':.121};
+const AIC_STD=[10,14,18,22,25,35,42,50,65,85,100,150,200];
+const aicDef=a=>a<=100?10:a<=250?18:a<=400?25:a<=800?35:a<=1200?50:65;
+const xrAuto=k=>k<=75?2:k<=150?3:k<=300?4:k<=500?5:k<=1000?6:8;
+const Cz={add:(a,b)=>({r:a.r+b.r,i:a.i+b.i}),inv:a=>{const d=a.r*a.r+a.i*a.i;return{r:a.r/d,i:-a.i/d}},abs:a=>Math.hypot(a.r,a.i),sc:(a,k)=>({r:a.r*k,i:a.i*k})};
+const SUELOS=[['50','Suelo húmedo o agrícola · 50 Ω·m'],['100','Arcilla o limo · 100 Ω·m'],['200','Arena húmeda · 200 Ω·m'],['500','Grava o roca · 500 Ω·m']];
+function estOn(s,RS){const m=MB(s,RS),inst=m.reduce((a,r)=>a+r.instKW,0),dem=m.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),auto=inst>100||dem>100;return{inst,dem,auto,on:auto||!!s.ex.e.inc}}
+function iccCalc(s,RS,TR,ex){
+  const e=ex.e,sy0=SIS[s.datos.tension];if(sy0.f!==3)return null;
+  const sys=bsys(s.tabs,s.cargas,s.datos),V0=sy0.ll,N=k=>+e[k];
+  const mva=N('mva')||250,xrs=N('xrs')||8,zs=V0*V0/(mva*1e6),rs=zs/Math.sqrt(1+xrs*xrs);
+  const kva=TR.sel,zt=(TR.Z/100)*V0*V0/(kva*1000),xrt=N('xrt')||xrAuto(kva),rt=zt/Math.sqrt(1+xrt*xrt),k0=N('k0')||3,z0t=N('z0t')||1;
+  const Zs={r:rs,i:rs*xrs},Zt={r:rt,i:rt*xrt},el=[{n:'Acometida CFE ('+mva+' MVA, X/R '+xrs+')',R:rs,X:rs*xrs,Z0:null},{n:'Transformador '+kva+' kVA (Z '+TR.Z+' %, X/R '+xrt+')',R:rt,X:rt*xrt,Z0:z0t}];
+  const mot=bid=>s.cargas.filter(l=>l.tab===bid&&isM(l.tipo)&&((l.unidad==='HP'&&+l.valor>50)||(l.unidad!=='HP'&&s.circ[l.id].kW>37.3))).reduce((a,l)=>a+s.circ[l.id].I,0);
+  const feeder=(bid,def)=>feederSpec(e,bid,RS[bid].main,def);
+  const memo={},zb=b=>{if(memo[b.id])return memo[b.id];const f=b.from,sv=sys[b.id].ll;let Z1,Z0,fd;
+    if(f==='main'){Z1=Cz.add(Zs,Zt);Z0=Cz.sc(Zt,z0t);fd=feeder(b.id,10)}
+    else if(f[0]==='X'){const l=s.cargas.find(x=>x.id===+f.slice(2)),pb=s.tabs.find(t=>t.id===l.tab),P=zb(pb),a2=Math.pow(sv/sys[pb.id].ll,2),c=s.circ[l.id],kn=c.ts?c.ts.kn:15,zd=((+((l.ts||{}).z)||4)/100)*sv*sv/(kn*1000),xrd=xrAuto(kn),rd=zd/Math.sqrt(1+xrd*xrd),Zd={r:rd,i:rd*xrd};
+      Z1=Cz.add(Cz.sc(P.Z1,a2),Zd);Z0=Zd;fd=feeder(b.id,10)}
+    else{const P=zb(s.tabs.find(t=>t.id===f));Z1=P.Z1;Z0=P.Z0;fd=feeder(b.id,20)}
+    Z1=Cz.add(Z1,{r:fd.R,i:fd.X});Z0=Cz.add(Z0,{r:fd.R*k0,i:fd.X*k0});
+    el.push({n:'Alimentador a '+b.id+' ('+fd.len+' m, #'+fd.cal+(fd.par>1?' x'+fd.par:'')+')',R:fd.R,X:fd.X,Z0:k0});
+    return memo[b.id]={Z1,Z0,fd}};
+  const fault=(Z1,Z0,V,im)=>{const Z2=Z1,i3=V/(Math.sqrt(3)*Cz.abs(Z1)),i1=Math.sqrt(3)*V/Cz.abs(Cz.add(Cz.add(Z1,Z2),Z0));
+    const Z20=Cz.inv(Cz.add(Cz.inv(Z2),Cz.inv(Z0))),Ia1=(V/Math.sqrt(3))/Cz.abs(Cz.add(Z1,Z20)),i2=3*Ia1*Cz.abs(Z2)/Cz.abs(Cz.add(Z2,Z0));
+    const xr=Z1.i/Z1.r,ipk=Math.SQRT2*(1.02+.98*Math.exp(-3/xr))*i3+Math.SQRT2*im;
+    return{z:Cz.abs(Z1)*1000,xr,i3,i3t:i3+im,i1,i2,ipk,im,imax:Math.max(i3+im,i1,i2)}};
+  const mk=(id,n,V,F,pa,fd)=>{const aic=+((e.aic||{})[id])||aicDef(pa),req=up(AIC_STD,F.imax/1000);return{id,n,V,...F,aic,req,ok:aic>=F.imax/1000,fd}};
+  const nodes=[mk('N0','Nodo 0 · Secundario del transformador',V0,fault(Cz.add(Zs,Zt),Cz.sc(Zt,z0t),V0,0),TR.pS)];
+  s.tabs.forEach(b=>{const Z=zb(b),im=4*mot(b.id);nodes.push(mk(b.id,bn(s.tabs,b.id),sys[b.id].ll,fault(Z.Z1,Z.Z0,sys[b.id].ll,im),RS[b.id].main,Z.fd))});
+  return{el,nodes,Ig:nodes[0].i1,xr0:nodes[0].xr,xrt};
+}
+const KCM={'14':4.11,'12':6.53,'10':10.38,'8':16.51,'6':26.24,'4':41.74,'3':52.62,'2':66.36,'1/0':105.6,'2/0':133.1,'3/0':167.8,'4/0':211.6};
+const GC=[['2/0',67.4],['3/0',85.0],['4/0',107.2],['250',126.7],['300',152.0],['350',177.3],['400',202.7],['500',253.4]];
+function gridAuto(s,RS,TR,ex){
+  const g=ex.g,Lx0=+g.lx||30,Ly0=+g.ly||20,Ds=[5,4,3,2.5,2,1.5,1.25,1],nrs=[0,16,24,32,40],ok=[];
+  for(let sc=1;sc<=3.01;sc+=.25)for(const D of Ds)for(const nr of nrs){
+    const p={lx:String(Math.round(Lx0*sc*10)/10),ly:String(Math.round(Ly0*sc*10)/10),D:String(D),nr:nr?String(nr):''},G=gridCalc(s,RS,TR,{...ex,g:{...g,...p}});
+    if(G.ok)ok.push({p,sc,cost:G.Lc+3*G.LR,G})}
+  if(!ok.length)return{p:{},msg:'No se encontró un diseño que cumpla hasta con 3 veces el área indicada.'};
+  ok.sort((a,b)=>a.sc-b.sc||a.cost-b.cost);const b=ok[0];
+  return{p:b.p,msg:(b.sc===1?'Con el área indicada cumple: ':'Hace falta ampliar la malla a '+b.p.lx+' × '+b.p.ly+' m (×'+b.sc+'): ')+'espaciamiento '+b.p.D+' m, '+b.G.nr+' varillas, '+fmt(b.G.Lc,0)+' m de cable, Rg '+fmt(b.G.Rg,2)+' Ω.'};
+}
+function gridCalc(s,RS,TR,ex){
+  const g=ex.g,N=k=>+g[k]||0,ic=iccCalc(s,RS,TR,ex),rho=N('rho')||100,rhos=N('rhos')||3000,hs=N('hs')||.15,Lx=N('lx')||30,Ly=N('ly')||20,h=N('h')||.6,D=N('D')||5,tf=N('tf')||.5,Sf=N('sf')||.6;
+  const Iff=g.ig?+g.ig:(ic?ic.Ig/1000:0),xr=ic?ic.xr0:10,rlim=+g.rlim||5;
+  const Amm=Iff/Math.sqrt(3.42e-4/(tf*.00393*1.72)*Math.log((234+1083)/(234+40)));
+  const svc=ic?Math.max(0,...s.tabs.filter(b=>b.from==='main').map(b=>{const fd=ic.nodes.find(n=>n.id===b.id).fd;return(KCM[fd.cal]||parseFloat(fd.cal))*fd.par})):0;
+  const t66=svc<=66.36?['8',8.37]:svc<=105.6?['6',13.3]:svc<=167.8?['4',21.2]:svc<=350?['2',33.6]:svc<=600?['1/0',53.5]:svc<=1100?['2/0',67.4]:['3/0',85.0];
+  const need=Math.max(Amm,t66[1],67.4),cs=GC.find(c=>c[1]>=need)||GC[GC.length-1],dd=2*Math.sqrt(cs[1]/Math.PI)/1000;
+  const A=Lx*Ly,nPX=Math.floor(Ly/D)+1,nPY=Math.floor(Lx/D)+1,Lc=nPX*Lx+nPY*Ly,Lp=2*(Lx+Ly),rl=N('rl')||3,nr=N('nr')||Math.max(4,Math.ceil(Lp/10)),LR=nr*rl,LT=Lc+LR;
+  const Rg=rho*(1/LT+1/Math.sqrt(20*A)*(1+1/(1+h*Math.sqrt(20/A))));
+  const Ta=(xr/(2*Math.PI*60)),Df=Math.sqrt(1+(Ta/tf)*(1-Math.exp(-2*tf/Ta))),IG=Df*Sf*Iff*1000,GPR=IG*Rg;
+  const Cs=1-.09*(1-rho/rhos)/(2*hs+.09),Ep50=(1000+6*Cs*rhos)*.116/Math.sqrt(tf),Ep70=(1000+6*Cs*rhos)*.157/Math.sqrt(tf),Et50=(1000+1.5*Cs*rhos)*.116/Math.sqrt(tf),Et70=(1000+1.5*Cs*rhos)*.157/Math.sqrt(tf);
+  const sq=Math.abs(Lx-Ly)<1e-9,na=2*Lc/Lp,nb=sq?1:Math.sqrt(Lp/(4*Math.sqrt(A))),n=na*nb,Kii=nr>=4?1:1/Math.pow(2*n,2/n),Kh=Math.sqrt(1+h);
+  const Km=(1/(2*Math.PI))*(Math.log(D*D/(16*h*dd)+Math.pow(D+2*h,2)/(8*D*dd)-h/(4*dd))+(Kii/Kh)*Math.log(8/(Math.PI*(2*n-1)))),Ki=.644+.148*n;
+  const Lm=Lc+(1.55+1.22*(rl/Math.sqrt(Lx*Lx+Ly*Ly)))*LR,Em=rho*Km*Ki*IG/Lm;
+  const Ks=(1/Math.PI)*(1/(2*h)+1/(D+h)+(1/D)*(1-Math.pow(.5,n-2))),Ls=.75*Lc+.85*LR,Es=rho*Ks*Ki*IG/Ls;
+  const nbj=N('baj')||0,Lbj=nbj*3,okR=Rg<=rlim,okT=Em<Math.min(Et50,Et70),okP=Es<Math.min(Ep50,Ep70);
+  return{ic,Iff,xr,Df,IG,GPR,Amm,t66,need,cs,dd,A,nPX,nPY,Lc,Lp,rl,nr,LR,LT,Rg,rlim,Cs,Ep50,Ep70,Et50,Et70,n,Km,Ki,Lm,Em,Ks,Ls,Es,nbj,Lbj,okR,okT,okP,ok:okR&&okT&&okP,cuTot:Lc*1.05+Lbj,welds:nPX*nPY+nr+nbj,gravel:A*hs*1.1,rho,rhos,hs,Lx,Ly,h,D,tf,Sf};
+}
+const tubeFor=(A,n,tipo)=>{const lim=n===1?.53:n===2?.31:.4,ar=TUB[tipo].map(d=>Math.PI/4*d*d);let i=ar.findIndex(a=>A<=a*lim);if(i<0)i=ar.length-1;return DN[i]};
+function fvInfo(s,RS,TR){
+  const ex=s.ex,f=ex.f,V=fvCalc(ex,s),bd=s.tabs.find(t=>t.id===f.cnx)||s.tabs.find(t=>t.from==='main')||s.tabs[0],R=RS[bd.id],sy=bsys(s.tabs,s.cargas,s.datos)[bd.id],t=+s.datos.temp||30;
+  const vocS=V.ns*V.vc,iscMax=1.25*(+f.isc||0),vdc=vocS>1000?1500:1000;
+  const rdc=CT.find(r=>r[3]*ftc(t,90)>=V.idc)||CT[CT.length-1],calDC=['14','12'].includes(rdc[0])?'10':rdc[0],gnDC=gnd(V.ifd);
+  const rac=CT.find(r=>r[2]*ftc(t,75)>=V.iacP)||CT[CT.length-1],poles=sy.f===3?3:2,calAC=rac[0],gnAC=gnd(V.iacP);
+  const aDC=2*V.str*ao(calDC,'XHHW')+ao(gnDC,'THW'),tDC=tubeFor(aDC,2*V.str+1,'EMT'),aAC=poles*ao(calAC,'THHN')+ao(gnAC,'THW'),tAC=tubeFor(aAC,poles+1,'EMT');
+  const busA=+f.bus||R.main,sum=R.main+V.iacP,lim=1.2*busA,aic=(s.ex.e.aic||{})[bd.id]||aicDef(R.main);
+  return{V,bd,R,sy,vocS,iscMax,vdc,calDC,gnDC,calAC,gnAC,poles,tDC,tAC,busA,sum,lim,ok120:sum<=lim,aic,vac:sy.ll,mppt:+f.mppt||2};
+}
+function fvUni(g,F,s,ox,oy){
+  const V=F.V,f=s.ex.f,x=ox+40,y=oy,fm=n=>fmt(n,1);
+  g('fv-arr',false,Re(x-34,y,68,34),Ln(x-34,y+11,x+34,y+11),Ln(x-34,y+22,x+34,y+22),Ln(x-11,y,x-11,y+34),Ln(x+11,y,x+11,y+34));
+  g('fv-t1',true,Tx(x+44,y+8,'Arreglo FV: '+V.str+' strings x '+V.ns+' modulos','start',9),Tx(x+44,y+18,fmt(V.kwr)+' kWp ('+V.pan+' modulos de '+f.pm+' W)','start',9),Tx(x+44,y+28,'Voc max corregido '+fmt(F.vocS,0)+' V (Art. 690-7)','start',9),Tx(x+44,y+38,'Isc max '+fm(F.iscMax)+' A (Art. 690-8)','start',9));
+  g('fv-w1',false,Ln(x,y+34,x,y+76));
+  g('fv-t2',true,Tx(x+8,y+54,'PV Wire / USE-2 #'+F.calDC+' (rojo y negro) + T #'+F.gnDC,'start',8),Tx(x+8,y+64,'EMT '+F.tDC[1]+' mm ('+F.tDC[0]+' pulg)','start',8));
+  g('fv-cmb',false,Re(x-34,y+76,68,44),Re(x-26,y+84,14,8),Re(x+12,y+84,14,8),Ln(x-8,y+100,x,y+94),Ln(x,y+94,x-4,y+106),Ln(x-4,y+106,x+6,y+98));
+  g('fv-t3',true,Tx(x+44,y+84,'Caja combinadora y protecciones CD','start',9),Tx(x+44,y+94,'Fusibles CD '+V.ifd+' A / '+F.vdc+' Vcd','start',9),Tx(x+44,y+104,'SPD Tipo II en CD','start',9));
+  g('fv-w2',false,Ln(x,y+120,x,y+136),...brk(x,y+136),Ln(x,y+162,x,y+188));
+  g('fv-t4',true,Tx(x+14,y+152,'Desconectador CD (Art. 690-13)','start',9));
+  g('fv-inv',false,Re(x-34,y+188,68,40),Ln(x-34,y+228,x+34,y+188),Tx(x-14,y+202,'DC','middle',9),Tx(x+14,y+222,'AC','middle',9));
+  g('fv-t5',true,Tx(x+44,y+198,'Inversor '+V.inv+' kW / '+V.inv+' kVA','start',9),Tx(x+44,y+208,F.vac+' V CA '+(F.poles===3?'3F':'2F')+' · I = '+fm(V.iac)+' A · MPPT: '+F.mppt,'start',9),Tx(x+44,y+218,f.invMarca||'Marca / modelo: ________','start',9));
+  g('fv-w3',false,Ln(x,y+228,x,y+248),...brk(x,y+248),Ln(x,y+274,x,y+298));
+  g('fv-t6',true,Tx(x+14,y+258,'ITM '+F.poles+'P-'+V.iacP+' A / '+F.aic+' kA (125 %, Art. 690-8(B))','start',9),Tx(x+14,y+268,'Desconectador CA y SPD en CA','start',9),Tx(x+8,y+286,'CA: '+F.poles+'#'+F.calAC+' + T #'+F.gnAC+' AWG Cu · EMT '+F.tAC[1]+' mm','start',8));
+  g('fv-med',false,Ci(x,y+314,16),Tx(x,y+318,'kWh','middle',9),Ln(x-10,y+322,x+10,y+322),Ln(x,y+330,x,y+340));
+  g('fv-t7',true,Tx(x+26,y+308,'Medidor bidireccional CFE (Art. 705-12)','start',9),Tx(x+26,y+318,'Interconexion en '+F.bd.id+' · regla del 120 %: '+(F.ok120?'CUMPLE':'NO CUMPLE'),'start',9),Tx(x+26,y+328,F.sum+' A '+(F.ok120?'<=':'>')+' '+fm(F.lim)+' A (barras '+F.busA+' A, Art. 705-12(D)(2))','start',9));
+  return y+340;
+}
+const U_STD=[1,2,3,5,6,8,10,15,20,30,40,60,80,100,120,160,200,250,300,400,500],G_STD=[20,30,40,60,75,100,125,150,200,250,300,400,500,600,750,1000],I_STD=[3,5,8,10,15,20,25,30,40,50,60,80,100,125,150],C_STD=[5,10,15,20,25,30,40,50,60,75,100,125,150,200,250,300,400,500],FUS=[10,15,20,25,30,40,50,60],R3=Math.sqrt(3);
+const SYS={'700':'Art. 700 · Emergencia (transferencia en 10 s como máximo; baterías para 90 min)','701':'Art. 701 · Reserva legalmente requerida (transferencia en 60 s como máximo)','702':'Art. 702 · Reserva opcional'};
+function capCalc(RS,s,ex){
+  const R=MB(s,RS),kva=R.reduce((a,r)=>a+r.dem,0),kw=R.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),fc=kva?kw/kva:1,fp=+ex.c.fm||fc,F=+ex.c.fo||.95;
+  const q=fp<F?kw*(Math.tan(Math.acos(fp))-Math.tan(Math.acos(F))):0,bank=q?up(C_STD,q):0;
+  return{kva,kw,fc,fp,F,q,bank,Ic:bank*1000/(R3*SIS[s.datos.tension].ll),low:fp<.95};
+}
+function upsCalc(ex,s,RS){
+  const u=ex.u,sy=SIS[s.datos.tension],f=sy.f===3?R3:1,pk=+u.pk+(ex.d&&ex.d.enUPS?dcCalc(ex,s).pin/1000:0),kva=pk/(+u.fp||.9)*(1+(+u.res)/100),I=pk*1000/((+u.eta||.9)*(+u.vdc||1)),ah=I*(+u.min/60)/(+u.dod||.8)*(+u.kf||1);
+  const dem=MB(s,RS).reduce((a,r)=>a+r.dem,0),st=l=>{const c=s.circ[l.id];return c.Ia*(c.tri?R3:1)*(c.tri||c.ll?sy.ll:sy.ln)/1000};
+  const mm=s.cargas.filter(l=>isM(l.tipo)).sort((a,b)=>st(b)-st(a))[0],sk=mm?st(mm):0,kmm=mm?s.circ[mm.id].kVA:0;
+  const req=Math.max(dem*(1+(+u.gres)/100),dem-kmm+(+u.gfa)*sk),kg=up(G_STD,req);
+  return{kva,ups:up(U_STD,kva),I,ah,nb:Math.ceil((+u.vdc)/12),dem,sk,mm,req,kg,kw:kg*(+u.gfp||.8),Ig:kg*1000/(f*sy.ll)};
+}
+function fvCalc(ex,s){
+  const f=ex.f,N=k=>+f[k]||0,kwp=N('kwh')/(30*(N('hsp')||5.5)*(N('pr')||.8)),np=Math.max(1,Math.ceil(kwp*1000/(N('pm')||550)));
+  const vc=N('voc')*(1+N('cv')/100*(N('tmin')-25)),vh=N('vmp')*(1+N('cv')/100*(N('tcel')-25));
+  const nmax=Math.max(1,Math.floor(N('vmax')/(vc||1))),nmin=Math.max(1,Math.ceil(N('vmin')/(vh||1))),nm=Math.max(1,Math.min(nmax,Math.floor(N('vmx')/(N('vmp')||1))));
+  const str=Math.max(1,Math.ceil(np/nm)),ns=Math.max(1,Math.ceil(np/str)),pan=ns*str,kwr=pan*N('pm')/1000,inv=up(I_STD,kwr/1.2),sy=SIS[s.datos.tension],iac=inv*1000/((sy.f===3?R3:1)*sy.ll);
+  const lat=Math.abs(N('lat')||25.8),incl=N('incl')||26,th=incl*Math.PI/180,al=Math.max(10,(90-lat-23.45))*Math.PI/180;
+  const pl=N('pl')||2.278,pa=N('pa')||1.134,vert=f.disp!=='Horizontal',hMod=vert?pl:pa,wMod=vert?pa:pl;
+  const dFilas=hMod*Math.sin(th)/Math.tan(al),pitch=hMod*Math.cos(th)+dFilas;
+  const mg=N('margen')||1,lsup=N('lsup')||20,asup=N('asup')||12,uL=Math.max(0,lsup-2*mg),uA=Math.max(0,asup-2*mg);
+  const cols=Math.max(0,Math.floor(uL/wMod)),filas=Math.max(0,Math.floor((uA-hMod*Math.cos(th))/pitch)+1),nMax=cols*filas;
+  return{kwp,np,vc,vh,nmax,nmin,ns,str,pan,kwr,inv,iac,okS:ns>=nmin&&nmax>=1,gen:kwr*N('hsp')*30*N('pr'),idc:N('isc')*1.56,ifd:up(FUS,N('isc')*1.56),iacP:up(STD,iac*1.25),ibus:N('bus')?1.2*N('bus'):0,dFilas,pitch,cols,filas,nMax,okArea:nMax>=pan,hMod,wMod,incl,lsup,asup,pretil:N('pretil')};
+}
+function mats(s,TR,ex,RS){
+  const M={},add=(k,d,u,q)=>{(M[k]=M[k]||{k,d,u,q:0}).q+=q};
+  s.cargas.forEach(l=>{const c=s.circ[l.id],L=+l.long||0,k=canal(l,c),p=c.tri?3:c.ll?2:1;
+    add('c'+c.mat+c.ais+c.cal,'Conductor '+c.mat+' '+c.ais+' cal. '+c.cal,'m',L*(k.nf+k.nn)*1.1);
+    add('g'+c.gn,'Conductor Cu de tierra cal. '+c.gn,'m',L*1.1);
+    add('t'+l.tTipo+k.si,'Tubo '+l.tTipo+' '+DN[k.si][0]+' pulg ('+DN[k.si][1]+' mm)','m',L);
+    add('i'+p+c.prot,'ITM '+p+'P-'+c.prot+' A','pza',1);
+    if(c.ts){add('ts'+c.ts.kn+c.ts.vs,'Transformador tipo seco '+c.ts.kn+' kVA, '+c.ts.vs.split(' ')[0],'pza',1);add('is'+l.fases+c.ts.isec,'ITM secundario '+(l.fases===3?3:2)+'P-'+c.ts.isec+' A','pza',1)}
+    if(isM(l.tipo)&&l.arr!=='Tensión plena')add('a'+l.arr+l.valor+l.unidad,l.arr+' para '+l.valor+' '+l.unidad,'pza',1)});
+  s.tabs.map(bb=>bb.id).forEach(t=>{const R=RS[t],p=R.f===3?3:2;add('tb'+t,'Tablero '+bn(s.tabs,t),'pza',1);add('pm'+p+R.main,'ITM principal '+p+'P-'+R.main+' A','pza',1)});
+  add('trf','Transformador '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:'')+' ('+s.datos.kv+' kV)','pza',1);
+  if(TR.mvOn)add('mv','Cable MT '+TR.mv.cls+' cal. '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns,'m',3*(+s.tr.mvL||0));
+  add('itms','ITM principal del secundario '+TR.pS+' A','pza',1);
+  const cp=capCalc(RS,s,ex);if(cp.bank)add('cap','Banco de capacitores '+cp.bank+' kVAR','pza',1);
+  if(ex.u.inc){const u=upsCalc(ex,s,RS);add('ups','UPS '+u.ups+' kVA','pza',1);add('bat','Baterías 12 V ('+fmt(u.ah,0)+' Ah)','pza',u.nb);add('pl','Planta de emergencia '+u.kg+' kVA','pza',1)}
+  if(ex.d.inc){const D=dcCalc(ex,s);add('fdc','Fuente de '+D.V+' Vcd, '+D.sel+' A','pza',D.units);add('iac','ITM de entrada de la fuente '+D.itmAC+' A','pza',D.units);add('idc','Protección de salida '+D.pdc+' A CD','pza',1);if(D.bat){add('bdc','Batería 12 V ('+D.ahS+' Ah)','pza',D.nb*D.ns)}}
+  if(estOn(s,RS).on){const G=gridCalc(s,RS,TR,ex);add('mc','Cable de cobre desnudo cal. '+G.cs[0]+' (malla y bajantes)','m',G.cuTot);add('vr','Varilla Copperweld '+ex.g.rd+'" x '+G.rl+' m','pza',G.nr);add('sx','Conexión con soldadura exotérmica','pza',G.welds);if(G.hs>0)add('gv','Grava triturada de capa superficial','m3',G.gravel)}
+  if(ex.f.inc){const v=fvCalc(ex,s);add('pv','Módulo FV '+ex.f.pm+' W','pza',v.pan);add('inv','Inversor '+v.inv+' kW','pza',1)}
+  return Object.values(M);
+}
+function pTot(s,TR,ex,RS){
+  const p=ex.p,N=k=>+p[k]||0,M=mats(s,TR,ex,RS),mt=M.reduce((a,m)=>a+m.q*(+p.pr[m.k]||0),0);
+  const pat=(N('imss')+N('inf')+N('sar'))/100,fsr=(365+15+3)/365*(1+pat),jo=N('dof'),ja=N('dof')*N('nay'),base=jo*N('sal')+ja*N('ay'),costo=base*fsr,ded=base*(N('imo')+N('isr'))/100;
+  const sub=mt+costo,ind=sub*N('ind')/100,ut=(sub+ind)*N('ut')/100,tot=sub+ind+ut,iva=tot*.16;
+  return{M,mt,pat,fsr,jo,ja,base,costo,ded,neto:base-ded,sub,ind,ut,tot,iva,gran:tot+iva};
+}
+const X=(ex,dp,k)=>(l,f,st)=>html`<${Fld} l=${l}><input type="number" step=${st||'any'} className=${inp} value=${ex[k][f]} onChange=${e=>dp({t:'ex',k,p:{[f]:e.target.value}})}/><//>`;
+const Inc=({ex,dp,k})=>html`<label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked=${ex[k].inc} onChange=${e=>dp({t:'ex',k,p:{inc:e.target.checked}})}/> Incluir en la memoria y en el presupuesto</label>`;
+const Msg=({ok,children})=>html`<div className=${cx('rounded-lg border px-4 py-3 text-sm font-medium',ok?'bg-green-50 border-green-300 text-green-800':'bg-red-50 border-red-300 text-red-800')}>${children}</div>`;
+
+function Fdc({s,ex,dp}){
+  const N=X(ex,dp,'d'),D=dcCalc(ex,s),d=ex.d,V=D.V,sw=p=>dp({t:'ex',k:'d',p});
+  const setRows=rows=>sw({cargas:rows}),upd=(i,p)=>setRows(d.cargas.map((r,j)=>j===i?{...r,...p}:r));
+  const Sl=(l,f,opts)=>html`<${Fld} l=${l}><select className=${inp} value=${d[f]} onChange=${e=>sw({[f]:e.target.value})}>${opts.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>`;
+  return html`<div className="space-y-4 max-w-5xl">
+    <div className=${cx(card,'overflow-x-auto')}>
+      <div className="flex items-center justify-between p-3 border-b border-gray-100"><div className="text-sm font-semibold text-green-900">Cargas de ${V} Vcd</div><${Btn} onClick=${()=>setRows([...d.cargas,{id:Math.max(0,...d.cargas.map(r=>r.id))+1,n:'Nueva carga',val:'0.1',u:'A',cant:'1'}])}>+ Agregar carga<//></div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Valor','Unidad','Cantidad','Corriente (A)',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${D.rows.map((r,i)=>html`<tr key=${r.id} className="border-t border-gray-100">
+        <td className="px-3 py-1.5 min-w-[12rem]"><input className=${inp} value=${r.n} onChange=${e=>upd(i,{n:e.target.value})}/></td>
+        <td className="px-3 py-1.5 w-28"><input type="number" step="any" className=${inp} value=${r.val} onChange=${e=>upd(i,{val:e.target.value})}/></td>
+        <td className="px-3 py-1.5 w-24"><select className=${inp} value=${r.u} onChange=${e=>upd(i,{u:e.target.value})}>${Opts(['A','W'])}</select></td>
+        <td className="px-3 py-1.5 w-24"><input type="number" className=${inp} value=${r.cant} onChange=${e=>upd(i,{cant:e.target.value})}/></td>
+        <td className="px-3 py-1.5 font-mono">${fmt(r.i,2)}</td>
+        <td className="px-3 py-1.5"><button onClick=${()=>setRows(d.cargas.filter((_,j)=>j!==i))} className="text-gray-400 hover:text-red-600" title="Eliminar">✕</button></td></tr>`)}</tbody></table></div>
+    <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Fuente, respaldo y alimentación (Art. 725, 480 y ${d.sys})</div>
+      ${Sl('Sistema de emergencia o reserva','sys',Object.keys(SYS).map(k=>[k,'Art. '+k]))}
+      <div className="sm:col-span-2 text-sm text-gray-600 self-end">${SYS[d.sys]}</div>
+      ${Sl('Tensión de salida (Vcd)','v',[['12','12 Vcd'],['24','24 Vcd'],['48','48 Vcd']])}${Sl('Tensión de entrada (Vca)','vac',['120','127','220','240','277','440','480'].map(x=>[x,x+' V']))}${Sl('Redundancia','red',[['no','Una fuente'],['1+1','1+1 (cada fuente lleva toda la carga)']])}
+      ${N('Simultaneidad (%)','sim')}${N('Reserva (%)','res')}${N('Eficiencia de la fuente (%)','eta')}${N('FP de entrada','fp','0.01')}
+      ${N('Autonomía de baterías (min, 0 = sin baterías)','min')}${N('Profundidad de descarga','dod','0.01')}${N('Factor de envejecimiento y temperatura','kf','0.01')}${N('Longitud del cable CD (m, un solo sentido)','len')}
+      <label className="sm:col-span-3 flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked=${d.enUPS} onChange=${e=>sw({enUPS:e.target.checked})}/> Alimentar la fuente desde el UPS (suma ${fmt(D.pin/1000,2)} kW a la carga crítica de la pestaña UPS)</label></div>
+    <${Msg} ok=${D.clase2}>${D.clase2?'✓ Potencia de salida de '+fmt(D.pout,0)+' W: dentro del límite de 100 VA de un circuito de potencia limitada (Clase 2, Art. 725).':'Potencia de salida de '+fmt(D.pout,0)+' W: supera 100 VA (circuito Clase 1, Art. 725).'}<//>
+    <div className="grid sm:grid-cols-4 gap-3">
+      <${Stat} l="Corriente total" v=${fmt(D.itot,2)} u="A" sub=${'Con simultaneidad: '+fmt(D.isim,2)+' A'}/>
+      <${Stat} l="Fuente comercial" v=${D.sel} u=${'A · '+V+' Vcd'} sub=${(D.units===2?'2 fuentes (1+1) · ':'')+'Requerida: '+fmt(D.ireqB,1)+' A'}/>
+      <${Stat} l="ITM de entrada (CA)" v=${D.itmAC} u="A" sub=${'I nominal '+fmt(D.iacR,2)+' A · conductor #'+D.cac+' Cu'}/>
+      <${Stat} l="Protección de salida (CD)" v=${D.pdc} u="A" sub=${'Conductor #'+D.cdc+' Cu · caída '+fmt(D.drop,2)+' %'}/>
+      ${D.bat?html`<${Stat} key="b1" l="Banco de baterías" v=${D.ahS*D.ns} u="Ah" sub=${D.nb+' × 12 Vcd en serie'+(D.ns>1?' · '+D.ns+' cadenas':'')+' · autonomía '+d.min+' min'}/><${Stat} key="b2" l="Cargador (C/10)" v=${fmt(D.ibat,1)} u="A" sub=${'Fusible de batería '+D.pbat+' A (Art. 480)'}/>`:''}
+    </div></div>`;
+}
+
+function Icc({s,RS,TR,ex,dp}){
+  const e=ex.e,K=estOn(s,RS),ic=iccCalc(s,RS,TR,ex),N=X(ex,dp,'e');
+  const setL=(id,p)=>dp({t:'ex',k:'e',p:{lines:{...(e.lines||{}),[id]:{...((e.lines||{})[id]||{}),...p}}}}),setA=(id,v)=>dp({t:'ex',k:'e',p:{aic:{...(e.aic||{}),[id]:v}}});
+  if(!ic)return html`<${Msg} ok=${false}>El estudio de cortocircuito está disponible para sistemas trifásicos. Elige un sistema trifásico en Datos.<//>`;
+  const kA=v=>fmt(v/1000,2);
+  return html`<div className="space-y-4">
+    <${Msg} ok=${true}>${K.auto?'Potencia instalada '+fmt(K.inst,0)+' kW y demandada '+fmt(K.dem,0)+' kW: estudio activado automáticamente (más de 100 kW).':'Estudio incluido por selección manual.'}<//>
+    <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Datos de la red y del transformador (Art. 110-9 y 110-10 · IEEE 141)</div>
+      ${N('Potencia de cortocircuito de la acometida (MVA)','mva')}${N('Relación X/R de la red','xrs')}${N('X/R del transformador (vacío = '+xrAuto(TR.sel)+')','xrt')}
+      ${N('Z0 del transformador / Z1 (Δ-Y aterrizada = 1)','z0t','0.1')}${N('Z0 de alimentadores / Z1 (típico 3)','k0','0.1')}
+      <div className="text-xs text-gray-500 self-end">La %Z del transformador (${TR.Z} %) se edita en Transformador. Motores &gt; 50 HP aportan 4 × FLC.</div></div>
+    <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Alimentadores entre barras (R y X: Cap. 9 Tabla 9, referencial)</div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Tablero','Longitud (m)','Calibre Cu','Conductores por fase','R (mΩ)','X (mΩ)'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${ic.nodes.slice(1).map(n=>{const fp=(e.lines||{})[n.id]||{};return html`<tr key=${n.id} className="border-t border-gray-100"><td className="px-3 py-1.5">${n.n}</td>
+        <td className="px-3 py-1.5 w-28"><input type="number" className=${inp} value=${fp.len||''} placeholder=${n.fd.len} onChange=${ev=>setL(n.id,{len:ev.target.value})}/></td>
+        <td className="px-3 py-1.5 w-36"><select className=${inp} value=${fp.cal||''} onChange=${ev=>setL(n.id,{cal:ev.target.value})}><option value="">Auto (#${n.fd.cal})</option>${CN.map(c=>html`<option key=${c} value=${c}>${c}</option>`)}</select></td>
+        <td className="px-3 py-1.5 w-28"><input type="number" className=${inp} value=${fp.par||''} placeholder=${n.fd.par} onChange=${ev=>setL(n.id,{par:ev.target.value})}/></td>
+        <td className="px-3 py-1.5 font-mono">${fmt(n.fd.R*1000,2)}</td><td className="px-3 py-1.5 font-mono">${fmt(n.fd.X*1000,2)}</td></tr>`})}</tbody></table></div>
+    <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Corrientes de cortocircuito por nodo</div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Nodo / tablero','Tensión (V)','Z eq (mΩ)','X/R','Icc 3F (kA)','Icc 1F-T (kA)','Icc 2F-T (kA)','I pico (kA)','Cap. interruptiva de los ITM (kA)','Req. (kA)','Dictamen'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${ic.nodes.map(n=>html`<tr key=${n.id} className="border-t border-gray-100"><td className="px-3 py-1.5">${n.n}${n.im?html`<div className="text-xs text-gray-500">incluye motores: ${kA(n.im)} kA</div>`:''}</td>
+        <td className="px-3 py-1.5 font-mono">${n.V}</td><td className="px-3 py-1.5 font-mono">${fmt(n.z,1)}</td><td className="px-3 py-1.5 font-mono">${fmt(n.xr,1)}</td>
+        <td className="px-3 py-1.5 font-mono">${kA(n.i3t)}</td><td className="px-3 py-1.5 font-mono">${kA(n.i1)}</td><td className="px-3 py-1.5 font-mono">${kA(n.i2)}</td><td className="px-3 py-1.5 font-mono">${kA(n.ipk)}</td>
+        <td className="px-3 py-1.5 w-28"><select className=${inp} value=${(e.aic||{})[n.id]||''} onChange=${ev=>setA(n.id,ev.target.value)}><option value="">Auto (${aicDef(n.id==='N0'?TR.pS:RS[n.id].main)})</option>${AIC_STD.map(k=>html`<option key=${k} value=${k}>${k} kA</option>`)}</select></td>
+        <td className="px-3 py-1.5 font-mono">${n.req}</td>
+        <td className=${cx('px-3 py-1.5 text-xs',n.ok?'text-green-800':'text-red-700 font-medium')}>${n.ok?'✓ CUMPLE':'⚠ ADVERTENCIA: aumentar capacidad interruptiva del ITM'}</td></tr>`)}</tbody></table></div></div>`;
+}
+function Malla({s,RS,TR,ex,dp}){
+  const g=ex.g,G=gridCalc(s,RS,TR,ex),N=X(ex,dp,'g'),sw=p=>dp({t:'ex',k:'g',p}),[am,setAm]=useState('');
+  const auto=()=>{const r=gridAuto(s,RS,TR,ex);if(r.p.lx)sw(r.p);setAm(r.msg)};
+  const Sl=(l,f,opts)=>html`<${Fld} l=${l}><select className=${inp} value=${g[f]} onChange=${e=>sw({[f]:e.target.value})}>${opts.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>`;
+  const row=(a,b,c,ok)=>html`<tr key=${a} className="border-t border-gray-100"><td className="px-3 py-1.5">${a}</td><td className="px-3 py-1.5 font-mono">${b}</td><td className="px-3 py-1.5 font-mono">${c}</td><td className=${cx('px-3 py-1.5 text-xs',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Cumple':'⚠ No cumple'}</td></tr>`;
+  return html`<div className="space-y-4">
+    <${Msg} ok=${G.ok}>${G.ok?'✓ La malla cumple: Rg '+fmt(G.Rg,2)+' Ω (máx. '+G.rlim+' Ω), tensión de contacto y de paso dentro de lo tolerable.':'⚠ La malla no cumple todo: '+[!G.okR&&'resistencia mayor al límite',!G.okT&&'tensión de contacto mayor a la tolerable',!G.okP&&'tensión de paso mayor a la tolerable'].filter(Boolean).join(', ')+'.'}<//>
+    <div className="flex flex-wrap items-center gap-3"><${Btn} c=${1} onClick=${auto}>Diseñar malla automáticamente<//><span className="text-xs text-gray-500">${am||'Optimiza espaciamiento y varillas para cumplir IEEE Std 80.'}</span></div>
+    <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Terreno y falla (Art. 250 · IEEE Std 80)</div>
+      ${Sl('Tipo de suelo (referencial)','suelo',SUELOS)}${N('Resistividad aparente ρ (Ω·m)','rho')}${N('Tiempo de despeje de la falla (s)','tf','0.05')}
+      ${N('Resistividad de la grava ρs (Ω·m)','rhos')}${N('Espesor de la grava hs (m)','hs','0.01')}${N('Factor de división de corriente Sf','sf','0.05')}
+      ${N('Corriente de falla a tierra Ig (kA, vacío = '+fmt(G.ic?G.ic.Ig/1000:0,2)+')','ig','0.1')}
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Geometría de la malla y electrodos</div>
+      ${N('Largo Lx (m)','lx')}${N('Ancho Ly (m)','ly')}${N('Profundidad h (m)','h','0.05')}${N('Espaciamiento D (m)','D','0.5')}
+      ${N('Número de varillas (vacío = '+G.nr+')','nr')}${Sl('Longitud de varilla','rl',[['2.4','2.4 m (8 ft)'],['3','3.0 m (10 ft)'],['3.66','3.66 m (12 ft)']])}${Sl('Diámetro Copperweld','rd',[['1/2','1/2 pulg'],['5/8','5/8 pulg'],['3/4','3/4 pulg']])}
+      ${Sl('Resistencia máxima','rlim',[['5','5 Ω (general)'],['2','2 Ω (subestaciones industriales)']])}${N('Bajantes a equipos (3 m c/u)','baj')}</div>
+    <div className="grid sm:grid-cols-4 gap-3">
+      <${Stat} l="Resistencia Rg" v=${fmt(G.Rg,2)} u="Ω" sub=${'Límite '+G.rlim+' Ω'}/><${Stat} l="GPR" v=${fmt(G.GPR,0)} u="V" sub=${'IG = '+fmt(G.IG/1000,2)+' kA'}/>
+      <${Stat} l="Conductor de malla" v=${'#'+G.cs[0]} u="Cu desnudo" sub=${'Mín. '+fmt(G.Amm,1)+' mm² · T. 250-66: #'+G.t66[0]}/><${Stat} l="Cable total" v=${fmt(G.Lc,0)} u="m" sub=${G.nPX+' × '+G.nPY+' · +'+fmt(G.Lbj,0)+' m bajantes'}/>
+      <${Stat} l="Varillas" v=${G.nr} u=${'× '+G.rl+' m'} sub=${'Enterrado '+fmt(G.LR,0)+' m'}/><${Stat} l="Área de malla" v=${fmt(G.A,0)} u="m²" sub=${'Perímetro '+fmt(G.Lp,0)+' m'}/><${Stat} l="Factor Cs" v=${fmt(G.Cs,3)} u=""/><${Stat} l="Soldaduras exotérmicas" v=${G.welds} u="pza"/></div>
+    <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Tensiones calculadas contra tolerables (50 y 70 kg)</div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Concepto','Calculada (V)','Tolerable (V)','Dictamen'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${row('Tensión de contacto · 50 kg',fmt(G.Em,0),fmt(G.Et50,0),G.Em<G.Et50)}${row('Tensión de contacto · 70 kg',fmt(G.Em,0),fmt(G.Et70,0),G.Em<G.Et70)}${row('Tensión de paso · 50 kg',fmt(G.Es,0),fmt(G.Ep50,0),G.Es<G.Ep50)}${row('Tensión de paso · 70 kg',fmt(G.Es,0),fmt(G.Ep70,0),G.Es<G.Ep70)}${row('Resistencia de la malla Rg (Ω)',fmt(G.Rg,2),'≤ '+G.rlim,G.okR)}</tbody></table></div></div>`;
+}
+
+function Cap({s,RS,ex,dp}){
+  const C=capCalc(RS,s,ex),N=X(ex,dp,'c');
+  return html`<div className="space-y-4 max-w-4xl">
+    <div className=${cx(card,'p-5 grid sm:grid-cols-2 gap-4')}>${N('FP objetivo','fo','0.01')}${N('FP medido (vacío = calculado: '+fmt(C.fc)+')','fm','0.01')}</div>
+    <${Msg} ok=${!C.low}>${C.low?'⚠ FP de '+fmt(C.fp*100,1)+' % (menor a 95 %): se requiere compensación.':'✓ FP de '+fmt(C.fp*100,1)+' % (cumple 95 %).'}<//>
+    <div className="grid sm:grid-cols-3 gap-3"><${Stat} l="Demanda activa" v=${fmt(C.kw)} u="kW"/><${Stat} l="kVAR a compensar" v=${fmt(C.q)} u="kVAR" sub="kW × (tan φ₁ − tan φ₂)"/>
+      <${Stat} l="Banco comercial" v=${C.bank||'–'} u="kVAR" sub=${C.bank?'I = '+fmt(C.Ic,1)+' A · conductor mín. '+fmt(C.Ic*1.35,1)+' A (Art. 460-8)':'Sin compensación'}/></div></div>`;
+}
+function Ups({s,RS,ex,dp}){
+  const N=X(ex,dp,'u'),U=upsCalc(ex,s,RS),u=ex.u;
+  return html`<div className="space-y-4 max-w-4xl">
+    <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+      <${Fld} l="Sistema de emergencia o reserva"><select className=${inp} value=${u.sys} onChange=${e=>dp({t:'ex',k:'u',p:{sys:e.target.value}})}>${Object.keys(SYS).map(k=>html`<option key=${k} value=${k}>Art. ${k}</option>`)}</select><//>
+      <div className="sm:col-span-2 text-sm text-gray-600 self-end">${SYS[u.sys]}</div>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">UPS y banco de baterías</div>
+      ${N('Carga crítica (kW)','pk')}${N('Factor de potencia','fp','0.01')}${N('Reserva (%)','res')}${N('Autonomía (min)','min')}${N('Tensión DC (V)','vdc')}${N('Eficiencia del inversor','eta','0.01')}${N('Profundidad de descarga','dod','0.01')}${N('Factor de envejecimiento y temperatura','kf','0.01')}
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Planta de emergencia</div>
+      ${N('Reserva sobre la demanda (%)','gres')}${N('Factor del kVA de arranque del motor mayor','gfa','0.05')}${N('FP de la planta','gfp','0.01')}</div>
+    <div className="grid sm:grid-cols-3 gap-3">
+      <${Stat} l="UPS comercial" v=${U.ups} u="kVA" sub=${'Requerido '+fmt(U.kva)+' kVA'}/><${Stat} l="Banco de baterías" v=${fmt(U.ah,0)} u="Ah" sub=${'I DC '+fmt(U.I,1)+' A · '+U.nb+' baterías de 12 V'}/><div></div>
+      <${Stat} l="Planta comercial" v=${U.kg} u="kVA" sub=${'Requerida '+fmt(U.req)+' kVA · '+fmt(U.kw,0)+' kW'}/><${Stat} l="Corriente de la planta" v=${fmt(U.Ig,0)} u="A" sub=${U.mm?'Arranque mayor: '+U.mm.nombre+' ('+fmt(U.sk,1)+' kVA)':''}/></div>
+    <${Inc} ex=${ex} dp=${dp} k="u"/></div>`;
+}
+
+/* ---------- Visor 3D Fotovoltaico (Three.js) ---------- */
+function Fv3D({V,f,onCap}){
+  const mount=useRef(null),stRef=useRef({rotY:.65,rotX:.55,dist:26,drag:false,lx:0,ly:0,cam:null,ren:null});
+  const setView=(rx,ry,d)=>{const st=stRef.current;st.rotX=rx;st.rotY=ry;if(d)st.dist=d};
+  useEffect(()=>{
+    const el=mount.current;if(!el||!window.THREE)return;
+    const T=window.THREE,W=el.clientWidth||640,H=340;
+    const scene=new T.Scene();scene.background=new T.Color(0x0d1530);
+    const cam=new T.PerspectiveCamera(42,W/H,.1,500);
+    const ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+    ren.setSize(W,H);ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    el.innerHTML='';el.appendChild(ren.domElement);
+    stRef.current.cam=cam;stRef.current.ren=ren;
+
+    scene.add(new T.AmbientLight(0xffffff,.72));
+    const dir=new T.DirectionalLight(0xfff4e0,.95);dir.position.set(18,28,22);scene.add(dir);
+    scene.add(new T.GridHelper(60,30,0x293762,0x18234a));
+
+    const L=V.lsup,A=V.asup,pr=V.pretil;
+    const roof=new T.Mesh(new T.BoxGeometry(L,.3,A),new T.MeshStandardMaterial({color:0x64748b,roughness:.85}));
+    roof.position.y=-.15;scene.add(roof);
+    if(pr>0){
+      const pm=new T.MeshStandardMaterial({color:0x94a3b8,roughness:.8});
+      const w1=new T.Mesh(new T.BoxGeometry(L,pr,.2),pm);w1.position.set(0,pr/2,A/2);scene.add(w1);
+      const w2=new T.Mesh(new T.BoxGeometry(L,pr,.2),pm);w2.position.set(0,pr/2,-A/2);scene.add(w2);
+      const w3=new T.Mesh(new T.BoxGeometry(.2,pr,A),pm);w3.position.set(L/2,pr/2,0);scene.add(w3);
+      const w4=new T.Mesh(new T.BoxGeometry(.2,pr,A),pm);w4.position.set(-L/2,pr/2,0);scene.add(w4);
+    }
+
+    const th=(V.incl||26)*Math.PI/180,pGeo=new T.BoxGeometry(V.wMod*.96,.05,V.hMod*.96);
+    const pMat=new T.MeshStandardMaterial({color:0x1e3a8a,metalness:.35,roughness:.25});
+    const fMat=new T.MeshStandardMaterial({color:0xe2e8f0,metalness:.7,roughness:.3});
+    const mg=+f.margen||1,xStart=-L/2+mg+V.wMod/2,zStart=-A/2+mg+(V.hMod*Math.cos(th))/2;
+    let drawn=0;
+    for(let r=0;r<V.filas&&drawn<V.pan;r++){
+      for(let c=0;c<V.cols&&drawn<V.pan;c++){
+        const grp=new T.Group();
+        const pan=new T.Mesh(pGeo,pMat);pan.rotation.x=th;grp.add(pan);
+        const hRear=V.hMod*Math.sin(th)+.15;
+        const leg=new T.Mesh(new T.BoxGeometry(.06,hRear,.06),fMat);
+        leg.position.set(0,hRear/2-.15,-(V.hMod*Math.cos(th))/2+.08);grp.add(leg);
+        grp.position.set(xStart+c*V.wMod,.22+(V.hMod*Math.sin(th))/2,zStart+r*V.pitch);
+        scene.add(grp);drawn++;
+      }
+    }
+
+    let raf=0;
+    const tick=()=>{
+      const st=stRef.current;
+      cam.position.x=st.dist*Math.sin(st.rotY)*Math.cos(st.rotX);
+      cam.position.y=Math.max(1.5,st.dist*Math.sin(st.rotX));
+      cam.position.z=st.dist*Math.cos(st.rotY)*Math.cos(st.rotX);
+      cam.lookAt(0,0,0);ren.render(scene,cam);raf=requestAnimationFrame(tick);
+    };
+    tick();
+    const dn=e=>{const p=e.touches?e.touches[0]:e;stRef.current.drag=true;stRef.current.lx=p.clientX;stRef.current.ly=p.clientY};
+    const mv=e=>{if(!stRef.current.drag)return;const p=e.touches?e.touches[0]:e;stRef.current.rotY-=(p.clientX-stRef.current.lx)*.008;stRef.current.rotX=Math.max(.12,Math.min(1.48,stRef.current.rotX+(p.clientY-stRef.current.ly)*.008));stRef.current.lx=p.clientX;stRef.current.ly=p.clientY};
+    const upE=()=>{stRef.current.drag=false};
+    const wh=e=>{e.preventDefault();stRef.current.dist=Math.max(8,Math.min(80,stRef.current.dist+e.deltaY*.02))};
+    const dom=ren.domElement;
+    dom.addEventListener('mousedown',dn);window.addEventListener('mousemove',mv);window.addEventListener('mouseup',upE);
+    dom.addEventListener('touchstart',dn,{passive:true});dom.addEventListener('touchmove',mv,{passive:true});window.addEventListener('touchend',upE);
+    dom.addEventListener('wheel',wh,{passive:false});
+    return()=>{cancelAnimationFrame(raf);dom.removeEventListener('mousedown',dn);window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',upE);dom.removeEventListener('touchstart',dn);dom.removeEventListener('touchmove',mv);window.removeEventListener('touchend',upE);dom.removeEventListener('wheel',wh);ren.dispose()};
+  },[V.lsup,V.asup,V.pretil,V.incl,V.disp,V.pl,V.pa,V.margen,V.pan,V.filas,V.cols]);
+
+  const cap=()=>{if(stRef.current.ren){onCap(stRef.current.ren.domElement.toDataURL('image/png'))}};
+  return html`<div className="space-y-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap gap-1.5">
+        <${Btn} onClick=${()=>setView(.55,.65,26)}>Perspectiva 3D<//>
+        <${Btn} onClick=${()=>setView(1.48,0,28)}>Vista Planta<//>
+        <${Btn} onClick=${()=>setView(.18,1.57,26)}>Vista Lateral<//>
+      </div>
+      <${Btn} c=${1} onClick=${cap}>Capturar Render para Memoria PDF<//>
+    </div>
+    <div ref=${mount} className="w-full rounded-lg overflow-hidden border border-gray-300 cursor-grab active:cursor-grabbing" style=${{height:'340px'}}></div>
+    <div className="text-xs text-gray-500">Arrastra con el ratón o dedo para rotar 360° y usa la rueda para acercar/alejar. Mostrando ${Math.min(V.pan,V.nMax)} de ${V.pan} módulos en ${V.filas} filas × ${V.cols} columnas.</div>
+  </div>`;
+}
+
+function Fv({s,RS,TR,ex,dp}){
+  const N=X(ex,dp,'f'),f=ex.f,sw=p=>dp({t:'ex',k:'f',p}),V=fvCalc(ex,s),F=fvInfo(s,RS,TR);
+  const [busy,setBusy]=useState(false),[nMsg,setNMsg]=useState(''),[dxfMsg,setDxfMsg]=useState('');
+  const loc=useMemo(()=>localSol(s.datos.ciudad),[s.datos.ciudad]);
+  const hspm=f.hspm&&f.hspm.length===12?f.hspm:loc.hspm;
+  const tminm=f.tminm&&f.tminm.length===12?f.tminm:loc.tmin;
+  const tmaxm=f.tmaxm&&f.tmaxm.length===12?f.tmaxm:loc.tmax;
+
+  const fetchNasa=async()=>{
+    setBusy(true);setNMsg('Consultando satélite NASA POWER…');
+    try{
+      const lat=+f.lat||25.79,lon=+f.lon||-108.99;
+      const url=`https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=ALLSKY_SFC_SW_DWN,T2M_MIN,T2M_MAX&community=RE&longitude=${lon}&latitude=${lat}&format=JSON`;
+      const res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
+      const j=await res.json(),pm=j.properties&&j.properties.parameter;
+      if(!pm||!pm.ALLSKY_SFC_SW_DWN)throw new Error('Sin datos');
+      const mKeys=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+      const hm=mKeys.map(k=>+Number(pm.ALLSKY_SFC_SW_DWN[k]).toFixed(2));
+      const tmn=mKeys.map(k=>+Number(pm.T2M_MIN[k]).toFixed(1));
+      const tmx=mKeys.map(k=>+Number(pm.T2M_MAX[k]).toFixed(1));
+      const ann=+Number(pm.ALLSKY_SFC_SW_DWN.ANN).toFixed(2);
+      const minAbs=Math.min(...tmn);
+      sw({hsp:String(ann),hspm:hm,tminm:tmn,tmaxm:tmx,tmin:String(Math.round(minAbs)),fuente:'NASA POWER (Satelital)',fecha:fymd(new Date())});
+      setNMsg(`✓ Datos satelitales NASA POWER actualizados (${lat}°, ${lon}°): HSP anual ${ann} kWh/m²/día, T mín ${minAbs} °C.`);
+    }catch(e){
+      sw({hsp:String(loc.hsp),hspm:loc.hspm,tminm:loc.tmin,tmaxm:loc.tmax,tmin:String(Math.min(...loc.tmin)),fuente:'Base Referencial Local',fecha:fymd(new Date())});
+      setNMsg('No hubo conexión con NASA POWER; se aplicó la Base Referencial Local de '+s.datos.ciudad+'.');
+    }
+    setBusy(false);
+  };
+
+  const fvPrims=useMemo(()=>{const g=[],add=(k,ed,...prims)=>g.push({k,ed,prims});fvUni(add,F,s,20,20);return g},[s,RS,TR]);
+  const expFvDxf=async()=>{try{
+    await saveFile({filename:'unifilar-fv-'+(s.proy.proyecto||'solar').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar-fotovoltaico.dxf',dxf(fvPrims))});
+    logEv('dxf');setDxfMsg('✓ Unifilar Fotovoltaico (.dxf) exportado.');
+  }catch(e){setDxfMsg('No se pudo exportar el DXF.')}};
+
+  return html`<div className="space-y-4 max-w-5xl">
+    <div className=${cx(card,'p-5 space-y-4')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div><div className="text-sm font-semibold text-green-900">1. Recurso Solar Satelital (NASA POWER) y Temperatura</div>
+        <div className="text-xs text-gray-500">Fuente actual: <span className="font-mono text-green-900">${f.fuente||'Base Referencial Local ('+s.datos.ciudad+')'}</span></div></div>
+        <${Btn} c=${1} onClick=${fetchNasa} disabled=${busy}>${busy?'Consultando…':'Consultar datos NASA POWER'}<//>
+      </div>
+      <div className="grid sm:grid-cols-4 gap-3">
+        <${Fld} l="Ciudad de referencia"><select className=${inp} value=${s.datos.ciudad} onChange=${e=>{const c=CIUDADES.find(x=>x[0]===e.target.value);dp({t:'dset',p:{ciudad:e.target.value}});if(c){const ls=localSol(c[0]);sw({lat:String(c[1]),lon:String(c[2]),hsp:String(ls.hsp),hspm:ls.hspm,tminm:ls.tmin,tmaxm:ls.tmax,tmin:String(Math.min(...ls.tmin)),fuente:'Base Referencial Local'})}}}>${CIUDADES.map(c=>html`<option key=${c[0]} value=${c[0]}>${c[0]}</option>`)}</select><//>
+        ${N('Latitud (°)','lat','0.01')}${N('Longitud (°)','lon','0.01')}${N('HSP promedio anual (kWh/m²/día)','hsp','0.1')}
+      </div>
+      ${nMsg&&html`<div className="text-xs text-green-800 font-medium">${nMsg}</div>`}
+      <div className="overflow-x-auto"><table className="w-full text-xs font-mono"><thead className="bg-gray-50"><tr><th className="px-2 py-1 text-left">Mes</th>${MESES.map(m=>html`<th key=${m} className="px-2 py-1 text-center">${m}</th>`)}</tr></thead>
+      <tbody><tr className="border-t border-gray-100"><td className="px-2 py-1 font-sans font-medium">HSP</td>${hspm.map((v,i)=>html`<td key=${i} className="px-2 py-1 text-center">${fmt(v,1)}</td>`)}</tr>
+      <tr className="border-t border-gray-100"><td className="px-2 py-1 font-sans">T mín (°C)</td>${tminm.map((v,i)=>html`<td key=${i} className="px-2 py-1 text-center">${fmt(v,0)}</td>`)}</tr>
+      <tr className="border-t border-gray-100"><td className="px-2 py-1 font-sans">T máx (°C)</td>${tmaxm.map((v,i)=>html`<td key=${i} className="px-2 py-1 text-center">${fmt(v,0)}</td>`)}</tr></tbody></table></div>
+    </div>
+
+    <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">2. Dimensionamiento Eléctrico (Art. 690 y 705)</div>
+      ${N('Consumo mensual (kWh)','kwh')}${N('Factor de desempeño (PR)','pr','0.01')}${N('Potencia del módulo (W)','pm')}${N('Vmp (V)','vmp','0.1')}${N('Voc (V)','voc','0.1')}${N('Isc (A)','isc','0.1')}${N('Coef. de temperatura Voc (%/°C)','cv','0.01')}${N('Temperatura mínima (°C)','tmin')}${N('Temperatura de celda (°C)','tcel')}
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Inversor e Interconexión</div>
+      ${N('Vdc máx. inversor (V)','vmax')}${N('Vmín. MPPT (V)','vmin')}${N('Vmáx. MPPT (V)','vmx')}
+      ${N('Número de entradas MPPT','mppt','1')}
+      <${Fld} l="Marca / modelo inversor"><input className=${inp} value=${f.invMarca||''} placeholder="Fronius / Huawei / Growatt" onChange=${e=>sw({invMarca:e.target.value})}/><//>
+      <${Fld} l="Tablero de interconexión (Art. 705-12)"><select className=${inp} value=${f.cnx||''} onChange=${e=>sw({cnx:e.target.value})}><option value="">Auto (${F.bd.id})</option>${s.tabs.map(b=>html`<option key=${b.id} value=${b.id}>${bn(s.tabs,b.id)}</option>`)}</select><//>
+      ${N('Capacidad de barras del tablero (A, vacío = '+F.R.main+' A)','bus')}
+    </div>
+    <${Msg} ok=${V.okS}>${V.okS?'✓ '+V.ns+' módulos por string (rango permitido '+V.nmin+' a '+V.nmax+').':'⚠ El string no alcanza el voltaje mínimo del MPPT: revisa los datos del módulo o del inversor.'}<//>
+    <div className="grid sm:grid-cols-3 gap-3">
+      <${Stat} l="Potencia requerida" v=${fmt(V.kwp)} u="kWp" sub=${V.np+' módulos'}/><${Stat} l="Arreglo" v=${V.str+' × '+V.ns} u="strings × módulos" sub=${V.pan+' módulos · '+fmt(V.kwr)+' kWp'}/><${Stat} l="Generación estimada" v=${fmt(V.gen,0)} u="kWh/mes"/>
+      <${Stat} l="Voc en frío / Vmp en calor" v=${fmt(V.vc,1)+' / '+fmt(V.vh,1)} u="V"/><${Stat} l="Inversor" v=${V.inv} u="kW" sub=${'I CA '+fmt(V.iac,1)+' A · ITM '+V.iacP+' A (125 %)'}/>
+      <${Stat} l="Protección y conductor CD" v=${V.ifd} u="A" sub=${'156 % de Isc: '+fmt(V.idc,1)+' A (690-8)'}/></div>
+    <${Msg} ok=${F.ok120}>${F.ok120?'✓ Regla del 120 % en barras (Art. 705-12(D)(2)): ITM principal ('+F.R.main+' A) + ITM FV ('+V.iacP+' A) = '+F.sum+' A ≤ '+fmt(F.lim,0)+' A (barras '+F.busA+' A).':'⚠ Regla del 120 % excedida: '+F.sum+' A > '+fmt(F.lim,0)+' A. Aumenta capacidad de barras o interconecta en lado suministro.'}<//>
+
+    <div className=${cx(card,'p-5 space-y-4')}>
+      <div className="text-sm font-semibold text-green-900">3. Distribución en Azotea, Cálculo Anti-Sombras y Render 3D</div>
+      <div className="grid sm:grid-cols-4 gap-3">
+        ${N('Largo disponible azotea (m)','lsup','0.5')}${N('Ancho disponible azotea (m)','asup','0.5')}${N('Altura de pretil (m)','pretil','0.1')}${N('Inclinación paneles (°)','incl','1')}
+        <${Fld} l="Orientación"><select className=${inp} value=${f.orient} onChange=${e=>sw({orient:e.target.value})}>${Opts(['Sur','Este-Oeste','Norte'])}</select><//>
+        <${Fld} l="Disposición módulo"><select className=${inp} value=${f.disp} onChange=${e=>sw({disp:e.target.value})}>${Opts(['Vertical','Horizontal'])}</select><//>
+        ${N('Largo módulo (m)','pl','0.01')}${N('Ancho módulo (m)','pa','0.01')}
+      </div>
+      <div className="grid sm:grid-cols-3 gap-3">
+        <${Stat} l="Distancia mínima entre filas" v=${fmt(V.dFilas,2)} u="m" sub=${'Paso total (pitch): '+fmt(V.pitch,2)+' m (Solsticio 21 Dic)'}/>
+        <${Stat} l="Capacidad máxima en superficie" v=${V.nMax} u="módulos" sub=${V.filas+' filas × '+V.cols+' columnas'}/>
+        <${Stat} l="Módulos del proyecto" v=${V.pan} u="módulos" sub=${V.okArea?'✓ Caben en el área disponible':'⚠ Excede el área disponible'}/>
+      </div>
+      <${Fv3D} V=${V} f=${f} onCap=${img=>{sw({renderImg:img});setNMsg('✓ Imagen 3D capturada para la Memoria de Cálculo PDF.')}}/>
+      ${f.renderImg&&html`<div className="text-xs text-green-800">✓ Vista 3D guardada lista para incrustarse en el PDF.</div>`}
+    </div>
+
+    <div className=${cx(card,'p-5 space-y-3')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-sm font-semibold text-green-900">4. Diagrama Unifilar Fotovoltaico (Art. 690 y 705)</div>
+        <div className="flex items-center gap-2"><${Btn} c=${1} onClick=${expFvDxf}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar Unifilar FV (.dxf)</span><//><span className="text-xs text-gray-500">${dxfMsg}</span></div>
+      </div>
+      <div className="overflow-auto border border-gray-200 rounded-lg p-2 bg-white">
+        <svg viewBox="0 0 540 390" width="540" height="390" fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none'}}>
+          ${fvPrims.map(g=>html`<g key=${g.k}>${g.prims.map(Pr)}</g>`)}
+        </svg>
+      </div>
+    </div>
+
+    <${Inc} ex=${ex} dp=${dp} k="f"/></div>`;
+}
+
+function Pres({s,RS,TR,ex,dp}){
+  const T=pTot(s,TR,ex,RS),p=ex.p,[msg,setMsg]=useState(''),N=X(ex,dp,'p'),m$=n=>'$ '+fmt(n);
+  return html`<div className="space-y-4">
+    <${Msg} ok=${true}>Este presupuesto es de uso interno: no se imprime con la memoria de cálculo. Captura tus precios unitarios; los renglones salen del proyecto.<//>
+    <div className=${cx(card,'overflow-x-auto')}><table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Concepto','Unidad','Cantidad','P. unitario','Importe'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody>${T.M.map(m=>html`<tr key=${m.k} className="border-t border-gray-100"><td className="px-3 py-1.5">${m.d}</td><td className="px-3 py-1.5">${m.u}</td><td className="px-3 py-1.5 font-mono">${fmt(m.q,m.u==='m'?1:0)}</td>
+      <td className="px-3 py-1.5 w-32"><input type="number" step="any" className=${inp} value=${p.pr[m.k]||''} onChange=${e=>dp({t:'ex',k:'p',p:{pr:{...p.pr,[m.k]:e.target.value}}})}/></td><td className="px-3 py-1.5 font-mono">${m$(m.q*(+p.pr[m.k]||0))}</td></tr>`)}</tbody></table></div>
+    <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Mano de obra (Ley Federal del Trabajo)</div>
+      ${N('Salario diario del oficial ($)','sal')}${N('Salario diario del ayudante ($)','ay')}${N('Días de obra','dof')}${N('Número de ayudantes','nay')}
+      ${N('IMSS patronal (%)','imss','0.1')}${N('INFONAVIT (%)','inf','0.1')}${N('SAR (%)','sar','0.1')}${N('IMSS obrero (%)','imo','0.1')}${N('Retención de ISR (%)','isr','0.1')}${N('Indirectos (%)','ind')}${N('Utilidad (%)','ut')}
+      <p className="sm:col-span-3 text-xs text-gray-500">Factor de salario real = (365 + 15 de aguinaldo, Art. 87, + 3 de prima vacacional, Art. 80) ÷ 365 × (1 + cuotas patronales).</p></div>
+    <div className="grid sm:grid-cols-3 gap-3">
+      <${Stat} l="Salario base" v=${m$(T.base)} u="" sub=${'Neto al trabajador '+m$(T.neto)+' (deducciones '+m$(T.ded)+')'}/><${Stat} l="Costo patronal" v=${m$(T.costo)} u="" sub=${'FSR '+fmt(T.fsr,3)}/><${Stat} l="Materiales" v=${m$(T.mt)} u=""/>
+      <${Stat} l="Subtotal + indirectos + utilidad" v=${m$(T.tot)} u=""/><${Stat} l="IVA 16 %" v=${m$(T.iva)} u=""/><${Stat} l="Total" v=${m$(T.gran)} u=""/></div>
+    <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${()=>savePdf('presupuesto.pdf',()=>presupPdf(s,TR,ex,RS),setMsg)}>Exportar presupuesto (PDF, aparte)<//><span className="text-xs text-gray-500">${msg}</span></div></div>`;
+}
+function Mem({s,RS,TR,ex,dp}){
+  const [msg,setMsg]=useState('');
+  return html`<div className="space-y-4 max-w-3xl">
+    <div className=${cx(card,'p-5 space-y-3')}>
+      <div className="text-sm font-semibold text-green-900">Memoria de cálculo en PDF (lista para revisión UVIE / PEC)</div>
+      <p className="text-sm text-gray-600">Incluye portada con logo, datos del cliente, del ingeniero y su cédula; cuadro de cargas con caída de tensión acumulada; cálculo paso a paso de cada circuito con su artículo; verificación DPEA (NOM-007-ENER-2014); canalizaciones; transformador; capacitores; estudios &gt;100 kW; UPS/FV (con datos NASA POWER y vista 3D si se capturó); checklist PEC de normas de producto y anexos de tablas NOM.</p>
+      <${Inc} ex=${ex} dp=${dp} k="u"/><${Inc} ex=${ex} dp=${dp} k="f"/>
+      <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${()=>savePdf('memoria-de-calculo.pdf',()=>memoriaPdf(s,RS,TR,ex),setMsg)}><span className="flex items-center gap-2"><${Ic} n="exp"/>Generar memoria de cálculo (PDF)</span><//><span className="text-xs text-gray-500">${msg}</span></div></div></div>`;
+}
+async function savePdf(name,build,setMsg){
+  try{await saveFile({filename:name,data:build()});logEv(name.indexOf('presupuesto')===0?'presup':'memoria');setMsg('Listo: archivo generado.');
+  }catch(e){setMsg('No se pudo generar el PDF: '+((e&&e.message)||e))}
+}
+
+/* ---------- PDF (jsPDF + autoTable) ---------- */
+const S=t=>String(t).replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[−–—]/g,'-').replace(/φ/g,'fi').replace(/[₀-₉]/g,'').replace(/[^\x00-\xff]/g,'');
+const NAVY=[25,40,83],STEEL=[75,86,112],LINE=[203,215,224],ZEBRA=[236,244,247],ACC=[255,90,10];
+const fitLogo=(lg,bw,bh)=>{const r=Math.min(bw/lg.w,bh/lg.h);return[lg.w*r,lg.h*r]};
+function pdfKit(py,memo){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('jsPDF no cargó');
+  const doc=new J({unit:'pt',format:'letter'}),Ph=doc.internal.pageSize.getHeight(),W=doc.internal.pageSize.getWidth(),toc=[];let y=70;
+  const nl=n=>{if(y>Ph-n){doc.addPage();y=70}};
+  const H=(t,top)=>{nl(120);if(top)toc.push([S(t),doc.internal.getCurrentPageInfo().pageNumber]);doc.setFont('helvetica','bold');doc.setFontSize(top?12:10);doc.setTextColor(...NAVY);doc.text(S(t),40,y);if(top){doc.setDrawColor(...ACC);doc.setLineWidth(1.2);doc.line(40,y+4,W-40,y+4);y+=14}else y+=8};
+  const P=t=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...STEEL);doc.splitTextToSize(S(t),W-80).forEach(x=>{nl(60);doc.text(x,40,y);y+=11});y+=6};
+  const T=(t,head,body,top)=>{H(t,top);doc.autoTable({startY:y,head:[head.map(S)],body:body.map(r=>r.map(S)),theme:'grid',styles:{fontSize:7.5,cellPadding:3,lineColor:LINE,lineWidth:.4,textColor:[40,48,60]},headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:ZEBRA},margin:{left:40,right:40,top:70}});y=doc.lastAutoTable.finalY+16};
+  const cover=(title,sub,rows)=>{
+    doc.setFillColor(...NAVY);doc.rect(0,0,W,12,'F');doc.rect(0,Ph-12,W,12,'F');
+    if(py.logo){const[w,h]=fitLogo(py.logo,180,80);doc.addImage(py.logo.d,'PNG',40,44,w,h)}
+    doc.setFont('helvetica','bold');doc.setFontSize(28);doc.setTextColor(...NAVY);doc.text(S(title),40,215);
+    doc.setDrawColor(...ACC);doc.setLineWidth(2);doc.line(40,228,170,228);
+    doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(...STEEL);doc.text(S(sub),40,250);
+    rows.forEach((r,i)=>{const yy=300+i*44;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...STEEL);doc.text(S(r[0]).toUpperCase(),40,yy);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text(S(r[1]),40,yy+15)});
+    doc.addPage();doc.addPage();y=70;
+  };
+  const fin=(ttl,first)=>{const n=doc.getNumberOfPages();
+    for(let i=first;i<=n;i++){doc.setPage(i);
+      if(py.logo){const[w,h]=fitLogo(py.logo,90,24);doc.addImage(py.logo.d,'PNG',40,22,w,h)}
+      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...STEEL);doc.text(S(py.proyecto||'Proyecto'),W-40,34,{align:'right'});
+      doc.setDrawColor(...LINE);doc.setLineWidth(.6);doc.line(40,52,W-40,52);doc.line(40,Ph-38,W-40,Ph-38);
+      doc.text(S(ttl+(py.ing?' · Ing. '+py.ing+(py.ced?' (Céd. '+py.ced+')':''):'')),40,Ph-24);doc.text('Página '+(i-first+1)+' de '+(n-first+1),W-40,Ph-24,{align:'right'})}
+    return new Uint8Array(doc.output('arraybuffer'));};
+  if(memo){
+    cover('Memoria de cálculo','Instalación eléctrica conforme a la NOM-001-SEDE-2012',[['Proyecto',py.proyecto||'Sin nombre'],['Cliente',py.cliente||'-'],['Domicilio de la obra',py.domicilio||'-'],['Responsable',py.ing?py.ing+(py.ced?' · Cédula '+py.ced:''):'-'],['Fecha',py.fecha||new Date().toISOString().slice(0,10)]]);
+    return{H,P,T,doc,getY:()=>y,setY:v=>{y=v},nl,end:()=>{doc.setPage(2);let ty=88;doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text('Contenido',40,ty);doc.setDrawColor(...ACC);doc.setLineWidth(1.5);doc.line(40,ty+6,130,ty+6);ty+=28;
+      toc.forEach(([t,p])=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...STEEL);doc.text(t,40,ty);doc.setFont('helvetica','bold');doc.setTextColor(...NAVY);doc.text(String(p-2),W-40,ty,{align:'right'});doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(40,ty+4,W-40,ty+4);ty+=18});
+      return fin('NOM-001-SEDE-2012',3)}};
+  }
+  return{H,P,T,doc,end:()=>fin('Presupuesto',1)};
+}
+function memoriaPdf(s,RS,TR,ex){
+  const K=pdfKit(s.proy,true),{H,P,T}=K,py=s.proy,d=s.datos,sy=SIS[d.tension],f3=sy.f===3,C=capCalc(RS,s,ex);
+  const D=dcCalc(ex,s),est=estOn(s,RS),ic=est.on?iccCalc(s,RS,TR,ex):null,gr=est.on?gridCalc(s,RS,TR,ex):null;
+  let sec=0;const nx=t=>++sec+'. '+t;
+  T(nx('Datos del proyecto'),['Campo','Valor'],[['Proyecto',py.proyecto||'-'],['Cliente',py.cliente||'-'],['Domicilio',py.domicilio||'-'],['Contacto cliente',py.contacto||'-'],['Ingeniero responsable',py.ing||'-'],['Cédula profesional',py.ced||'-'],['Contacto ingeniero',py.icontacto||'-'],['Fecha',py.fecha||'-'],['Tensión media / baja',d.kv+' kV / '+d.tension],['Inmueble / superficie',d.inmueble+(d.sup?' ('+d.sup+' m²)':'')],['Altitud / temperatura',d.alt+' m / '+d.temp+' °C']],true);
+  const dpE=dpeaCheck(s);
+  if(dpE.sup>0&&dpE.lim)P('Eficiencia energética en alumbrado (NOM-007-ENER-2014): carga de alumbrado = '+fmt(dpE.wAl,0)+' W en '+dpE.sup+' m² -> DPEA = '+fmt(dpE.dpea,2)+' W/m² (límite '+fmt(dpE.lim,1)+' W/m² para '+d.inmueble+'): '+(dpE.ok?'CUMPLE.':'EXCEDE LÍMITE.'));
+  s.tabs.map(bb=>bb.id).forEach(t=>{const R=RS[t];
+    T(nx('Cuadro de cargas · '+bn(s.tabs,t)),['Carga','Fase','kVA','I dis. (A)','Calibre','Caída der.','Caída acum.','ITM (A)'],R.L.map(l=>{const c=s.circ[l.id];return[l.nombre,part(l,c,R.ph).map(x=>x[0]).join(''),fmt(c.kVA),fmt(c.Id),c.cal,fmt(c.e)+' %',fmt(R.dvCum+c.e)+' %',c.prot]}),true);
+    P('Instalada '+fmt(R.inst)+' kVA · Demanda '+fmt(R.dem)+' kVA (Art. 220) · I alimentador '+fmt(R.Ia,1)+' A · Caída alimentador '+fmt(R.dvCum)+' % · ITM '+R.main+' A · Desbalance '+fmt(R.des,1)+' %.'+' Art. 210-19(a) Nota 4: caída acumulada máx. 5 %.')});
+  H(nx('Memoria de cálculo por circuito'),true);
+  s.cargas.forEach(l=>{const c=s.circ[l.id],k=canal(l,c),mot=isM(l.tipo),V=c.tri||c.ll?sy.ll:sy.ln,ar=ARR[l.arr]||ARR['Tensión plena'],dvTot=RS[l.tab].dvCum+c.e;
+    H(l.nombre+' ('+l.tab+', '+l.tipo+')');
+    P((l.unidad==='HP'?'FLC de Tabla 430-250 = '+fmt(c.I)+' A (escalada a '+V+' V). ':'I = P / ('+(c.tri?'√3 × ':'')+V+(l.unidad==='A'?'':' × FP')+') = '+fmt(c.I)+' A. ')
+      +(mot||c.ts||l.tipo==='alumbrado'?'I de diseño = 1.25 × '+fmt(c.I)+' = '+fmt(c.Id)+' A ('+(mot?'Art. 430-22':c.ts?'Art. 450-3':'Art. 210-19')+'). ':'I de diseño = '+fmt(c.Id)+' A. ')
+      +'Factor de temperatura ('+d.temp+' °C, '+c.col+' °C) = '+fmt(c.ft)+' (Tabla 310-15(b)(2)(a); límite en terminales 75 °C, Art. 110-14(c)). Conductor: '+c.mat+' '+c.ais+' cal. '+c.cal+' (ampacidad corregida '+fmt(c.amp,1)+' A). Caída derivado = '+fmt(c.e)+' % (máx. 3 %, Art. 210-19); caída acumulada = '+fmt(dvTot)+' % (máx. 5 %, Nota 4). '
+      +'Protección: ITM '+c.prot+' A'+(mot?' (arranque '+l.arr+', máx. '+fmt(ar[1]*100,0)+' % FLC, Art. 430-52)':' (Art. 240-4)')+'. Conductor de tierra cal. '+c.gn+' (Tabla 250-122). '
+      +'Canalización: tubo '+l.tTipo+' '+DN[k.si][0]+' pulg ('+DN[k.si][1]+' mm), ocupación '+fmt(k.fill,1)+' % / '+fmt(k.lim*100,0)+' % (Cap. 9 Tabla 1).');
+    if(c.ts)P('Transformador seco (NMX-J-351-1-ANCE-2021): carga '+l.valor+' kVA, reserva '+((l.ts||{}).res||20)+' % -> '+c.ts.kn+' kVA, '+V+' V a '+c.ts.Vsll+' V, Is = '+fmt(c.ts.Is,1)+' A, ITM sec. '+c.ts.isec+' A (Art. 450-3(b)), conductor sec. #'+c.ts.calS+' Cu + T #'+c.ts.gnS+', Icc sec. = '+fmt(c.ts.isc/1000,1)+' kA.')});
+  const tsList=s.cargas.filter(l=>s.circ[l.id].ts);
+  if(tsList.length)T(nx('Transformadores tipo seco'),['Equipo','Tablero','kVA','Relación','Ip / Is (A)','ITM pri / sec','Cond. sec.','Icc sec.'],tsList.map(l=>{const c=s.circ[l.id],t=c.ts;return[l.nombre,l.tab,t.kn,(c.tri||c.ll?sy.ll:sy.ln)+' / '+t.Vsll+' V',fmt(t.Ip,1)+' / '+fmt(t.Is,1),c.prot+' / '+t.isec+' A','#'+t.calS+' + T#'+t.gnS,fmt(t.isc/1000,1)+' kA']}),true);
+  T(nx('Transformador principal'),['Concepto','Resultado'],[['Demanda total',fmt(TR.dem)+' kVA'],['Con reserva '+s.tr.res+' % y altitud '+d.alt+' m',fmt(TR.req)+' kVA (derrateo '+fmt(TR.der*100)+' %)'],['Capacidad seleccionada',TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:'')+' (Art. 450)'],['Factor K de cargas / elegido','K-'+TR.Kr+' (K calc. '+fmt(TR.Ks,1)+') / K-'+TR.Kt+' (IEEE C57.110)'],['Corriente primaria ('+d.kv+' kV)',fmt(TR.Ip,1)+' A · protección máx. 250 % = '+fmt(TR.pP,1)+' A (Art. 450-3(a))'],['Cable MT',TR.mvOn?TR.mv.cls+' cal. '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns+' ('+TR.mv.amp+' A >= '+fmt(TR.mv.Im,1)+' A)':'No aplica (subestación '+s.tr.sub+')'],['Corriente secundaria / ITM',fmt(TR.Is,0)+' A / '+TR.pS+' A'],['Cortocircuito (Z '+TR.Z+' %)',fmt(TR.Isc/1000,1)+' kA']],true);
+  T(nx('Banco de capacitores (Art. 460)'),['Concepto','Valor'],[['Demanda activa',fmt(C.kw)+' kW'],['FP actual / objetivo',fmt(C.fp)+' / '+fmt(C.F)],['kVAR requeridos',fmt(C.q)+' kVAR'],['Banco comercial',C.bank?C.bank+' kVAR (I = '+fmt(C.Ic,1)+' A, conductor >= '+fmt(C.Ic*1.35,1)+' A)':'No se requiere']],true);
+  if(ex.u.inc){const u=upsCalc(ex,s,RS);T(nx('UPS y planta de emergencia ('+SYS[ex.u.sys].slice(0,8)+')'),['Equipo','Dimensionamiento'],[['UPS',u.ups+' kVA (requerido '+fmt(u.kva)+' kVA, autonomía '+ex.u.min+' min)'],['Banco de baterías',fmt(u.ah,0)+' Ah · '+u.nb+' baterías de 12 V (I DC '+fmt(u.I,1)+' A)'],['Planta de emergencia',u.kg+' kVA / '+fmt(u.kw,0)+' kW (requerida '+fmt(u.req)+' kVA, I = '+fmt(u.Ig,0)+' A)']],true)}
+  if(ex.d.inc){T(nx('Fuentes de '+D.V+' Vcd (Art. 725, 480 y '+ex.d.sys+')'),['Concepto','Resultado'],[['Corriente total / simultánea',fmt(D.itot,2)+' A / '+fmt(D.isim,2)+' A (potencia '+fmt(D.pout,0)+' W, '+(D.clase2?'Clase 2 <= 100 VA':'Clase 1 > 100 VA')+')'],['Fuente comercial',D.sel+' A a '+D.V+' Vcd'+(D.units===2?' · 2 unidades (1+1)':'')+' (requerida '+fmt(D.ireqB,1)+' A)'],['Entrada CA ('+ex.d.vac+' V)',fmt(D.iacR,2)+' A · ITM '+D.itmAC+' A · conductor #'+D.cac+' Cu'],['Salida CD ('+ex.d.len+' m)','Protección '+D.pdc+' A · conductor #'+D.cdc+' Cu · caída '+fmt(D.drop,2)+' %'],['Respaldo de baterías',D.bat?D.ahS*D.ns+' Ah ('+D.nb+' × 12 V'+(D.ns>1?' × '+D.ns+' cadenas':'')+', '+ex.d.min+' min, cargador '+fmt(D.ibat,1)+' A, fusible '+D.pbat+' A)':'Sin banco de baterías']],true)}
+  if(ic)T(nx('Estudio de cortocircuito (Art. 110-9 y 110-10 · IEEE 141)'),['Nodo','V','Z eq (mΩ)','X/R','Icc 3F (kA)','Icc 1F-T (kA)','I pico (kA)','ITM (kA)','Dictamen'],ic.nodes.map(n=>[n.n,n.V,fmt(n.z,1),fmt(n.xr,1),fmt(n.i3t/1000,2),fmt(n.i1/1000,2),fmt(n.ipk/1000,2),n.aic,n.ok?'CUMPLE':'AUMENTAR a '+n.req+' kA']),true);
+  if(gr)T(nx('Malla de puesta a tierra (Art. 250 · IEEE Std 80)'),['Concepto','Valor'],[['Terreno y falla','ρ = '+gr.rho+' Ω·m · grava ρs = '+gr.rhos+' Ω·m (hs '+gr.hs+' m) · Ig = '+fmt(gr.Iff,2)+' kA · tf = '+gr.tf+' s'],['Malla y electrodos',gr.Lx+' × '+gr.Ly+' m (h '+gr.h+' m, D '+gr.D+' m) · cable Cu #'+gr.cs[0]+' ('+fmt(gr.Lc,0)+' m) · '+gr.nr+' varillas × '+gr.rl+' m'],['Resistencia y GPR','Rg = '+fmt(gr.Rg,2)+' Ω (límite '+gr.rlim+' Ω) · IG = '+fmt(gr.IG/1000,2)+' kA · GPR = '+fmt(gr.GPR,0)+' V'],['Tensión de contacto (50 / 70 kg)',fmt(gr.Em,0)+' V <= '+fmt(gr.Et50,0)+' / '+fmt(gr.Et70,0)+' V'],['Tensión de paso (50 / 70 kg)',fmt(gr.Es,0)+' V <= '+fmt(gr.Ep50,0)+' / '+fmt(gr.Ep70,0)+' V'],['Dictamen',gr.ok?'CUMPLE':'NO CUMPLE']],true);
+  if(ex.f.inc){const v=fvCalc(ex,s),F=fvInfo(s,RS,TR);
+    T(nx('Sistema fotovoltaico (Art. 690 y 705)'),['Concepto','Resultado'],[['Recurso solar y ubicación',(ex.f.fuente||'Base Referencial Local')+' · Lat '+ex.f.lat+'°, Lon '+ex.f.lon+'° · HSP '+ex.f.hsp+' kWh/m²/día'],['Arreglo',v.str+' strings × '+v.ns+' módulos = '+v.pan+' módulos ('+fmt(v.kwr)+' kWp)'],['Generación estimada',fmt(v.gen,0)+' kWh/mes'],['Inversor',v.inv+' kW · I CA '+fmt(v.iac,1)+' A · ITM '+v.iacP+' A (125 %, Art. 690-8(B))'],['Protección CD / Voc frío',v.ifd+' A (156 % Isc, Art. 690-8) · Voc máx. '+fmt(F.vocS,0)+' V (Art. 690-7)'],['Interconexión (Art. 705-12)',F.bd.id+' · regla 120 %: '+F.sum+' A '+(F.ok120?'<=':'>')+' '+fmt(F.lim,0)+' A'],['Distribución en superficie',v.lsup+' × '+v.asup+' m · separación entre filas '+fmt(v.dFilas,2)+' m · caben '+v.nMax+' módulos']],true);
+    if(ex.f.renderImg){K.nl(210);K.doc.addImage(ex.f.renderImg,'PNG',40,K.getY(),340,180);K.setY(K.getY()+192);P('Figura: Distribución 3D de paneles fotovoltaicos en superficie con separación anti-sombras.')}
+  }
+  T(nx('Checklist PEC y Normas de Producto (NOM / NMX-ANCE)'),['Equipo / Material','Norma Oficial Aplicable','Estado'],[['Conductores de baja tensión','NOM-063-SCFI / NMX-J-010-ANCE','Especificado en proyecto'],['Interruptores termomagnéticos','NMX-J-266-ANCE','Especificado en proyecto'],['Canalizaciones (Tubo PVC / EMT)','NMX-J-534-ANCE / NMX-J-535-ANCE','Especificado en proyecto'],['Transformadores de distribución','NOM-002-SEDE/ENER-2014','Especificado en proyecto'],['Tableros de distribución','NMX-J-118/1-ANCE','Especificado en proyecto']],true);
+  T(nx('Anexo · Tablas referenciales de la NOM-001-SEDE-2012'),['Calibre','Cu 60°C','Cu 75°C','Cu 90°C','Al 75°C','Área THW (mm²)','Tierra (A)'],CT.map(r=>[r[0],r[1],r[2],r[3],r[5]||'–',AREA[r[0]],(GT.find(g=>g[1]===r[0])||['–'])[0]]),true);
+  P('Factor de temperatura (Tabla 310-15(b)(2)(a), base 30 °C): 25 °C -> 1.05, 35 °C -> 0.94, 40 °C -> 0.88, 45 °C -> 0.82, 50 °C -> 0.75, 55 °C -> 0.67. '+
+    'Ocupación máxima en tubería (Cap. 9 Tabla 1): 1 conductor 53 %, 2 conductores 31 %, más de 2 conductores 40 %. '+
+    'Valores de referencia: verifíquense con las tablas vigentes de la NOM-001-SEDE-2012.');
+  return K.end();
+}
+function presupPdf(s,TR,ex,RS){
+  const K=pdfKit(s.proy,false),{T,P}=K,t=pTot(s,TR,ex,RS),m$=n=>'$ '+fmt(n);
+  T('Presupuesto · Materiales',['Concepto','Unidad','Cantidad','P. unitario','Importe'],t.M.map(m=>[m.d,m.u,fmt(m.q,m.u==='m'?1:0),m$(+ex.p.pr[m.k]||0),m$(m.q*(+ex.p.pr[m.k]||0))]));
+  T('Mano de obra (Ley Federal del Trabajo)',['Concepto','Valor'],[['Oficial ('+t.jo+' jornales × '+m$(+ex.p.sal||0)+')',m$(t.jo*(+ex.p.sal||0))],['Ayudantes ('+t.ja+' jornales × '+m$(+ex.p.ay||0)+')',m$(t.ja*(+ex.p.ay||0))],['Salario base',m$(t.base)],['Deducciones al trabajador (IMSS + ISR)',m$(t.ded)+' (neto '+m$(t.neto)+')'],['Factor de salario real (aguinaldo Art. 87, prima Art. 80, cuotas)',fmt(t.fsr,3)],['Costo patronal de mano de obra',m$(t.costo)]]);
+  T('Resumen',['Concepto','Importe'],[['Materiales',m$(t.mt)],['Mano de obra (costo patronal)',m$(t.costo)],['Subtotal',m$(t.sub)],['Indirectos ('+ex.p.ind+' %)',m$(t.ind)],['Utilidad ('+ex.p.ut+' %)',m$(t.ut)],['Total antes de IVA',m$(t.tot)],['IVA (16 %)',m$(t.iva)],['Total',m$(t.gran)]]);
+  P('Documento de uso interno.');return K.end();
+}
+
+/* ---------- Acceso, nube y administración (Supabase) ---------- */
+const CFG=(typeof window!=='undefined'&&window.APP_CONFIG)||{},ADMIN=(CFG.adminEmail||'').toLowerCase(),WA_NUM=CFG.whatsapp||'5216184455296';
+const waHref=txt=>`https://wa.me/${String(WA_NUM).replace(/\D/g,'')}?text=${encodeURIComponent(txt)}`;
+let _sb;const getSb=()=>{if(_sb===undefined)_sb=CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;return _sb};
+const fymd=d=>d.toISOString().slice(0,10),addD=(d,n)=>new Date(d.getTime()+n*864e5);
+function logEv(kind){const sb=getSb();if(!sb)return;sb.auth.getUser().then(({data})=>{const u=data&&data.user;if(u)sb.from('events').insert({user_id:u.id,email:u.email,kind}).then(()=>{})})}
+function Gate({children}){
+  const sb=getSb(),[st,setSt]=useState({l:!!sb,u:null,p:null}),[m,setM]=useState('in'),[em,setEm]=useState(''),[pw,setPw]=useState(''),[nm,setNm]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
+  const load=async u=>{if(!u)return setSt({l:false,u:null,p:null});let{data:p}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
+    if(!p){const adm=u.email.toLowerCase()===ADMIN;const ins=await sb.from('profiles').insert({id:u.id,email:u.email,nombre:(u.user_metadata&&u.user_metadata.nombre)||'',status:adm?'aprobado':'pendiente',is_admin:adm,vence:adm?'2099-12-31':null}).select().single();p=ins.data}
+    setSt({l:false,u,p})};
+  useEffect(()=>{if(!sb)return;sb.auth.getSession().then(({data})=>load(data.session&&data.session.user));const{data:{subscription}}=sb.auth.onAuthStateChange((_,s)=>load(s&&s.user));return()=>subscription.unsubscribe()},[]);
+  if(!sb)return html`<div className="min-h-screen flex items-center justify-center p-4"><div className="max-w-md text-sm space-y-2"><div className="font-semibold text-green-900">Falta configurar el acceso</div><p>Copia <code className="font-mono">config.example.js</code> como <code className="font-mono">config.js</code> y escribe los datos de tu proyecto en Supabase.</p></div></div>`;
+  if(st.l)return html`<div className="min-h-screen flex items-center justify-center text-sm text-gray-500">Cargando…</div>`;
+  const box=(t,b)=>html`<div className="min-h-screen flex items-center justify-center p-4"><div className=${cx(card,'p-6 max-w-md w-full space-y-4')}><div className="text-lg font-semibold text-green-900">${t}</div>${b}</div></div>`;
+  if(!st.u){
+    const go=async e=>{e.preventDefault();setBusy(true);setMsg('');
+      const r=m==='in'?await sb.auth.signInWithPassword({email:em,password:pw}):m==='up'?await sb.auth.signUp({email:em,password:pw,options:{data:{nombre:nm},emailRedirectTo:location.origin+'/'}}):await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/'});
+      setBusy(false);if(r.error)setMsg(r.error.message);else if(m==='up')setMsg('Revisa tu correo para confirmar la dirección; después solicita tu activación.');else if(m==='rst')setMsg('Te enviamos un enlace para restablecer tu contraseña.');};
+    const lk=(to,t)=>html`<button type="button" onClick=${()=>{setM(to);setMsg('')}} className="text-green-800 underline">${t}</button>`;
+    return box(m==='in'?'Calculadora Eléctrica NOM-001-SEDE-2012':m==='up'?'Crear cuenta':'Recuperar contraseña',html`<form onSubmit=${go} className="space-y-3">
+      ${m==='up'&&html`<${Fld} l="Nombre"><input className=${inp} required value=${nm} onChange=${e=>setNm(e.target.value)}/><//>`}
+      <${Fld} l="Correo electrónico"><input type="email" className=${inp} required value=${em} onChange=${e=>setEm(e.target.value)}/><//>
+      ${m!=='rst'&&html`<${Fld} l="Contraseña"><input type="password" className=${inp} required minLength="6" value=${pw} onChange=${e=>setPw(e.target.value)}/><//>`}
+      ${msg&&html`<div className="text-xs text-red-700">${msg}</div>`}
+      <button disabled=${busy} className="w-full py-2 rounded-lg bg-green-800 text-white text-sm font-medium hover:bg-green-900">${busy?'Un momento…':m==='in'?'Entrar':m==='up'?'Registrarme':'Enviar enlace'}</button>
+      <div className="flex flex-wrap gap-3 justify-between text-xs text-gray-500 pt-1">${m==='in'?html`${lk('up','Crear cuenta')}${lk('rst','Olvidé mi contraseña')}`:lk('in','Volver a entrar')}</div>
+      <div className="pt-2 border-t border-gray-100 text-center"><a href=${waHref('Hola, necesito apoyo o activación de cuenta en la Calculadora Eléctrica NOM-001-SEDE-2012.')} target="_blank" rel="noopener" className="text-xs text-green-800 underline">Soporte / Solicitar activación por WhatsApp</a></div></form>`);
+  }
+  const p=st.p||{status:'pendiente'},vence=p.vence&&p.vence<fymd(new Date()),out=html`<div className="flex flex-wrap gap-2"><${Btn} onClick=${()=>sb.auth.signOut()}>Cerrar sesión<//><a href=${waHref('Hola, acabo de registrar mi correo ('+st.u.email+') en la Calculadora Eléctrica NOM-001-SEDE-2012 y solicito activación.')} target="_blank" rel="noopener" className="px-3 py-1.5 rounded-md text-sm bg-green-800 text-white hover:bg-green-900">Solicitar activación por WhatsApp</a></div>`;
+  if(p.status==='rechazado')return box('Acceso no autorizado',html`<p className="text-sm text-gray-600">Esta cuenta no tiene acceso habilitado.</p>${out}`);
+  if(p.status!=='aprobado')return box('Solicitud en revisión',html`<p className="text-sm text-gray-600">Tu cuenta (<span className="font-mono">${st.u.email}</span>) quedó registrada. Cuando el administrador la apruebe podrás entrar.</p>${out}`);
+  if(vence)return box('Período de prueba vencido',html`<p className="text-sm text-gray-600">Tu acceso venció el ${p.vence}. Comunícate con el administrador para renovarlo.</p>${out}`);
+  return children({sb,u:st.u,p});
+}
+function Cloud({sb,u,s,dp,ov,setOv}){
+  const [list,setList]=useState([]),[id,setId]=useState(''),[msg,setMsg]=useState('');
+  const ref=async()=>{const{data}=await sb.from('projects').select('id,nombre,updated_at').order('updated_at',{ascending:false});setList(data||[])};
+  useEffect(()=>{ref()},[]);
+  const save=async()=>{setMsg('');const{logo,...proy}=s.proy,data={tabs:s.tabs,datos:s.datos,cargas:s.cargas,tr:s.tr,ex:s.ex,proy,ov},nombre=proy.proyecto||'Sin nombre';
+    const r=id?await sb.from('projects').update({nombre,data,updated_at:new Date().toISOString()}).eq('id',id).select().single():await sb.from('projects').insert({user_id:u.id,nombre,data}).select().single();
+    if(r.error)setMsg(r.error.message);else{setId(r.data.id);ref();setMsg('Guardado en la nube.')}};
+  const open=async pid=>{setId(pid);if(!pid)return;const{data}=await sb.from('projects').select('data').eq('id',pid).single();if(data){dp({t:'load',data:data.data});setOv(data.data.ov||{o:{},extra:[]});setMsg('Proyecto cargado.')}};
+  const del=async()=>{if(!id)return;await sb.from('projects').delete().eq('id',id);setId('');ref();setMsg('Eliminado.')};
+  return html`<div className=${cx(card,'px-3 py-2 flex flex-wrap items-center gap-2 text-xs')}>
+    <span className="font-medium text-gray-600">Proyectos en la nube:</span>
+    <select className=${cx(inp,'!w-52')} value=${id} onChange=${e=>open(e.target.value)}><option value="">Nuevo proyecto…</option>${list.map(x=>html`<option key=${x.id} value=${x.id}>${x.nombre} (${(x.updated_at||'').slice(0,10)})</option>`)}</select>
+    <${Btn} c=${1} onClick=${save}>Guardar<//><${Btn} onClick=${()=>{setId('');dp({t:'reset'});setOv({o:{},extra:[]});setMsg('')}}>Nuevo<//>${id&&html`<${Btn} onClick=${del}>Eliminar<//>`}
+    <span className="text-gray-500">${msg}</span></div>`;
+}
+function Admin({sb}){
+  const [rows,setRows]=useState([]),[ev,setEv]=useState([]),[dias,setDias]=useState(30),[msg,setMsg]=useState('');
+  const ref=async()=>{const a=await sb.from('profiles').select('*').order('created_at',{ascending:false});setRows(a.data||[]);const b=await sb.from('events').select('kind,email,created_at').order('created_at',{ascending:false}).limit(500);setEv(b.data||[])};
+  useEffect(()=>{ref()},[]);
+  const upd=async(id,p)=>{const r=await sb.from('profiles').update(p).eq('id',id);setMsg(r.error?r.error.message:'Actualizado.');ref()};
+  const pend=rows.filter(r=>r.status==='pendiente'),act=rows.filter(r=>r.status==='aprobado');
+  const cnt=k=>ev.filter(e=>e.kind===k).length;
+  return html`<div className="space-y-4 max-w-5xl">
+    <div className="grid sm:grid-cols-4 gap-3"><${Stat} l="Pendientes" v=${pend.length} u=""/><${Stat} l="Activos" v=${act.length} u=""/><${Stat} l="Memorias PDF" v=${cnt('memoria')} u=""/><${Stat} l="Unifilares DXF" v=${cnt('dxf')} u="" sub=${'Presupuestos PDF: '+cnt('presup')}/></div>
+    <div className=${cx(card,'p-4 flex flex-wrap items-center gap-3 text-sm')}><${Fld} l="Duración del acceso al aprobar"><select className=${inp} value=${dias} onChange=${e=>setDias(+e.target.value)}><option value="15">15 días</option><option value="30">30 días</option><option value="60">60 días</option><option value="90">90 días</option><option value="36500">Sin vencimiento</option></select><//><span className="text-xs text-gray-500">${msg}</span></div>
+    <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Solicitudes pendientes</div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Correo','Nombre','Registro',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${pend.length===0?html`<tr><td colSpan="4" className="px-4 py-3 text-xs text-gray-500">No hay solicitudes pendientes.</td></tr>`:pend.map(r=>html`<tr key=${r.id} className="border-t border-gray-100"><td className="px-3 py-1.5 font-mono text-xs">${r.email}</td><td className="px-3 py-1.5">${r.nombre||'–'}</td><td className="px-3 py-1.5 text-xs text-gray-500">${(r.created_at||'').slice(0,10)}</td>
+        <td className="px-3 py-1.5 flex gap-2"><${Btn} c=${1} onClick=${()=>upd(r.id,{status:'aprobado',vence:fymd(addD(new Date(),dias))})}>Aprobar<//><${Btn} onClick=${()=>upd(r.id,{status:'rechazado'})}>Rechazar<//></td></tr>`)}</tbody></table></div>
+    <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Usuarios aprobados</div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Correo','Nombre','Vence',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${act.map(r=>html`<tr key=${r.id} className="border-t border-gray-100"><td className="px-3 py-1.5 font-mono text-xs">${r.email}</td><td className="px-3 py-1.5">${r.nombre||'–'}</td>
+        <td className="px-3 py-1.5"><input type="date" className=${cx(inp,'!w-40')} value=${r.vence||''} onChange=${e=>upd(r.id,{vence:e.target.value})}/></td>
+        <td className="px-3 py-1.5">${!r.is_admin&&html`<${Btn} onClick=${()=>upd(r.id,{status:'rechazado'})}>Suspender<//>`}</td></tr>`)}</tbody></table></div></div>`;
+}
+
+/* ---------- Aplicación ---------- */
+function App({sb,u,p}){
+  const [s,dp]=useReducer(red,init), [tab,setTab]=useState(0), [tb,setTb]=useState('TD-1'), [ov,setOv]=useState({o:{},extra:[]});
+  const sys=useMemo(()=>bsys(s.tabs,s.cargas,s.datos),[s.tabs,s.cargas,s.datos]);
+  const RS=useMemo(()=>RSall(s.cargas,s.circ,s.datos,s.tabs,sys,s.ex),[s.cargas,s.circ,s.datos,s.tabs,sys,s.ex]);
+  const TR=useMemo(()=>trafo(RS,s.datos,s.tr,s),[RS,s.datos,s.tr,s]);
+  const tabs=useMemo(()=>{const t=[...TABS];if(estOn(s,RS).on)t.splice(7,0,'Cortocircuito','Malla de tierra');if(p&&p.is_admin)t.push('Administración');return t},[p,s,RS]);
+  const name=tabs[tab]||tabs[0];
+  return html`<div className="min-h-screen flex flex-col">
+    <header className="bg-white border-b border-gray-200 px-6 py-4"><div className="max-w-7xl mx-auto flex flex-wrap items-baseline justify-between gap-2">
+      <div><h1 className="text-lg font-semibold text-green-900">Calculadora Eléctrica · NOM-001-SEDE-2012</h1><p className="text-xs text-gray-500">Versiones normativas referenciales · Cobre 75 °C, Tabla 310-15(b)(16) · Beta</p></div>
+      <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500"><span><span className="font-mono text-gray-800">{s.datos.tension}</span> · <span className="font-mono text-gray-800">{s.datos.kv} kV</span></span>${u&&html`<span>· ${u.email}</span><button onClick=${()=>sb.auth.signOut()} className="text-green-800 underline">Salir</button>`}</div></div></header>
+    <nav className="bg-white border-b border-gray-200 px-6"><div className="max-w-7xl mx-auto flex gap-1 overflow-x-auto">${tabs.map((t,i)=>html`
+      <button key=${t} onClick=${()=>setTab(i)} className=${cx('flex items-center gap-2 px-3 py-3 text-sm whitespace-nowrap border-b-2 -mb-px transition-colors',t===name?'tab-on border-green-800 text-green-900 font-semibold':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${t}</button>`)}</div></nav>
+    <main className="max-w-7xl w-full mx-auto px-6 py-6 flex-1 space-y-4">
+      <${Cloud} sb=${sb} u=${u} s=${s} dp=${dp} ov=${ov} setOv=${setOv}/>
+      ${s.log&&html`<div key=${s.log.n} role="status" className=${cx('rounded-lg border px-4 py-2.5 text-sm flex items-center gap-2',s.log.casc?'bg-green-50 border-green-300 text-green-900':'bg-gray-100 border-gray-300 text-gray-700')}>
+        <span className="pulse shrink-0"></span><span className="font-medium">${s.log.casc?'Actualización en cascada · ':'Cambio local · '}</span><span>${s.log.txt}</span></div>`}
+      ${name==='Datos'&&html`<${Datos} s=${s} dp=${dp} TR=${TR} RS=${RS}/>`}
+      ${name==='Transformador'&&html`<${Trafo} TR=${TR} RS=${RS} s=${s} dp=${dp}/>`}
+      ${name==='Cargas'&&html`<${Cargas} s=${s} dp=${dp}/>`}
+      ${name==='Circuitos'&&html`<${Circuitos} s=${s} dp=${dp} RS=${RS}/>`}
+      ${name==='Canalizaciones'&&html`<${Canal} s=${s} dp=${dp}/>`}
+      ${name==='Cuadro de Cargas'&&html`<${Cuadro} s=${s} dp=${dp} RS=${RS} TR=${TR} tb=${tb} setTb=${setTb}/><${Coord} s=${s} dp=${dp} RS=${RS} TR=${TR}/>`}
+      ${name==='Diagrama Unifilar'&&html`<${Unifilar} s=${s} RS=${RS} TR=${TR} ov=${ov} setOv=${setOv} dp=${dp}/>`}
+      ${name==='Cortocircuito'&&html`<${Icc} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`}
+      ${name==='Malla de tierra'&&html`<${Malla} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`}
+      ${name==='UPS y Plantas'&&html`<${Ups} s=${s} RS=${RS} ex=${s.ex} dp=${dp}/>`}
+      ${name==='Fuentes 24 Vcd'&&html`<${Fdc} s=${s} ex=${s.ex} dp=${dp}/>`}
+      ${name==='Capacitores'&&html`<${Cap} s=${s} RS=${RS} ex=${s.ex} dp=${dp}/>`}
+      ${name==='Fotovoltaico'&&html`<${Fv} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`}
+      ${name==='Presupuesto'&&html`<${Pres} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`}
+      ${name==='Memoria de Cálculo'&&html`<${Mem} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`}
+      ${name==='Administración'&&html`<${Admin} sb=${sb}/>`}
+    </main></div>`;
+}
+
+async function saveFile({filename,data,type}){
+  const bytes=data instanceof Uint8Array?data:new TextEncoder().encode(String(data));
+  const mime=type||(filename.endsWith('.zip')?'application/zip':filename.endsWith('.pdf')?'application/pdf':filename.endsWith('.dxf')?'application/dxf':'application/octet-stream');
+  const blob=new Blob([bytes],{type:mime}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${Gate}>${g=>html`<${App} ...${g}/>`}<//>`);
+</script>
+</body>
+</html>
