@@ -1301,17 +1301,39 @@ function presupPdf(s,TR,ex,RS){
 /* ---------- Acceso, nube y administración (Supabase) ---------- */
 const CFG=(typeof window!=='undefined'&&window.APP_CONFIG)||{},ADMIN=(CFG.adminEmail||'').toLowerCase(),WA_NUM=CFG.whatsapp||'5216184455296';
 const waHref=txt=>`https://wa.me/${String(WA_NUM).replace(/\D/g,'')}?text=${encodeURIComponent(txt)}`;
-let _sb;const getSb=()=>{if(_sb===undefined)_sb=CFG.supabaseUrl&&CFG.supabaseAnonKey&&window.supabase?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;return _sb};
+const hasValidCfg=Boolean(CFG.supabaseUrl&&CFG.supabaseAnonKey&&!String(CFG.supabaseAnonKey).includes('PEGA_AQUI')&&!String(CFG.supabaseUrl).includes('TU-PROYECTO'));
+let _sb;const getSb=()=>{if(_sb===undefined)_sb=hasValidCfg&&window.supabase?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey):null;return _sb};
 const fymd=d=>d.toISOString().slice(0,10),addD=(d,n)=>new Date(d.getTime()+n*864e5);
-function logEv(kind){const sb=getSb();if(!sb)return;sb.auth.getUser().then(({data})=>{const u=data&&data.user;if(u)sb.from('events').insert({user_id:u.id,email:u.email,kind}).then(()=>{})})}
+function logEv(kind){const sb=getSb();if(!sb)return;sb.auth.getUser().then(({data})=>{const u=data&&data.user;if(u)sb.from('events').insert({user_id:u.id,email:u.email,kind}).then(()=>{})}).catch(()=>{})}
 function Gate({children}){
-  const sb=getSb(),[st,setSt]=useState({l:!!sb,u:null,p:null}),[m,setM]=useState('in'),[em,setEm]=useState(''),[pw,setPw]=useState(''),[nm,setNm]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
-  const load=async u=>{if(!u)return setSt({l:false,u:null,p:null});let{data:p}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
-    if(!p){const adm=u.email.toLowerCase()===ADMIN;const ins=await sb.from('profiles').insert({id:u.id,email:u.email,nombre:(u.user_metadata&&u.user_metadata.nombre)||'',status:adm?'aprobado':'pendiente',is_admin:adm,vence:adm?'2099-12-31':null}).select().single();p=ins.data}
-    setSt({l:false,u,p})};
-  useEffect(()=>{if(!sb)return;sb.auth.getSession().then(({data})=>load(data.session&&data.session.user));const{data:{subscription}}=sb.auth.onAuthStateChange((_,s)=>load(s&&s.user));return()=>subscription.unsubscribe()},[]);
-  if(!sb)return html`<div className="min-h-screen flex items-center justify-center p-4"><div className="max-w-md text-sm space-y-2"><div className="font-semibold text-green-900">Falta configurar el acceso</div><p>Copia <code className="font-mono">config.example.js</code> como <code className="font-mono">config.js</code> y escribe los datos de tu proyecto en Supabase.</p></div></div>`;
-  if(st.l)return html`<div className="min-h-screen flex items-center justify-center text-sm text-gray-500">Cargando…</div>`;
+  const sb=getSb(),[st,setSt]=useState({l:!!sb,u:null,p:null,err:''}),[m,setM]=useState('in'),[em,setEm]=useState(''),[pw,setPw]=useState(''),[nm,setNm]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
+  const load=async u=>{
+    try{
+      if(!u)return setSt({l:false,u:null,p:null,err:''});
+      let{data:p,error}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
+      if(error)throw error;
+      if(!p){
+        const adm=(u.email||'').toLowerCase()===ADMIN;
+        const ins=await sb.from('profiles').insert({id:u.id,email:u.email,nombre:(u.user_metadata&&u.user_metadata.nombre)||'',status:adm?'aprobado':'pendiente',is_admin:adm,vence:adm?'2099-12-31':null}).select().single();
+        if(ins.error)throw ins.error;
+        p=ins.data;
+      }
+      setSt({l:false,u,p,err:''});
+    }catch(e){
+      setSt({l:false,u:null,p:null,err:(e&&e.message)||'No se pudo conectar con Supabase. Revisa config.js y que el proyecto esté activo.'});
+    }
+  };
+  useEffect(()=>{
+    if(!sb)return;
+    let alive=true;
+    const tmr=setTimeout(()=>{if(alive)setSt(s=>s.l?{l:false,u:null,p:null,err:'Tiempo de espera agotado al conectar con Supabase. Verifica tu conexión o que el proyecto en Supabase no esté pausado.'}:s)},9000);
+    sb.auth.getSession().then(({data,error})=>{if(!alive)return;if(error)setSt({l:false,u:null,p:null,err:error.message});else load(data&&data.session&&data.session.user)}).catch(e=>{if(alive)setSt({l:false,u:null,p:null,err:(e&&e.message)||'Error de red con Supabase'})});
+    const{data:{subscription}}=sb.auth.onAuthStateChange((_,s)=>{if(alive)load(s&&s.user)});
+    return()=>{alive=false;clearTimeout(tmr);subscription.unsubscribe()};
+  },[]);
+  if(!sb)return html`<div className="min-h-screen flex items-center justify-center p-4"><div className=${cx(card,'p-6 max-w-md text-sm space-y-2')}><div className="font-semibold text-green-900">Falta configurar el acceso (config.js)</div><p>Asegúrate de que <code className="font-mono">config.js</code> esté en la misma carpeta que <code className="font-mono">index.html</code> y tenga pegada tu <code className="font-mono">supabaseAnonKey</code> real de Supabase (no el texto de ejemplo).</p></div></div>`;
+  if(st.l)return html`<div className="min-h-screen flex items-center justify-center text-sm text-gray-500">Conectando con la plataforma…</div>`;
+  if(st.err)return html`<div className="min-h-screen flex items-center justify-center p-4"><div className=${cx(card,'p-6 max-w-md w-full space-y-3 text-sm')}><div className="font-semibold text-red-700">Error de conexión con Supabase</div><p className="text-gray-600">${st.err}</p><div className="flex flex-wrap gap-2"><${Btn} c=${1} onClick=${()=>location.reload()}>Reintentar<//><a href=${waHref('Hola, tengo un problema de conexión al entrar a la Calculadora Eléctrica NOM-001-SEDE-2012.')} target="_blank" rel="noopener" className="px-3 py-1.5 rounded-md text-sm border border-green-800 text-green-900">Soporte WhatsApp</a></div></div></div>`;
   const box=(t,b)=>html`<div className="min-h-screen flex items-center justify-center p-4"><div className=${cx(card,'p-6 max-w-md w-full space-y-4')}><div className="text-lg font-semibold text-green-900">${t}</div>${b}</div></div>`;
   if(!st.u){
     const go=async e=>{e.preventDefault();setBusy(true);setMsg('');
