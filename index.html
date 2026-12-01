@@ -91,7 +91,7 @@ const TBL=['TD-1','TD-2'];
 const tabs0=[{id:'TG-1',tipo:'TG',nombre:'Tablero general',from:'main'},{id:'TD-1',tipo:'TD',nombre:'Fuerza',from:'TG-1'},{id:'TD-2',tipo:'TD',nombre:'Alumbrado y contactos',from:'TG-1'}];
 const bn=(tabs,id)=>{const b=tabs.find(t=>t.id===id);return b?id+(b.nombre?' '+b.nombre:''):id};
 const MB=(s,RS)=>s.tabs.filter(b=>b.from==='main').map(b=>RS[b.id]).filter(Boolean);
-const ICO={'Datos':['M9 3h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V4a1 1 0 0 1 1-1z','M8 11h8','M8 15h6'],
+const ICO={'Comentarios':['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z','M8 9h8','M8 13h5'],'Datos':['M9 3h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V4a1 1 0 0 1 1-1z','M8 11h8','M8 15h6'],
 'Transformador':['M3 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0','M12 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0'],
 'Cargas':['M13 2L4 14h7l-1 8 9-12h-7z'],
 'Circuitos':['M3 12h5l2-5 4 10 2-5h5'],
@@ -559,7 +559,7 @@ const NR={'Tensión plena':'ARR. PLENO','Tensión reducida':'ARR. REDUC.','Arran
 const Ln=(a,b,c,d,w)=>['l',a,b,c,d,w],Tx=(x,y,t,an,z)=>['t',x,y,t,an||'middle',z||10],Ci=(x,y,r)=>['c',x,y,r],Re=(x,y,w,h)=>['r',x,y,w,h];
 const brk=(x,y)=>[Ln(x,y,x,y+6),Ln(x,y+6,x+9,y+17),Ln(x,y+20,x,y+26),Ln(x-5,y+20,x+5,y+20)];
 function build(s,RS,TR){
-  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=168,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
+  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=168,GAP=130,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
   const sinT=d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda'),ic=iccCalc(s,RS,TR,ex),nd=id=>ic?ic.nodes.find(n=>n.id===id):null;
   const aicOf=(id,a)=>{const n=nd(id);return n?n.aic:((ex.e.aic||{})[id]||aicDef(a))},kA=v=>fmt(v/1000,1);
   const prL=pr=>{pr=pr||{};const a=[[pr.marca,pr.ajuste].filter(Boolean).join(' · ')];a.push(pr.dif&&pr.dif!=='no'?'ID '+pr.dif+' · '+(pr.clase||'A')+' · '+(pr.ret||'Instantaneo'):'');return a};
@@ -567,10 +567,10 @@ function build(s,RS,TR){
   const xkids=id=>RS[id].L.filter(l=>l.tipo==='transformador seco').map(l=>({l,bs:T.filter(t=>t.from==='X:'+l.id)})).filter(o=>o.bs.length);
   const meas={};
   const measure=(id,n)=>{if(meas[id])return meas[id];const wo=RS[id].L.length*PI+(RS[id].L.length?110:0);let wx=0,wb=0;
-    if(n<6){xkids(id).forEach(o=>o.bs.forEach(b=>{wx+=measure(b.id,n+1).w}));kidsB(id).forEach(b=>{wb+=measure(b.id,n+1).w})}
+    if(n<6){xkids(id).forEach(o=>o.bs.forEach(b=>{wx+=GAP+measure(b.id,n+1).w}));kidsB(id).forEach(b=>{wb+=GAP+measure(b.id,n+1).w})}
     return meas[id]={w:Math.max(340,wo+wx+wb),wo}};
   const tops=T.filter(t=>t.from==='main'),x00=fvOn?430:60;let xs=x00;
-  const pos=tops.map(t=>{measure(t.id,0);const p={t,x0:xs};xs+=meas[t.id].w+90;return p});
+  const pos=tops.map(t=>{measure(t.id,0);const p={t,x0:xs};xs+=meas[t.id].w+110;return p});
   const W=Math.max(xs,1100),cx=Math.max((x00+xs-60)/2,fvOn?760:560),Y0=fvOn?400:340,nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
   const It=tops.reduce((a,t)=>a+RS[t.id].Ia,0);
   g('ttl',true,Tx(60,24,'DIAGRAMA UNIFILAR'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',14));
@@ -623,11 +623,11 @@ function build(s,RS,TR){
     let xc=x0+m.wo;
     xkids(id).forEach((o,ki)=>{
       const lx=x0+PI*(R.L.indexOf(o.l)+.5);
-      o.bs.forEach((b2,bi)=>{const mb=meas[b2.id],yh=y0+236+(ki+bi)*8,cxx=xc+mb.w/2;
+      o.bs.forEach((b2,bi)=>{const mb=meas[b2.id],yh=y0+236+(ki+bi)*8,cxx=xc+GAP+mb.w/2;
         g(id+'-x'+b2.id,false,Ln(lx+10,Y(476),lx+54,Y(476)),Ln(lx+54,Y(476),lx+54,yh),Ln(lx+54,yh,cxx,yh));
-        my=Math.max(my,draw(b2.id,xc,Math.max(y0+340,bb+110),yh,'desde '+o.l.nombre.slice(0,18)));xc+=mb.w});
+        my=Math.max(my,draw(b2.id,xc+GAP,Math.max(y0+340,bb+110),yh,'desde '+o.l.nombre.slice(0,18)));xc+=GAP+mb.w});
     });
-    kidsB(id).forEach(b2=>{const mb=meas[b2.id];my=Math.max(my,draw(b2.id,xc,bb+110,y0,'desde '+id));xc+=mb.w});
+    kidsB(id).forEach(b2=>{const mb=meas[b2.id];my=Math.max(my,draw(b2.id,xc+GAP,bb+110,y0,'desde '+id));xc+=GAP+mb.w});
     return my;
   };
   const bxs=[];let maxY=520;
@@ -1382,6 +1382,49 @@ async function claudeUse(n){return n==='downloads'?{save:saveFile}:null}
 async function trackOpen(){try{let last=0;try{last=+localStorage.getItem('nomOpen')||0}catch(e){}const now=Date.now();if(now-last<18e5)return;await sb.rpc('log_event',{a:'open'});try{localStorage.setItem('nomOpen',String(now))}catch(e){}}catch(e){}}
 async function logEv(a){try{await sb.rpc('log_event',{a})}catch(e){}}
 const BADGE={pendiente:'bg-red-50 text-red-800',aprobado:'bg-green-100 text-green-900',rechazado:'bg-gray-100 text-gray-600',suspendido:'bg-red-50 text-red-800'};
+function Comentarios({own}){
+  const [rows,setRows]=useState(null),[who,setWho]=useState({}),[txt,setTxt]=useState(''),[tipo,setTipo]=useState('mejora'),[msg,setMsg]=useState(null),[fil,setFil]=useState('abiertos'),[tick,setTick]=useState(0),[busy,setBusy]=useState(false);
+  const TIPO={mejora:'Mejora',error:'Error',duda:'Duda'},EST=['nuevo','en proceso','hecho','descartado'];
+  useEffect(()=>{let off=false;(async()=>{
+    const a=await sb.from('comentarios').select('*').order('created_at',{ascending:false}).limit(300);
+    if(off)return;
+    if(a.error){setRows([]);setMsg({ok:false,t:'No se pudieron leer los comentarios: '+a.error.message});return}
+    setRows(a.data||[]);
+    if(own){const p=await sb.from('profiles').select('id,email,nombre,empresa');if(!off)setWho(Object.fromEntries((p.data||[]).map(x=>[x.id,x])))}
+  })();return()=>{off=true}},[tick,own]);
+  const send=async()=>{const t=txt.trim();if(t.length<5){setMsg({ok:false,t:'Escribe al menos 5 caracteres.'});return}
+    setBusy(true);const r=await sb.from('comentarios').insert({tipo,texto:t});setBusy(false);
+    if(r.error){setMsg({ok:false,t:r.error.message.includes('row-level')?'No se pudo enviar (máximo 10 comentarios por día).':'No se pudo enviar: '+r.error.message});return}
+    setTxt('');setMsg({ok:true,t:'Gracias, recibimos tu comentario.'});setTick(x=>x+1)};
+  const setEst=async(id,estado)=>{const r=await sb.from('comentarios').update({estado}).eq('id',id);if(r.error)setMsg({ok:false,t:'No se pudo actualizar: '+r.error.message});else setTick(x=>x+1)};
+  const del=async id=>{if(!window.confirm('¿Eliminar este comentario?'))return;const r=await sb.from('comentarios').delete().eq('id',id);if(r.error)setMsg({ok:false,t:'No se pudo eliminar: '+r.error.message});else setTick(x=>x+1)};
+  const all=rows||[],nuevos=all.filter(r=>r.estado==='nuevo').length;
+  const list=own?all.filter(r=>fil==='todos'||(fil==='abiertos'?(r.estado==='nuevo'||r.estado==='en proceso'):r.estado===fil)):all;
+  const fecha=d=>new Date(d).toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'});
+  return html`<div className="max-w-3xl space-y-4">
+    <div className=${cx(card,'p-4 space-y-3')}>
+      <div><div className="font-medium text-gray-800">Comentarios y sugerencias</div><div className="text-xs text-gray-500">Cuéntanos qué mejorarías, qué error encontraste o qué duda tienes. Lo leemos todo.</div></div>
+      <div className="grid sm:grid-cols-4 gap-2">
+        <${Fld} l="Tipo"><select className=${inp} value=${tipo} onChange=${e=>setTipo(e.target.value)}>${Object.entries(TIPO).map(([k,v])=>html`<option key=${k} value=${k}>${v}</option>`)}</select><//>
+        <div className="sm:col-span-3"><${Fld} l="Tu comentario"><textarea className=${inp} rows="3" maxLength="1500" value=${txt} onChange=${e=>setTxt(e.target.value)} placeholder="Ej.: me gustaría poder cambiar el color del unifilar..."></textarea><//></div>
+      </div>
+      <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${send} disabled=${busy}>${busy?'Enviando…':'Enviar comentario'}<//><span className="text-xs text-gray-500">${txt.length}/1500</span></div>
+      ${msg?html`<${Msg} ok=${msg.ok}>${msg.t}<//>`:''}
+    </div>
+    <div className=${cx(card,'p-4 space-y-3')}>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="font-medium text-gray-800">${own?'Todos los comentarios':'Tus comentarios'}</div>
+        ${own?html`<span className="text-xs text-gray-500">${nuevos} nuevo${nuevos===1?'':'s'}</span><select className=${cx(inp,'!w-auto ml-auto')} value=${fil} onChange=${e=>setFil(e.target.value)}><option value="abiertos">Abiertos</option><option value="todos">Todos</option>${EST.map(e=>html`<option key=${e} value=${e}>${e[0].toUpperCase()+e.slice(1)}</option>`)}</select>`:''}
+      </div>
+      ${rows===null?html`<div className="text-sm text-gray-500">Cargando…</div>`:list.length===0?html`<div className="text-sm text-gray-500">${own?'No hay comentarios en este filtro.':'Aún no has enviado comentarios.'}</div>`:list.map(r=>{const w=who[r.user_id]||{};return html`<div key=${r.id} className="border border-gray-200 rounded-lg p-3 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500"><span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700">${TIPO[r.tipo]||r.tipo}</span><span>${fecha(r.created_at)}</span>${own?html`<span className="text-gray-700">${w.nombre||''} ${w.email?'· '+w.email:''} ${w.empresa?'· '+w.empresa:''}</span>`:''}
+          <span className="ml-auto">${own?html`<select className=${cx(inp,'!w-auto !py-0.5 text-xs')} value=${r.estado} onChange=${e=>setEst(r.id,e.target.value)}>${EST.map(e=>html`<option key=${e} value=${e}>${e[0].toUpperCase()+e.slice(1)}</option>`)}</select>`:html`<span className="px-1.5 py-0.5 rounded border border-gray-200">${r.estado[0].toUpperCase()+r.estado.slice(1)}</span>`}</span></div>
+        <div className="text-sm text-gray-800 whitespace-pre-wrap break-words">${r.texto}</div>
+        ${own||r.estado==='nuevo'?html`<div><button className="text-xs text-red-700 hover:underline" onClick=${()=>del(r.id)}>Eliminar</button></div>`:''}
+      </div>`})}
+    </div>
+  </div>`;
+}
 function Admin(){
   const [rows,setRows]=useState(null),[use,setUse]=useState({}),[msg,setMsg]=useState(''),[tick,setTick]=useState(0),[q,setQ]=useState(''),[lim,setLim]=useState('10'),[dias,setDias]=useState('3');
   const hoy=fymd(new Date()),hasta=()=>{const n=+dias;if(!n)return '2099-12-31';const d=new Date();d.setDate(d.getDate()+n);return fymd(d)};
@@ -1506,7 +1549,7 @@ function App({prof,onOut}){
   useEffect(()=>{trackOpen()},[]);
   useEffect(()=>{if(own)sb.from('profiles').select('id',{count:'exact',head:true}).eq('status','pendiente').then(r=>setPend(r.count||0))},[tab,own]);
   const RS=useMemo(()=>RSall(s.cargas,s.circ,s.datos,s.tabs,bsys(s.tabs,s.cargas,s.datos)),[s.cargas,s.circ,s.datos,s.tabs]);
-  const est=estOn(s,RS).on,base=est?TABS.flatMap(t=>t==='Capacitores'?[t,'Cortocircuito','Malla de tierra']:[t]):TABS,tabs=own?[...base,'Administración']:base;
+  const est=estOn(s,RS).on,base=est?TABS.flatMap(t=>t==='Capacitores'?[t,'Cortocircuito','Malla de tierra']:[t]):TABS,tabs=[...base,'Comentarios',...(own?['Administración']:[])];
   const TR=trafo(RS,s.datos,s.tr,s);
   const nm=tabs[tab]||tabs[0]; let body;
   if(nm==='Datos')body=html`<${Datos} s=${s} dp=${dp} TR=${TR} RS=${RS}/>`;
@@ -1523,6 +1566,7 @@ function App({prof,onOut}){
   else if(nm==='Memoria de Cálculo')body=html`<${Mem} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} ov=${ov}/>`;
   else if(nm==='Cuadro de Cargas')body=html`<div className="space-y-4"><${Cuadro} s=${s} dp=${dp} RS=${RS} TR=${TR} tb=${tb} setTb=${setTb}/><${Coord} s=${s} dp=${dp} RS=${RS} TR=${TR}/></div>`;
   else if(nm==='Diagrama Unifilar')body=html`<${Unifilar} s=${s} RS=${RS} TR=${TR} ov=${ov} setOv=${setOv} dp=${dp}/>`;
+  else if(nm==='Comentarios')body=html`<${Comentarios} own=${own}/>`;
   else if(nm==='Administración')body=html`<${Admin}/>`;
   else if(nm==='Transformador')body=html`<${Trafo} TR=${TR} RS=${RS} s=${s} dp=${dp}/>`;
   else body=html`<div className=${cx(card,'p-8 max-w-xl')}><div className="text-lg font-semibold text-green-900">${nm}</div><p className="text-sm text-gray-600 mt-2">${PH[nm]}</p><p className="text-xs text-gray-400 mt-4">Módulo por programar en la siguiente fase.</p></div>`;
