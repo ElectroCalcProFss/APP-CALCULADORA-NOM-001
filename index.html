@@ -559,18 +559,18 @@ const NR={'Tensión plena':'ARR. PLENO','Tensión reducida':'ARR. REDUC.','Arran
 const Ln=(a,b,c,d,w)=>['l',a,b,c,d,w],Tx=(x,y,t,an,z)=>['t',x,y,t,an||'middle',z||10],Ci=(x,y,r)=>['c',x,y,r],Re=(x,y,w,h)=>['r',x,y,w,h];
 const brk=(x,y)=>[Ln(x,y,x,y+6),Ln(x,y+6,x+9,y+17),Ln(x,y+20,x,y+26),Ln(x-5,y+20,x+5,y+20)];
 function build(s,RS,TR){
-  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=132,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
+  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=168,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
   const sinT=d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda'),ic=iccCalc(s,RS,TR,ex),nd=id=>ic?ic.nodes.find(n=>n.id===id):null;
   const aicOf=(id,a)=>{const n=nd(id);return n?n.aic:((ex.e.aic||{})[id]||aicDef(a))},kA=v=>fmt(v/1000,1);
   const prL=pr=>{pr=pr||{};const a=[[pr.marca,pr.ajuste].filter(Boolean).join(' · ')];a.push(pr.dif&&pr.dif!=='no'?'ID '+pr.dif+' · '+(pr.clase||'A')+' · '+(pr.ret||'Instantaneo'):'');return a};
   const kidsB=id=>T.filter(t=>t.from===id);
   const xkids=id=>RS[id].L.filter(l=>l.tipo==='transformador seco').map(l=>({l,bs:T.filter(t=>t.from==='X:'+l.id)})).filter(o=>o.bs.length);
   const meas={};
-  const measure=(id,n)=>{if(meas[id])return meas[id];const wo=RS[id].L.length*PI;let wx=0,wb=0;
+  const measure=(id,n)=>{if(meas[id])return meas[id];const wo=RS[id].L.length*PI+(RS[id].L.length?56:0);let wx=0,wb=0;
     if(n<6){xkids(id).forEach(o=>o.bs.forEach(b=>{wx+=measure(b.id,n+1).w}));kidsB(id).forEach(b=>{wb+=measure(b.id,n+1).w})}
-    return meas[id]={w:Math.max(PI,wo+wx+wb),wo}};
+    return meas[id]={w:Math.max(340,wo+wx+wb),wo}};
   const tops=T.filter(t=>t.from==='main'),x00=fvOn?430:60;let xs=x00;
-  const pos=tops.map(t=>{measure(t.id,0);const p={t,x0:xs};xs+=meas[t.id].w+60;return p});
+  const pos=tops.map(t=>{measure(t.id,0);const p={t,x0:xs};xs+=meas[t.id].w+90;return p});
   const W=Math.max(xs,1100),cx=Math.max((x00+xs-60)/2,fvOn?760:560),Y0=fvOn?400:340,nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
   const It=tops.reduce((a,t)=>a+RS[t.id].Ia,0);
   g('ttl',true,Tx(60,24,'DIAGRAMA UNIFILAR'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',14));
@@ -591,14 +591,14 @@ function build(s,RS,TR){
     g(id+'-f',false,Ln(bx,fy,bx,y0-60),...brk(bx,y0-60),Ln(bx,y0-34,bx,y0));
     g(id+'-m',true,Tx(bx+14,y0-50,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',9),Tx(bx+14,y0-41,bp[0],'start',8),Tx(bx+14,y0-32,bp[1],'start',8));
     if(b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-26,y0-52,14,9),Tx(bx-19,y0-45,'ID','middle',6));
-    if(src)g(id+'-src',true,Tx(bx-10,y0-24,src,'end',9));
+    if(src)g(id+'-src',true,Tx(x0+w-16,y0-64,src,'end',9));
     if(fd){const sy2=bsys(T,s.cargas,d)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(R.main),par=fd.par>1?fd.par+'x':'',big=(KCM[fd.cal]||parseFloat(fd.cal))>=250||fd.par>1;
       const A=(svc.nf+svc.n)*ao(fd.cal,'THW')*fd.par+ao(gn,'THW'),tb=tubeFor(A,(svc.nf+svc.n)*fd.par+1,'EMT'),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
       g(id+'-fc',true,Tx(bx+8,fy+12,par+svc.nf+'#'+fd.cal+(svc.n?'+1#'+fd.cal+'(N)':'')+'+1#'+gn+'(T) AWG','start',8),Tx(bx+8,fy+21,'Cu THW-LS 75C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+30,big?'Charola tipo escalerilla':'EMT '+tb[1]+' mm ('+tb[0]+' pulg)','start',8),Tx(bx+8,fy+39,'L = '+fd.len+' m · dV = '+fmt(dr,2)+' % <= 3 %','start',8))}
     const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
-    g(id+'-n',true,Tx(x0,y0-10,bn(T,id)+' · dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',10));
+    g(id+'-n',true,Tx(x0+4,y0-10,'Dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',10));
     if(sinT&&b.from==='main')g(id+'-cc',true,Tx(x0,y0-22,'Centro de carga '+polos+' polos · barras '+busA+' A','start',9));
-    g(id+'-b',false,Ln(x0,y0,x0+w,y0,4));
+    g(id+'-b',false,Ln(x0,y0,x0+w-12,y0,4));
     let my=y0+30;
     R.L.forEach((l,i)=>{
       const c=s.circ[l.id],x=x0+PI*(i+.5),k=id+'-'+l.id,pol=c.tri?3:c.ll?2:1,mo=isM(l.tipo),cn=canal(l,c),lp=prL(l.pr),dif=l.pr&&l.pr.dif&&l.pr.dif!=='no';
@@ -618,15 +618,16 @@ function build(s,RS,TR){
       if(tt)g(k+'-n4',true,Tx(x,yb+36,'ITM sec '+c.ts.isec+' A · #'+c.ts.calS,'middle',9));
       my=Math.max(my,yb+44);
     });
-    g(id+'-box',false,Re(x0-6,y0-78,Math.max(PI,m.wo)-12,my-(y0-78)+4),Tx(x0,y0-68,bn(T,id),'start',12));
+    const bb=Math.max(my,y0+78)+6;my=bb;
+    g(id+'-box',false,Re(x0-6,y0-78,w-12,bb-(y0-78)),Tx(x0+4,y0-64,bn(T,id),'start',12));
     let xc=x0+m.wo;
     xkids(id).forEach((o,ki)=>{
       const lx=x0+PI*(R.L.indexOf(o.l)+.5);
       o.bs.forEach((b2,bi)=>{const mb=meas[b2.id],yh=y0+236+(ki+bi)*8,cxx=xc+mb.w/2;
         g(id+'-x'+b2.id,false,Ln(lx+10,Y(449),lx+54,Y(449)),Ln(lx+54,Y(449),lx+54,yh),Ln(lx+54,yh,cxx,yh));
-        my=Math.max(my,draw(b2.id,xc,y0+340,yh,'desde '+o.l.nombre.slice(0,18)));xc+=mb.w});
+        my=Math.max(my,draw(b2.id,xc,Math.max(y0+340,bb+110),yh,'desde '+o.l.nombre.slice(0,18)));xc+=mb.w});
     });
-    kidsB(id).forEach(b2=>{const mb=meas[b2.id];my=Math.max(my,draw(b2.id,xc,y0+150,y0,'desde '+id));xc+=mb.w});
+    kidsB(id).forEach(b2=>{const mb=meas[b2.id];my=Math.max(my,draw(b2.id,xc,bb+110,y0,'desde '+id));xc+=mb.w});
     return my;
   };
   const bxs=[];let maxY=520;
