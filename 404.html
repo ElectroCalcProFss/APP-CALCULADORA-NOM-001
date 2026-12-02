@@ -647,10 +647,27 @@ function build(s,RS,TR){
   g('caj-box',false,Re(cjx,cjy,360,20+rows.length*17),Ln(cjx,cjy+20,cjx+360,cjy+20),Ln(cjx+120,cjy+20,cjx+120,cjy+20+rows.length*17));
   g('caj-h',true,Tx(cjx+8,cjy+14,'DATOS GENERALES DEL PROYECTO','start',9));
   rows.forEach((r,i)=>{g('caj-r'+i,false,Ln(cjx,cjy+20+(i+1)*17,cjx+360,cjy+20+(i+1)*17));g('caj-t'+i,true,Tx(cjx+6,cjy+20+i*17+12,r[0],'start',7),Tx(cjx+126,cjy+20+i*17+12,String(r[1]).slice(0,44),'start',8))});
-  const H=Math.max(600,maxY+300),ly=H-40,LG=[['Motor / compresor / bomba',x=>[Ci(x+12,ly,12),Tx(x+12,ly+4,'M','middle',12)]],['Luminaria',x=>[Ci(x+12,ly,10),Ln(x+5,ly-7,x+19,ly+7),Ln(x+5,ly+7,x+19,ly-7)]],['Contacto',x=>[Ci(x+12,ly,10),Ln(x+2,ly,x+22,ly)]],['Interruptor termomagnético',x=>brk(x+12,ly-13)],['Transformador',x=>[Ci(x+8,ly,9),Ci(x+18,ly,9)]],['Arrancador / VFD',x=>[Re(x,ly-9,24,18)]],['Diferencial (ID)',x=>[Re(x,ly-5,16,10),Tx(x+8,ly+2,'ID','middle',6)]]];
-  LG.forEach((e,i)=>{const x=60+i*180;g('lg'+i,false,...e[1](x));g('lgt'+i,true,Tx(x+34,ly+4,e[0],'start',9))});
-  g('lgh',true,Tx(60,ly-26,'SIMBOLOGÍA (convencional, NMX-J-136-ANCE / NOM-001-SEDE-2012; validar con el verificador)','start',9));
-  g('firma',true,Tx(60,H-8,'Ing. '+(s.proy.ing||'________')+' · Cédula prof. '+(s.proy.ced||'________')+' · Cliente: '+(s.proy.cliente||'________'),'start',10));
+  /* Tabla horizontal de simbología y nomenclatura: solo lo que aparece en este unifilar */
+  const dif0=q=>!!(q&&q.pr&&q.pr.dif&&q.pr.dif!=='no'),difAny=dif0({pr:s.tr.pr})||T.some(dif0)||s.cargas.some(dif0),hasM=s.cargas.some(l=>isM(l.tipo)),hasTT=s.cargas.some(l=>l.tipo==='transformador seco'),hasVfd=s.cargas.some(l=>isM(l.tipo)&&l.arr==='Variador de frecuencia');
+  const hasOt=s.cargas.some(l=>l.tipo!=='transformador seco'&&!isM(l.tipo)&&l.tipo!=='alumbrado'&&l.tipo!=='contactos');
+  const SY={cfe:(x,y)=>[Ci(x,y,12),Tx(x,y+3,'CFE','middle',8)],med:(x,y)=>[Ci(x,y,13),Tx(x,y+3,'kWh','middle',8)],trf:(x,y)=>[Ci(x-7,y,10),Ci(x+7,y,10)],itm:(x,y)=>brk(x,y-13),dif:(x,y)=>[Re(x-9,y-6,18,12),Tx(x,y+2.5,'ID','middle',7)],
+    tab:(x,y)=>[Re(x-21,y-13,42,26),Ln(x-21,y-6,x+21,y-6,3)],bar:(x,y)=>[Ln(x-21,y,x+21,y,4)],mot:(x,y)=>[Ci(x,y,13),Tx(x,y+4.5,'M','middle',13)],lum:(x,y)=>[Ci(x,y,11),Ln(x-7.8,y-7.8,x+7.8,y+7.8),Ln(x-7.8,y+7.8,x+7.8,y-7.8)],con:(x,y)=>[Ci(x,y,11),Ln(x-11,y,x+11,y)],arr:(x,y)=>[Re(x-15,y-10,30,20)],otr:(x,y)=>[Re(x-16,y-10,32,20)]};
+  const SIM=[[SY.cfe,'Acometida / suministro CFE'],sinT?[SY.med,'Medidor (base socket)']:[SY.trf,'Transformador de distribución'],[SY.itm,'Interruptor termomagnético (ITM)'],difAny&&[SY.dif,'Interruptor diferencial (ID)'],[SY.tab,'Tablero / centro de carga'],[SY.bar,'Barra de distribución'],hasM&&[SY.mot,'Motor / bomba / compresor'],hasM&&[SY.arr,'Arrancador / variador de frecuencia (VFD)'],s.cargas.some(l=>l.tipo==='alumbrado')&&[SY.lum,'Luminaria'],s.cargas.some(l=>l.tipo==='contactos')&&[SY.con,'Contacto'],hasTT&&[SY.trf,'Transformador seco (carga)'],hasOt&&[SY.otr,'Otra carga']].filter(Boolean);
+  const ABR=[[null,'ITM 3P-60 A / 18 kA: polos - corriente nominal / capacidad interruptiva (AIC)'],difAny&&[null,'ID: interruptor diferencial (sensibilidad, clase y retardo)'],[null,'Fase / Neutro / Puesta a tierra: número de conductores y calibre (AWG) por circuito'],[null,'AWG / mm2: calibre del conductor y su sección transversal'],[null,'Cu / Al: conductor de cobre / de aluminio; el valor en °C es la temperatura del aislamiento'],[null,'EMT / PVC: tubo conduit metálico ligero / de PVC, diámetro en mm (pulgadas); L = longitud en m'],[null,'dV: caída de tensión en %, límite recomendado 3 %'],[null,'Dem.: demanda del tablero en kVA'],ic&&[null,'Icc 3F: corriente de cortocircuito trifásica en kA'],hasM&&[null,'ARR. PLENO / REDUC. / SUAVE: tipo de arrancador'+(hasVfd?'; VFD: variador de frecuencia':'')],[null,'M-n / C-n'+(hasTT?' / T-n':'')+': identificador de motor / carga'+(hasTT?' / transformador seco':'')+' (corriente nominal en A)']].filter(Boolean);
+  const tx0=60,tw=Math.max(W-120,980),cols=Math.max(2,Math.floor(tw/270)),cw=tw/cols,wrap=(t,n)=>{const o=[];let c='';t.split(' ').forEach(w=>{if(c&&(c+' '+w).length>n){o.push(c);c=w}else c=c?c+' '+w:w});if(c)o.push(c);return o};
+  let ty=cjy+20+rows.length*17+36;
+  const sec=(id,title,its,sy)=>{
+    const nch=Math.floor((cw-(sy?72:16))/5.4),RW=[];for(let i=0;i<its.length;i+=cols)RW.push(its.slice(i,i+cols).map(it=>({f:it[0],ln:wrap(it[1],nch)})));
+    const rh=RW.map(r=>Math.max(sy?40:26,Math.max(...r.map(c=>c.ln.length))*11+14)),tot=20+rh.reduce((a,v)=>a+v,0),pr=[Re(tx0,ty,tw,tot),Ln(tx0,ty+20,tx0+tw,ty+20)];
+    let yy=ty+20;RW.forEach((r,ri)=>{if(ri<RW.length-1)pr.push(Ln(tx0,yy+rh[ri],tx0+tw,yy+rh[ri]));for(let c=1;c<cols;c++)pr.push(Ln(tx0+c*cw,yy,tx0+c*cw,yy+rh[ri]));
+      r.forEach((cell,c)=>{const cx0=tx0+c*cw,top=yy+(rh[ri]-cell.ln.length*11)/2;
+        if(cell.f)g('lgs'+id+'_'+ri+'_'+c,false,...cell.f(cx0+32,yy+rh[ri]/2));
+        g('lgt'+id+'_'+ri+'_'+c,true,...cell.ln.map((l,j)=>Tx(cx0+(sy?68:8),top+8.5+j*11,l,'start',9)))});yy+=rh[ri]});
+    g('caj-lgb'+id,false,...pr);g('lgh'+(id>1?id:''),true,Tx(tx0+8,ty+14,title,'start',10));ty+=tot};
+  sec(1,'SIMBOLOGÍA (convencional, NMX-J-136-ANCE / NOM-001-SEDE-2012; validar con el verificador)',SIM,true);
+  sec(2,'NOMENCLATURA Y ABREVIATURAS',ABR,false);
+  const H=ty+50;
+  g('firma',true,Tx(60,H-14,'Ing. '+(s.proy.ing||'________')+' · Cédula prof. '+(s.proy.ced||'________')+' · Cliente: '+(s.proy.cliente||'________'),'start',10));
   return{G,W,H};
 }
 const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},dx=o.dx||0,dy=o.dy||0;
@@ -668,8 +685,9 @@ const layerOf=(g,p)=>{const k=g.k,t=p[0]==='t';
   if(/^fv-/.test(k))return 'UNIFILAR-FV';
   if(/^pl-/.test(k))return t?'UNIFILAR-TEXTOS':'UNIFILAR-SIMBOLOS';
   if(t){
-    if(k==='ttl'||k==='firma'||k==='lgh')return 'TEXTO-TITULOS';
-    if(/^lgt?\d+$/.test(k))return 'TEXTO-SIMBOLOGIA';
+    if(k==='ttl'||k==='firma'||/^lgh\d*$/.test(k))return 'TEXTO-TITULOS';
+    if(/^lgs/.test(k))return 'UNIFILAR-SIMBOLOS';
+    if(/^lgt/.test(k))return 'TEXTO-SIMBOLOGIA';
     if(/^n\d+$/.test(k))return 'TEXTO-NOTAS';
     if(/^(src|trf|itm|dist|med)$/.test(k)||/-(s|id)$/.test(k))return 'UNIFILAR-SIMBOLOS';
     if(/^l-(src|trf|mv|med)$/.test(k))return 'TEXTO-ACOMETIDA';
@@ -687,25 +705,25 @@ const layerOf=(g,p)=>{const k=g.k,t=p[0]==='t';
 };
 /* Texto en AutoCAD: la altura DXF es altura de mayúscula (en pantalla el tamaño es el del em, ~0.72 de eso) y la fuente txt.shx es más ancha que la del navegador.
    Por eso se escala la altura, se usa un factor de ancho y se revisa que ningún texto se encime con otro; si hay cruces se estrecha un poco más. */
-const TXH=.72;
+const TXH=.72,thf=sz=>Math.max(2.5,Math.round(sz*TXH*2)/2);
 function dxf(FG){
   const P=[];FG.forEach(g=>g.prims.forEach(p=>P.push([layerOf(g,p),p])));
-  const tx=P.filter(q=>q[1][0]==='t').map(q=>({p:q[1],n:asc(q[1][3]).length,h:q[1][5]*TXH}));
-  const box=(t,wf)=>{const w=t.n*.9*t.h*wf,x=t.p[4]==='start'?t.p[1]:t.p[4]==='end'?t.p[1]-w:t.p[1]-w/2;return[x+w*.03,t.p[2]-t.h,x+w*.97,t.p[2]-t.h*.1,w]};
+  const tx=P.filter(q=>q[1][0]==='t').map(q=>({p:q[1],n:asc(q[1][3]).length,h:thf(q[1][5])}));
+  const box=(t,wf)=>{const w=t.n*.75*t.h*wf,x=t.p[4]==='start'?t.p[1]:t.p[4]==='end'?t.p[1]-w:t.p[1]-w/2;return[x+w*.03,t.p[2]-t.h,x+w*.97,t.p[2]-t.h*.1,w]};
   const hits=wf=>{const b=tx.map(t=>box(t,wf));let c=0;for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const a=b[i],d=b[j];if(a[0]<d[2]&&d[0]<a[2]&&a[1]<d[3]&&d[1]<a[3])c++}return c};
-  let wf=.85,hh=hits(wf);for(const w2 of [.75,.65]){if(!hh)break;wf=w2;hh=hits(wf)}
+  let wf=.9,hh=hits(wf);for(const w2 of [.8,.7]){if(!hh)break;wf=w2;hh=hits(wf)}
   dxf.warn=hh;
   let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const bb=(x,y)=>{x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y)};
-  P.forEach(([L,p])=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else{const t={p,n:asc(p[3]).length,h:p[5]*TXH},q=box(t,wf);bb(q[0],p[2]);bb(q[2],p[2]-t.h)}});
+  P.forEach(([L,p])=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else{const t={p,n:asc(p[3]).length,h:thf(p[5])},q=box(t,wf);bb(q[0],p[2]);bb(q[2],p[2]-t.h)}});
   if(x1>x2){x1=y1=0;x2=y2=1}
   const f=v=>+(+v).toFixed(3),o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$EXTMIN','10',f(x1),'20',f(-y2),'30','0','9','$EXTMAX','10',f(x2),'20',f(-y1),'30','0','9','$TEXTSTYLE','7','UNIFILAR','9','$TEXTSIZE','40','5','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(DXL.length)],n=(...a)=>o.push(...a.map(String));
   DXL.forEach(l=>n(0,'LAYER',2,l[0],70,0,62,l[1],6,'CONTINUOUS'));
-  n(0,'ENDTAB',0,'TABLE',2,'STYLE',70,2,0,'STYLE',2,'STANDARD',70,0,40,0,41,1,50,0,71,0,42,2.5,3,'txt',4,'',0,'STYLE',2,'UNIFILAR',70,0,40,0,41,wf,50,0,71,0,42,2.5,3,'txt',4,'',0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
+  n(0,'ENDTAB',0,'TABLE',2,'STYLE',70,2,0,'STYLE',2,'STANDARD',70,0,40,0,41,1,50,0,71,0,42,2.5,3,'romans',4,'',0,'STYLE',2,'UNIFILAR',70,0,40,0,41,wf,50,0,71,0,42,2.5,3,'romans',4,'',0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
   P.forEach(([L,p])=>{const ln=(a,b,c,d)=>n(0,'LINE',8,L,10,f(a),20,f(-b),30,0,11,f(c),21,f(-d),31,0);
     if(p[0]==='l')ln(p[1],p[2],p[3],p[4]);
     else if(p[0]==='r'){const[,x,y,w,h]=p;ln(x,y,x+w,y);ln(x+w,y,x+w,y+h);ln(x+w,y+h,x,y+h);ln(x,y+h,x,y)}
     else if(p[0]==='c')n(0,'CIRCLE',8,L,10,f(p[1]),20,f(-p[2]),30,0,40,f(p[3]));
-    else{const h=f(p[5]*TXH),X=f(p[1]),Y=f(-p[2]),j=p[4]==='start'?0:p[4]==='end'?2:1;
+    else{const h=thf(p[5]),X=f(p[1]),Y=f(-p[2]),j=p[4]==='start'?0:p[4]==='end'?2:1;
       n(0,'TEXT',8,L,10,X,20,Y,30,0,40,h,1,asc(p[3]),41,wf,7,'UNIFILAR');if(j)n(72,j,11,X,21,Y,31,0)}});
   n(0,'ENDSEC',0,'EOF');return o.join('\r\n')+'\r\n';
 }
@@ -1696,7 +1714,7 @@ function App({prof,onOut}){
   else body=html`<div className=${cx(card,'p-8 max-w-xl')}><div className="text-lg font-semibold text-green-900">${nm}</div><p className="text-sm text-gray-600 mt-2">${PH[nm]}</p><p className="text-xs text-gray-400 mt-4">Módulo por programar en la siguiente fase.</p></div>`;
   return html`<div>
     <header className="bg-white border-b border-gray-200">
-      <div className="max-w-6xl mx-auto px-4 pt-4 flex items-center gap-3">
+      <div className="max-w-6xl mx-auto px-4 pt-4 flex items-center gap-3" style=${{maxWidth:'1800px'}}>
         ${s.proy.logo?html`<img src=${s.proy.logo.d} alt="Logo" className="h-10 max-w-[8rem] object-contain"/>`:html`<div className="w-10 h-10 rounded-lg bg-green-800 text-white grid place-items-center text-xl">⚡</div>`}
         <div><h1 className="text-lg font-semibold text-gray-900 leading-tight">Calculadora Eléctrica NOM-001-SEDE-2012</h1>
         <div className="text-xs text-gray-500">${s.proy.proyecto?s.proy.proyecto+' · ':''}${s.datos.tension} · ${s.datos.inmueble} · ${s.datos.alt} m · ${s.datos.temp} °C</div></div>
@@ -1704,8 +1722,8 @@ function App({prof,onOut}){
         <div className="flex items-center gap-2 ml-auto sm:ml-0">${!own&&prof.plan==='prueba'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-amber-300 bg-amber-50 text-amber-900">Prueba gratis: ${dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s')}</span>`:''}${own&&pend>0?html`<button onClick=${()=>setTab(tabs.length-1)} className="px-2 py-1 rounded-md text-xs border border-green-800 text-green-900 flex items-center gap-1"><span className="pulse"></span>${pend} solicitud${pend>1?'es':''}</button>`:''}
           <span className="hidden md:inline text-xs text-gray-500 max-w-[9rem] truncate">${pj.nombre||'Sin guardar'}${dirty?' ●':''}</span><${Btn} c=${dirty?1:0} onClick=${()=>setPOpen(true)}>Proyectos<//>
           <span className="hidden lg:inline text-xs text-gray-500">${prof.nombre||prof.email}</span><${Btn} onClick=${onOut}>Salir<//></div></div>
-      <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto">${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(i)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',i===tab?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
-    <main className="max-w-6xl mx-auto px-4 py-5 space-y-4" style=${nm==='Diagrama Unifilar'?{maxWidth:'1800px'}:undefined}>
+      <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto" style=${{maxWidth:'1800px'}}>${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(i)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',i===tab?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
+    <main className="max-w-6xl mx-auto px-4 py-5 space-y-4" style=${{maxWidth:'1800px'}}>
       ${s.log&&html`<div key=${s.log.n} className="flash text-sm bg-green-50 border border-green-200 text-green-900 rounded-lg px-4 py-2 block w-full">${s.log.txt}${s.log.casc&&' Transformador resultante: '+TR.sel+' kVA.'}</div>`}
       ${nm!=='Diagrama Unifilar'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
       ${body}</main>
