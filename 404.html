@@ -567,7 +567,7 @@ const NR={'Tensión plena':'ARR. PLENO','Tensión reducida':'ARR. REDUC.','Arran
 const Ln=(a,b,c,d,w)=>['l',a,b,c,d,w],Tx=(x,y,t,an,z)=>['t',x,y,t,an||'middle',z||10],Ci=(x,y,r)=>['c',x,y,r],Re=(x,y,w,h)=>['r',x,y,w,h];
 const brk=(x,y)=>[Ln(x,y,x,y+6),Ln(x,y+6,x+9,y+17),Ln(x,y+20,x,y+26),Ln(x-5,y+20,x+5,y+20)];
 function build(s,RS,TR){
-  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=168,GAP=130,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
+  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=190,GAP=130,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
   const sinT=d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda'),ic=iccCalc(s,RS,TR,ex),nd=id=>ic?ic.nodes.find(n=>n.id===id):null;
   const aicOf=(id,a)=>{const n=nd(id);return n?n.aic:((ex.e.aic||{})[id]||aicDef(a))},kA=v=>fmt(v/1000,1);
   const prL=pr=>{pr=pr||{};const a=[[pr.marca,pr.ajuste].filter(Boolean).join(' · ')];a.push(pr.dif&&pr.dif!=='no'?'ID '+pr.dif+' · '+(pr.clase||'A')+' · '+(pr.ret||'Instantaneo'):'');return a};
@@ -655,19 +655,58 @@ function build(s,RS,TR){
 }
 const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},dx=o.dx||0,dy=o.dy||0;
   return{...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='t'&&o.txt!=null)q[3]=o.txt;if(q[0]==='l'){q[1]+=dx;q[3]+=dx;q[2]+=dy;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}});
-const asc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'');
-const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-TEXTOS',2],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',2]];
-const layerOf=(g,p)=>/^pl-(muro|cota|esc|norte)/.test(g.k)?'PLANTA-MUROS':/^pl-tab/.test(g.k)?'PLANTA-TABLEROS':/^pl-fd/.test(g.k)?'PLANTA-ALIMENTADORES':/^pl-ac/.test(g.k)?'PLANTA-ACOMETIDA':/^pl-tit/.test(g.k)?'PLANTA-TEXTOS':/^caj-/.test(g.k)?'UNIFILAR-CAJETIN':/^fv-/.test(g.k)?'UNIFILAR-FV':p[0]==='t'?'UNIFILAR-TEXTOS':/^(src|trf|itm|dist|med)$/.test(g.k)?'UNIFILAR-ACOMETIDA':'UNIFILAR-SIMBOLOS';
+const asc=t=>String(t).replace(/[\u00b7\u2022]/g,'-').replace(/\u00b0/g,'%%d').replace(/\u00b1/g,'%%p').replace(/\u2264/g,'<=').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\s{2,}/g,' ').trim();
+/* Capas: símbolos, circuitos, barras y tableros por separado, y un texto por categoría (se pueden congelar/apagar en AutoCAD) */
+const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-CIRCUITOS',7],['UNIFILAR-BARRAS',1],['UNIFILAR-TABLEROS',4],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8],['UNIFILAR-TEXTOS',2],['TEXTO-TITULOS',2],['TEXTO-ACOMETIDA',5],['TEXTO-TABLEROS',3],['TEXTO-PROTECCIONES',1],['TEXTO-CONDUCTORES',6],['TEXTO-CARGAS',7],['TEXTO-SIMBOLOGIA',8],['TEXTO-NOTAS',2],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',2]];
+const layerOf=(g,p)=>{const k=g.k,t=p[0]==='t';
+  if(/^pl-(muro|cota|esc|norte)/.test(k))return 'PLANTA-MUROS';
+  if(/^pl-tab/.test(k))return 'PLANTA-TABLEROS';
+  if(/^pl-fd/.test(k))return 'PLANTA-ALIMENTADORES';
+  if(/^pl-ac/.test(k))return 'PLANTA-ACOMETIDA';
+  if(/^pl-tit/.test(k))return 'PLANTA-TEXTOS';
+  if(/^caj-/.test(k))return 'UNIFILAR-CAJETIN';
+  if(/^fv-/.test(k))return 'UNIFILAR-FV';
+  if(/^pl-/.test(k))return t?'UNIFILAR-TEXTOS':'UNIFILAR-SIMBOLOS';
+  if(t){
+    if(k==='ttl'||k==='firma'||k==='lgh')return 'TEXTO-TITULOS';
+    if(/^lgt?\d+$/.test(k))return 'TEXTO-SIMBOLOGIA';
+    if(/^n\d+$/.test(k))return 'TEXTO-NOTAS';
+    if(/^(src|trf|itm|dist|med)$/.test(k)||/-(s|id)$/.test(k))return 'UNIFILAR-SIMBOLOS';
+    if(/^l-(src|trf|mv|med)$/.test(k))return 'TEXTO-ACOMETIDA';
+    if(k==='l-itm'||/-(p|m)$/.test(k))return 'TEXTO-PROTECCIONES';
+    if(/-(c|fc)$/.test(k))return 'TEXTO-CONDUCTORES';
+    if(/-(n1|n2|n3|n4|at)$/.test(k))return 'TEXTO-CARGAS';
+    if(/-(n|cc|src|box)$/.test(k))return 'TEXTO-TABLEROS';
+    return 'UNIFILAR-TEXTOS';
+  }
+  if(/^(src|trf|itm|dist|med)$/.test(k))return 'UNIFILAR-ACOMETIDA';
+  if(/-box$/.test(k))return 'UNIFILAR-TABLEROS';
+  if(/-b$/.test(k))return 'UNIFILAR-BARRAS';
+  if(/-(w|f)$/.test(k)||/-x/.test(k))return 'UNIFILAR-CIRCUITOS';
+  return 'UNIFILAR-SIMBOLOS';
+};
+/* Texto en AutoCAD: la altura DXF es altura de mayúscula (en pantalla el tamaño es el del em, ~0.72 de eso) y la fuente txt.shx es más ancha que la del navegador.
+   Por eso se escala la altura, se usa un factor de ancho y se revisa que ningún texto se encime con otro; si hay cruces se estrecha un poco más. */
+const TXH=.72;
 function dxf(FG){
-  const o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(DXL.length)],n=(...a)=>o.push(...a.map(String));
-  DXL.forEach(l=>n(0,'LAYER',2,l[0],70,0,62,l[1],6,'CONTINUOUS'));n(0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
-  FG.forEach(g=>g.prims.forEach(p=>{const L=layerOf(g,p),ln=(a,b,c,d)=>n(0,'LINE',8,L,10,a,20,-b,30,0,11,c,21,-d,31,0);
+  const P=[];FG.forEach(g=>g.prims.forEach(p=>P.push([layerOf(g,p),p])));
+  const tx=P.filter(q=>q[1][0]==='t').map(q=>({p:q[1],n:asc(q[1][3]).length,h:q[1][5]*TXH}));
+  const box=(t,wf)=>{const w=t.n*.9*t.h*wf,x=t.p[4]==='start'?t.p[1]:t.p[4]==='end'?t.p[1]-w:t.p[1]-w/2;return[x+w*.03,t.p[2]-t.h,x+w*.97,t.p[2]-t.h*.1,w]};
+  const hits=wf=>{const b=tx.map(t=>box(t,wf));let c=0;for(let i=0;i<b.length;i++)for(let j=i+1;j<b.length;j++){const a=b[i],d=b[j];if(a[0]<d[2]&&d[0]<a[2]&&a[1]<d[3]&&d[1]<a[3])c++}return c};
+  let wf=.85,hh=hits(wf);for(const w2 of [.75,.65]){if(!hh)break;wf=w2;hh=hits(wf)}
+  dxf.warn=hh;
+  let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const bb=(x,y)=>{x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y)};
+  P.forEach(([L,p])=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else{const t={p,n:asc(p[3]).length,h:p[5]*TXH},q=box(t,wf);bb(q[0],p[2]);bb(q[2],p[2]-t.h)}});
+  if(x1>x2){x1=y1=0;x2=y2=1}
+  const f=v=>+(+v).toFixed(3),o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$EXTMIN','10',f(x1),'20',f(-y2),'30','0','9','$EXTMAX','10',f(x2),'20',f(-y1),'30','0','9','$TEXTSTYLE','7','UNIFILAR','9','$TEXTSIZE','40','5','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(DXL.length)],n=(...a)=>o.push(...a.map(String));
+  DXL.forEach(l=>n(0,'LAYER',2,l[0],70,0,62,l[1],6,'CONTINUOUS'));
+  n(0,'ENDTAB',0,'TABLE',2,'STYLE',70,2,0,'STYLE',2,'STANDARD',70,0,40,0,41,1,50,0,71,0,42,2.5,3,'txt',4,'',0,'STYLE',2,'UNIFILAR',70,0,40,0,41,wf,50,0,71,0,42,2.5,3,'txt',4,'',0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
+  P.forEach(([L,p])=>{const ln=(a,b,c,d)=>n(0,'LINE',8,L,10,f(a),20,f(-b),30,0,11,f(c),21,f(-d),31,0);
     if(p[0]==='l')ln(p[1],p[2],p[3],p[4]);
     else if(p[0]==='r'){const[,x,y,w,h]=p;ln(x,y,x+w,y);ln(x+w,y,x+w,y+h);ln(x+w,y+h,x,y+h);ln(x,y+h,x,y)}
-    else if(p[0]==='c')n(0,'CIRCLE',8,L,10,p[1],20,-p[2],30,0,40,p[3]);
-    else if(p[4]==='start')n(0,'TEXT',8,L,10,p[1],20,-p[2],30,0,40,p[5],1,asc(p[3]));
-    else if(p[4]==='end')n(0,'TEXT',8,L,10,p[1],20,-p[2],30,0,40,p[5],1,asc(p[3]),72,2,11,p[1],21,-p[2],31,0);
-    else n(0,'TEXT',8,L,10,p[1],20,-p[2],30,0,40,p[5],1,asc(p[3]),72,1,11,p[1],21,-p[2],31,0)}));
+    else if(p[0]==='c')n(0,'CIRCLE',8,L,10,f(p[1]),20,f(-p[2]),30,0,40,f(p[3]));
+    else{const h=f(p[5]*TXH),X=f(p[1]),Y=f(-p[2]),j=p[4]==='start'?0:p[4]==='end'?2:1;
+      n(0,'TEXT',8,L,10,X,20,Y,30,0,40,h,1,asc(p[3]),41,wf,7,'UNIFILAR');if(j)n(72,j,11,X,21,Y,31,0)}});
   n(0,'ENDSEC',0,'EOF');return o.join('\r\n')+'\r\n';
 }
 function zipOne(name,text){
@@ -698,32 +737,45 @@ function PrTable({s,dp}){
       <td className="px-3 py-1.5">${sel(r,'ret',[['Instantáneo','Instantáneo'],['Selectivo 40 ms','Selectivo 40 ms'],['Selectivo 100 ms','Selectivo 100 ms']],'Instantáneo')}</td></tr>`)}</tbody></table></div>`;
 }
 function Unifilar({s,RS,TR,ov,setOv,dp}){
-  const [sel,setSel]=useState(null),[msg,setMsg]=useState('');
+  const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),box=useRef(null),pan=useRef(null);
   const B=build(s,RS,TR),FG=fin(B.G,ov),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
   const set=p=>setOv(v=>({...v,o:{...v.o,[sel]:{...(v.o[sel]||{}),...p}}}));
   const nud=(x,y)=>set({dx:(o.dx||0)+x,dy:(o.dy||0)+y});
+  const cz=z=>Math.max(.3,Math.min(4,z));
+  const fit=()=>{const el=box.current;if(el)setZm(cz((el.clientWidth-28)/B.W))};
+  useEffect(()=>{const el=box.current;if(!el)return;const h=e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZm(z=>cz(z*(e.deltaY<0?1.1:1/1.1)))};el.addEventListener('wheel',h,{passive:false});return()=>el.removeEventListener('wheel',h)},[]);
+  useEffect(()=>{if(!full)return;const h=e=>{if(e.key==='Escape')setFull(false)},prev=document.body.style.overflow;window.addEventListener('keydown',h);document.body.style.overflow='hidden';return()=>{window.removeEventListener('keydown',h);document.body.style.overflow=prev}},[full]);
+  const pd=e=>{if(e.pointerType!=='mouse'||e.button!==0||!e.target.closest('svg')||e.target.closest('[data-ed]'))return;const el=box.current;pan.current={x:e.clientX,y:e.clientY,l:el.scrollLeft,t:el.scrollTop}};
+  const pm=e=>{const q=pan.current;if(!q)return;const el=box.current;el.scrollLeft=q.l-(e.clientX-q.x);el.scrollTop=q.t-(e.clientY-q.y)};
+  const pu=()=>{pan.current=null};
   const exp=async()=>{try{
-    const dl={save:saveFile};
-    if(!dl){setMsg('La descarga no está disponible en esta vista.');return}
-    await dl.save({filename:'unifilar-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar.dxf',dxf(FG))});logEv('dxf');
-    setMsg('Listo: descomprime el .zip y abre el .dxf en AutoCAD.');
+    const txt=dxf(FG),w=dxf.warn;
+    await saveFile({filename:'unifilar-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar.dxf',txt)});logEv('dxf');
+    setMsg('Listo: descomprime el .zip, abre el .dxf en AutoCAD y escribe ZOOM → E. Los textos están separados por capas (TEXTO-PROTECCIONES, TEXTO-CONDUCTORES, TEXTO-CARGAS...).'+(w?' Aviso: '+w+' texto(s) podrían tocarse; muévelos con el botón de flechas antes de exportar.':''));
   }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   const add=()=>{const k='n'+((ov.extra||[]).length+1);setOv(v=>({...v,extra:[...(v.extra||[]),{k,x:60,y:B.H-70,txt:'Nota'}]}));setSel(k)};
-  return html`<div className="space-y-3">
-    <p className="text-sm text-gray-600">Diagrama generado desde las cargas y tableros; si cambias una carga, se actualiza. Haz clic en una etiqueta para editar su texto, moverla u ocultarla. Los símbolos son convencionales (NMX-J-136-ANCE): valídalos con el verificador.</p>
+  return html`<div className=${full?'fixed inset-0 z-50 bg-white flex flex-col gap-2 px-3 pb-3 overflow-hidden':'space-y-3'} style=${full?{paddingTop:'calc(env(safe-area-inset-top,0px) + 12px)'}:undefined}>
+    ${!full&&html`<p className="text-sm text-gray-600">Diagrama generado desde las cargas y tableros; si cambias una carga, se actualiza. Haz clic en una etiqueta para editar su texto, moverla u ocultarla. Ctrl + rueda del mouse hace zoom y arrastrando el fondo te desplazas. Los símbolos son convencionales (NMX-J-136-ANCE): valídalos con el verificador.</p>`}
     <div className="flex flex-wrap items-center gap-2">
       <${Btn} c=${1} onClick=${exp}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar a AutoCAD (.dxf)</span><//>
       <${Btn} onClick=${add}>+ Nota de texto<//>
       <${Btn} onClick=${()=>{setOv({o:{},extra:[]});setSel(null)}}>Restablecer ediciones<//>
-      <span className="text-xs text-gray-500">${msg}</span></div>
+      <span className="flex items-center gap-1 ml-auto">
+        <${Btn} onClick=${()=>setZm(z=>cz(z/1.2))} title="Alejar">−<//>
+        <span className="text-xs text-gray-600 font-mono w-12 text-center">${Math.round(zm*100)} %</span>
+        <${Btn} onClick=${()=>setZm(z=>cz(z*1.2))} title="Acercar">+<//>
+        <${Btn} onClick=${()=>setZm(1.35)}>Normal<//>
+        <${Btn} onClick=${fit}>Ajustar al ancho<//>
+        <${Btn} c=${full?1:0} onClick=${()=>setFull(f=>!f)}>${full?'Salir de pantalla completa (Esc)':'Pantalla completa'}<//></span>
+      ${msg&&html`<span className="text-xs text-gray-500 basis-full">${msg}</span>`}</div>
     ${cur&&html`<div className=${cx(card,'p-3 flex flex-wrap items-end gap-3')}>
       ${tp&&html`<div className="flex-1 min-w-[14rem]"><${Fld} l="Texto de la etiqueta"><input className=${inp} value=${tp[3]} onChange=${e=>set({txt:e.target.value})}/><//></div>`}
       <div className="flex gap-1"><${Btn} onClick=${()=>nud(-10,0)}>←<//><${Btn} onClick=${()=>nud(10,0)}>→<//><${Btn} onClick=${()=>nud(0,-10)}>↑<//><${Btn} onClick=${()=>nud(0,10)}>↓<//></div>
       <${Btn} onClick=${()=>{set({h:true});setSel(null)}}>Ocultar<//><${Btn} onClick=${()=>setSel(null)}>Cerrar<//></div>`}
-    <div className=${cx(card,'p-3 overflow-auto')}>
-      <svg viewBox=${'0 0 '+B.W+' '+B.H} width=${B.W} height=${B.H} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none'}}>
-        ${FG.map(g=>html`<g key=${g.k} onClick=${g.ed?()=>setSel(g.k):null} style=${{cursor:g.ed?'pointer':'default',color:g.k===sel?'var(--a700)':undefined}}>${g.prims.map(Pr)}</g>`)}</svg></div>
-    <${PrTable} s=${s} dp=${dp}/></div>`;
+    <div ref=${box} className=${cx(card,'p-3 overflow-auto')} style=${full?{flex:'1 1 0',minHeight:0,cursor:'grab'}:{height:'max(78vh,620px)',minHeight:320,resize:'vertical',cursor:'grab'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerLeave=${pu}>
+      <svg viewBox=${'0 0 '+B.W+' '+B.H} width=${B.W*zm} height=${B.H*zm} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',display:'block',userSelect:'none'}}>
+        ${FG.map(g=>html`<g key=${g.k} data-ed=${g.ed?'1':undefined} onClick=${g.ed?()=>setSel(g.k):null} style=${{cursor:g.ed?'pointer':'default',color:g.k===sel?'var(--a700)':undefined}}>${g.prims.map(Pr)}</g>`)}</svg></div>
+    ${!full&&html`<${PrTable} s=${s} dp=${dp}/>`}</div>`;
 }
 
 /* ---------- Ingeniería adicional ---------- */
@@ -1653,7 +1705,7 @@ function App({prof,onOut}){
           <span className="hidden md:inline text-xs text-gray-500 max-w-[9rem] truncate">${pj.nombre||'Sin guardar'}${dirty?' ●':''}</span><${Btn} c=${dirty?1:0} onClick=${()=>setPOpen(true)}>Proyectos<//>
           <span className="hidden lg:inline text-xs text-gray-500">${prof.nombre||prof.email}</span><${Btn} onClick=${onOut}>Salir<//></div></div>
       <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto">${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(i)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',i===tab?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
-    <main className="max-w-6xl mx-auto px-4 py-5 space-y-4">
+    <main className="max-w-6xl mx-auto px-4 py-5 space-y-4" style=${nm==='Diagrama Unifilar'?{maxWidth:'1800px'}:undefined}>
       ${s.log&&html`<div key=${s.log.n} className="flash text-sm bg-green-50 border border-green-200 text-green-900 rounded-lg px-4 py-2 block w-full">${s.log.txt}${s.log.casc&&' Transformador resultante: '+TR.sel+' kVA.'}</div>`}
       ${nm!=='Diagrama Unifilar'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
       ${body}</main>
