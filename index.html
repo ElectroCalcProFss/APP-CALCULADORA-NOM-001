@@ -58,7 +58,7 @@ const SIS={'127 V · 1F-2H':{ll:127,ln:127,f:1,one:true},'120/240 V · 1F-3H':{l
 const CT=[['14',15,20,25,0,0,0,10.2],['12',20,25,30,0,0,0,6.6],['10',30,35,40,0,0,0,3.9],['8',40,50,55,30,40,45,2.56],['6',55,65,75,40,50,55,1.61],['4',70,85,95,55,65,75,1.02],['3',85,100,115,65,75,85,.82],['2',95,115,130,75,90,100,.66],['1/0',125,150,170,100,120,135,.43],['2/0',145,175,195,115,135,150,.33],['3/0',165,200,225,130,155,175,.27],['4/0',195,230,260,150,180,205,.21],['250',215,255,290,170,205,230,.19],['300',240,285,320,195,230,260,.16],['350',260,310,350,210,250,280,.14],['400',280,335,380,225,270,305,.12],['500',320,380,430,260,310,350,.1],['600',350,420,475,285,340,385,.085],['750',385,475,535,320,385,435,.07],['1000',445,545,615,375,445,500,.058]];
 const CN=CT.map(c=>c[0]);
 /* aislamiento: [temperatura °C de la columna de Tabla 310-15(b)(16), familia de área: W pared normal, N pared delgada] */
-const INS={'TW':[60,'W'],'THW':[75,'W'],'THW-LS':[75,'W'],'THHW':[75,'W'],'THHW-LS':[75,'W'],'THWN':[75,'N'],'THHN':[90,'N'],'THWN-2':[90,'N'],'THHN/THWN-2':[90,'N'],'XHHW':[75,'W'],'XHHW-2':[90,'W'],'XHH':[90,'W'],'RHW':[75,'W'],'RHW-2':[90,'W'],'RHH':[90,'W'],'USE':[75,'W'],'USE-2':[90,'W'],'SIS':[90,'W']};
+const INS={'TW':[60,'W'],'THW':[75,'W'],'THW-LS':[75,'W'],'THHW':[90,'W'],'THHW-LS':[90,'W'],'THWN':[75,'N'],'THHN':[90,'N'],'THWN-2':[90,'N'],'THHN/THWN-2':[90,'N'],'XHHW':[75,'W'],'XHHW-2':[90,'W'],'XHH':[90,'W'],'RHW':[75,'W'],'RHW-2':[90,'W'],'RHH':[90,'W'],'USE':[75,'W'],'USE-2':[90,'W'],'SIS':[90,'W']};
 const FT2={60:[1.29,1.22,1.15,1.08,1,.91,.82,.71,.58,.41,0,0,0],75:[1.2,1.15,1.11,1.05,1,.94,.88,.82,.75,.67,.58,.33,0],90:[1.15,1.12,1.08,1.04,1,.96,.91,.87,.82,.76,.71,.58,.41]};
 const ftc=(t,c)=>{const i=[10,15,20,25,30,35,40,45,50,55,60,70,80].findIndex(x=>t<=x);return i<0?0:FT2[c][i]};
 /* Tabla 310-15(b)(3)(a): más de 3 conductores portadores en la misma canalización */
@@ -226,13 +226,15 @@ function calc(l,d,sy){
     kVA=v/eta;kW=kVA*fp;I=Ip;
   }
   const mot=isM(l.tipo), ar=ARR[l.arr]||ARR['Tensión plena'], fc=mot||trf||l.tipo==='alumbrado'?1.25:1, Id=I*fc;
-  const mat=l.mat==='Al'?'Al':'Cu', ais=INS[l.ais]?l.ais:'THW-LS', col=INS[ais][0], ix=(mat==='Cu'?0:3)+(col===60?1:col===75?2:3);
-  const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>{const a=r[ix]*ftc(+d.temp,col)*fa;return col===90?Math.min(a,r[ix-1]):a}, Rr=r=>r[7]*(mat==='Al'?1.64:1);
+  const mat=l.mat==='Al'?'Al':'Cu', ais=INS[l.ais]?l.ais:'THW-LS', col=INS[ais][0], tReq=+l.tTerm||75, tLim=Math.min(col,tReq);
+  const ix=(mat==='Cu'?0:3)+(col===60?1:col===75?2:3), ixLim=(mat==='Cu'?0:3)+(tLim===60?1:tLim===75?2:3);
+  const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>Math.min(r[ix]*ftc(+d.temp,col)*fa,r[ixLim]), Rr=r=>r[7]*(mat==='Al'?1.64:1);
   const protA=up(STD,mot?Math.max(Id,ar[1]*I):trf?I*ts.pri:Id);
   const sn=Math.sqrt(Math.max(0,1-fp*fp)),drop=r=>(tri?k:2)*I*(Rr(r)*fp+(XL[r[0]]||.15)*sn)*(+l.long||0)/1000/V*100;
   let i=rows.findIndex(r=>eff(r)>=Id); if(i<0)i=rows.length-1;
   while(drop(rows[i])>3&&i<rows.length-1)i++;
   const cA=rows[i], c=rows.find(x=>x[0]===l.ovCal)||cA, prot=+l.ovProt||protA, gn=l.ovGnd||gnd(prot), e=drop(c), w=[];
+  if(tReq>col)w.push('Terminales a '+tReq+' °C pero el aislamiento '+ais+' es de '+col+' °C: se usa '+col+' °C (110-14(c))');
   if(eff(c)<Id-1e-9)w.push('Ampacidad corregida menor que I diseño (310-15)');
   if(fa<1&&!+l.cc)w.push('Agrupamiento: verifica cuántos conductores van en el mismo tubo (310-15(b)(3)(a))');
   if(e>3)w.push('Caída mayor a 3 % (210-19)');
@@ -240,7 +242,7 @@ function calc(l,d,sy){
   if(prot>up(STD,mot||trf?2.5*I:eff(c)))w.push(mot?'ITM mayor a 250 % FLC (430-52)':trf?'ITM primario mayor a 250 % de Ip (450-3(b))':'ITM mayor que la ampacidad (240-4)');
   const sm={'14':15,'12':20,'10':30};if(!mot&&mat==='Cu'&&sm[c[0]]&&prot>sm[c[0]])w.push('ITM mayor al máximo del conductor pequeño (240-4(D))');
   if(ts&&ts.isec>ts.isecA)w.push('ITM secundario mayor a 125 % de Is (450-3(b))');
-  return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,ft:ftc(+d.temp,col),fa,ncc,ol:mot?1.25*I:0,cal:c[0],calA:cA[0],amp:eff(c),e,prot,protA,gn,w,tri,ll,mat,ais,col,opts:rows.map(r=>r[0])};
+  return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,ft:ftc(+d.temp,col),fa,ncc,ol:mot?1.25*I:0,cal:c[0],calA:cA[0],amp:eff(c),e,prot,protA,gn,w,tri,ll,mat,ais,col,tReq,tLim,opts:rows.map(r=>r[0])};
 }
 const mk=(cargas,d,tabs)=>{const sys=bsys(tabs,cargas,d);return Object.fromEntries(cargas.map(l=>[l.id,calc(l,d,sys[l.tab])]))};
 
@@ -535,18 +537,19 @@ function Circuitos({s,dp}){
   const setGrp=(l,g)=>dp({t:'grp',id:l.id,grp:g});
   const Sel=(l,k,auto,opts,w)=>html`<select className=${cx(inp,w||'!w-24')} value=${l[k]} onChange=${e=>set(l.id,{[k]:e.target.value})}><option value="">Auto (${auto})</option>${opts.map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
   return html`<div className=${cx(card,'overflow-x-auto')}>
-    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Temp. term.','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
     <tbody>${s.cargas.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0;return html`<tr key=${l.id} className="border-t border-gray-100">
       <td className="px-3 py-1.5"><span className="font-mono text-xs text-gray-500">${CID[l.id]}</span> ${l.nombre}</td><td className="px-3 py-1.5">${l.tab}</td>
       <td className="px-3 py-1.5"><${Fl} n=${n}>${fmt(c.I)}<//></td><td className="px-3 py-1.5">${fmt(c.Id)}</td><td className="px-3 py-1.5">${fmt(c.Ia,0)}</td>
       <td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.mat} onChange=${e=>set(l.id,{mat:e.target.value,ovCal:''})}>${Opts(['Cu','Al'])}</select></td>
-      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-32')} value=${l.ais} onChange=${e=>set(l.id,{ais:e.target.value,ovCal:''})}>${Opts(Object.keys(INS))}</select></td>
+      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-40')} value=${l.ais} onChange=${e=>set(l.id,{ais:e.target.value,ovCal:''})}>${Object.keys(INS).map(k=>html`<option key=${k} value=${k}>${k} (${INS[k][0]} °C)</option>`)}</select></td>
+      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${l.tTerm||'75'} onChange=${e=>set(l.id,{tTerm:e.target.value,ovCal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
       <td className="px-3 py-1.5">${Sel(l,'ovCal',c.calA,c.opts)}</td><td className="px-3 py-1.5">${Sel(l,'cc',c.ncc,Array.from({length:40},(_,i)=>String(i+3)),'!w-20')}${c.fa<1?html`<div className="text-xs text-gray-500">× ${c.fa}</div>`:''}</td><td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.grp||''} onChange=${e=>setGrp(l,e.target.value)}><option value="">—</option>${'ABCDEFGH'.split('').map(x=>html`<option key=${x} value=${x}>${x}</option>`)}</select></td><td className="px-3 py-1.5">${fmt(c.amp,1)}</td>
       <td className=${cx('px-3 py-1.5',c.e>3&&'text-red-700 font-medium')}>${fmt(c.e)}</td>
       <td className="px-3 py-1.5">${Sel(l,'ovProt',c.protA,STD,'!w-28')}</td><td className="px-3 py-1.5">${Sel(l,'ovGnd',gnd(c.prot),CN)}</td>
       <td className=${cx('px-3 py-1.5 text-xs',c.w.length?'text-red-700 font-medium':'text-green-800')}>${c.w.length?c.w.map(x=>html`<div key=${x}>⚠ ${x}</div>`):'✓ Cumple'}</td>
       <td className="px-3 py-1.5 text-gray-400">${n}</td></tr>`})}</tbody></table>
-    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">«Auto» es el óptimo calculado; elige otro valor para sobrescribirlo y la fila te avisa si no cumple. Ampacidad: Tabla 310-15(b)(16), columna de 60, 75 o 90 °C según el aislamiento, con factor por temperatura, factor por agrupamiento (310-15(b)(3)(a): indica cuántos conductores portadores comparten el tubo) y límite de 75 °C en terminales (110-14(c)). Aluminio desde 8 AWG. Caída máx. 3 % (210-19). ITM: 240-4, 240-6 y 430-52. Tierra: Tabla 250-122. Calibres comerciales: no existe el #1 (se usa 1/0). Valores de tabla referenciales: verificar contra la NOM.</p></div>`;
+    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">«Auto» es el óptimo calculado; elige otro valor para sobrescribirlo y la fila te avisa si no cumple. Ampacidad: Tabla 310-15(b)(16) según la temperatura del aislamiento (60, 75 o 90 °C) con corrección por temperatura ambiente (310-15(b)(2)(a)) y agrupamiento (310-15(b)(3)(a)), limitada a la clasificación térmica de las terminales seleccionada en «Temp. term.» (Art. 110-14(c): 60 °C para equipos ≤ 100 A salvo marcados 75 °C; 75 °C estándar; 90 °C solo si las terminales están listadas a 90 °C). Aluminio desde 8 AWG. Caída máx. 3 % (210-19). ITM: 240-4, 240-6 y 430-52. Tierra: Tabla 250-122.</p></div>`;
 }
 
 function canal(l,c,Aov){
@@ -649,30 +652,32 @@ function FeedersPanel({s,dp,RS}){
   const lines=(s.ex.e&&s.ex.e.lines)||{},sys=bsys(s.tabs,s.cargas,s.datos);
   const setL=(bid,p)=>dp({t:'ex',k:'e',p:{lines:{...lines,[bid]:{...(lines[bid]||{}),...p}}}});
   return html`<div className=${cx(card,'overflow-x-auto')}>
-    <div className="p-3 border-b border-gray-100"><div className="text-sm font-semibold text-green-900">Alimentadores de tableros (Art. 215-2 · Caída de tensión y canalización)</div>
-    <div className="text-xs text-gray-500">Edita la longitud o calibre de cada alimentador (se sincroniza con Unifilar, Cortocircuito y Plano de planta). Recomendación NOM: máx. 2 % en alimentador y 5 % total (alimentador + circuito derivado).</div></div>
-    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Alimentador','I alim. (A)','ITM (A)','Long. (m)','Calibre Cu 75 °C','Tierra','Canalización','Caída alim.','Mayor deriv.','Caída total','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <div className="p-3 border-b border-gray-100"><div className="text-sm font-semibold text-green-900">Alimentadores de tableros (Art. 215-2 y 110-14(c) · Ampacidad, caída de tensión y canalización)</div>
+    <div className="text-xs text-gray-500">Elige aislamiento, temperatura de terminales (60, 75 o 90 °C según Art. 110-14(c)), longitud y calibre de cada alimentador (se sincroniza con Unifilar, Cortocircuito y Plano de planta). Recomendación NOM: máx. 2 % en alimentador y 5 % total.</div></div>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Alimentador','I alim. (A)','ITM (A)','Long. (m)','Aislamiento','Temp. term.','Calibre Cu','Tierra','Canalización','Caída alim.','Mayor deriv.','Caída total','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
     <tbody>${s.tabs.map(b=>{
-      const R=RS[b.id],sy=sys[b.id],defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,b.id,R.main,defL);
+      const R=RS[b.id],sy=sys[b.id],defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,b.id,R.main,defL,+s.datos.temp||30);
       const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gn=gnd(R.main),par=fs.par>1?fs.par+'x ':'';
       const nf=sy.f===3?3:(R.ph.length===1?1:2),nn=sy.f===3?1:(R.ph.length===1?1:1);
-      const A=(nf+nn)*ao(fs.cal,'THW')*fs.par+ao(gn,'THW'),tb=tubeFor(A,(nf+nn)*fs.par+1,'EMT');
+      const A=(nf+nn)*ao(fs.cal,fs.ais)*fs.par+ao(gn,'THW'),tb=tubeFor(A,(nf+nn)*fs.par+1,'EMT');
       const big=(KCM[fs.cal]||parseFloat(fs.cal))>=250||fs.par>1;
       const eA=(sy.f===3?Math.sqrt(3):2)*R.Ia*(row[7]*.9+(XL[fs.cal]||.13)*.436)*fs.len/1000/fs.par/sy.ll*100;
-      const eC=Math.max(0,...R.L.map(l=>s.circ[l.id]?s.circ[l.id].e:0)),eTot=eA+eC,ok=eA<=2&&eTot<=5;
+      const eC=Math.max(0,...R.L.map(l=>s.circ[l.id]?s.circ[l.id].e:0)),eTot=eA+eC,ok=eA<=2&&eTot<=5&&fs.amp>=R.Ia-1e-9;
       const fp=lines[b.id]||{};
       return html`<tr key=${b.id} className="border-t border-gray-100">
         <td className="px-3 py-1.5 whitespace-nowrap font-medium">${b.from==='main'?'Acometida':b.from} → ${b.id}</td>
         <td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)}</td>
         <td className="px-3 py-1.5 font-mono">${R.main}</td>
         <td className="px-3 py-1.5 w-20"><input type="number" className=${cx(inp,'!w-20')} value=${fp.len!=null&&fp.len!==''?fp.len:defL} onChange=${e=>setL(b.id,{len:e.target.value})}/></td>
-        <td className="px-3 py-1.5"><select className=${cx(inp,'!w-28')} value=${fp.cal||''} onChange=${e=>setL(b.id,{cal:e.target.value})}><option value="">Auto (${par}#${fs.cal})</option>${CT.map(r=>html`<option key=${r[0]} value=${r[0]}>#${r[0]}</option>`)}</select></td>
+        <td className="px-3 py-1.5"><select className=${cx(inp,'!w-36')} value=${fs.ais} onChange=${e=>setL(b.id,{ais:e.target.value,cal:''})}>${Object.keys(INS).map(k=>html`<option key=${k} value=${k}>${k} (${INS[k][0]} °C)</option>`)}</select></td>
+        <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${String(fs.tReq)} onChange=${e=>setL(b.id,{tTerm:e.target.value,cal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
+        <td className="px-3 py-1.5"><select className=${cx(inp,'!w-28')} value=${fp.cal||''} onChange=${e=>setL(b.id,{cal:e.target.value})}><option value="">Auto (${par}#${fs.cal})</option>${CT.map(r=>html`<option key=${r[0]} value=${r[0]}>#${r[0]}</option>`)}</select><div className="text-[10px] text-gray-500 font-mono">${fmt(fs.amp,0)} A @ ${fs.tLim}°C</div></td>
         <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">#${gn} Cu</td>
         <td className="px-3 py-1.5 text-xs whitespace-nowrap">${big?'Charola escalerilla':'EMT '+tb[0]+'" ('+tb[1]+' mm)'}</td>
         <td className=${cx('px-3 py-1.5 font-mono',eA>2?'text-red-700 font-medium':'')}>${fmt(eA,2)} %</td>
         <td className="px-3 py-1.5 font-mono">${fmt(eC,2)} %</td>
         <td className=${cx('px-3 py-1.5 font-mono',eTot>5?'text-red-700 font-medium':'')}>${fmt(eTot,2)} %</td>
-        <td className=${cx('px-3 py-1.5 text-xs whitespace-nowrap',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Cumple':eA>2?'⚠ Alim. > 2 %':'⚠ Total > 5 %'}</td>
+        <td className=${cx('px-3 py-1.5 text-xs whitespace-nowrap',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Cumple':fs.amp<R.Ia-1e-9?'⚠ Ampacidad baja':eA>2?'⚠ Alim. > 2 %':'⚠ Total > 5 %'}</td>
       </tr>`;
     })}</tbody></table></div>`;
 }
@@ -1017,7 +1022,7 @@ function build(s,RS,TR){
     if(src)g(id+'-src',true,Tx(x0+w-42,y0-64,src,'end',9));
     if(fd){const sy2=bsys(T,s.cargas,d)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(R.main),par=fd.par>1?fd.par+'x':'',big=(KCM[fd.cal]||parseFloat(fd.cal))>=250||fd.par>1;
       const A=(svc.nf+svc.n)*ao(fd.cal,'THW')*fd.par+ao(gn,'THW'),tb=tubeFor(A,(svc.nf+svc.n)*fd.par+1,'EMT'),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
-      g(id+'-fc',true,Tx(bx+8,fy+12,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu THW-LS 75C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+21,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',8),Tx(bx+8,fy+30,'Puesta a tierra: 1#'+gn+' AWG','start',8),Tx(bx+8,fy+39,(big?'Charola tipo escalerilla':'EMT '+tb[1]+' mm ('+tb[0]+' pulg)')+' · L = '+fd.len+' m','start',8),Tx(bx+8,fy+48,'dV = '+fmt(dr,2)+' % '+(dr<=3?'<= 3 %':'> 3 % (!)'),'start',8))}
+      g(id+'-fc',true,Tx(bx+8,fy+12,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+21,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',8),Tx(bx+8,fy+30,'Puesta a tierra: 1#'+gn+' AWG','start',8),Tx(bx+8,fy+39,(big?'Charola tipo escalerilla':'EMT '+tb[1]+' mm ('+tb[0]+' pulg)')+' · L = '+fd.len+' m','start',8),Tx(bx+8,fy+48,'dV = '+fmt(dr,2)+' % '+(dr<=3?'<= 3 %':'> 3 % (!)'),'start',8))}
     const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
     g(id+'-n',true,Tx(x0+4,y0-10,'Dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',10));
     if(sinT&&b.from==='main')g(id+'-cc',true,Tx(x0,y0-22,'Centro de carga '+polos+' polos · barras '+busA+' A','start',9));
@@ -1234,11 +1239,13 @@ const localSol=c=>{const f=CIUDADES.find(x=>x[0]===c)||CIUDADES[0],a=f[3],raw=ME
 const svcInfo=k=>{const m=/(\d)F-(\d)H/.exec(k||''),a=m?+m[1]:3,h=m?+m[2]:4;return{txt:m?m[0]:'3F-4H',nf:a===1&&h===3?2:a,n:h>a||(a===1&&h===3)?1:0}};
 const MM2={'14':2.08,'12':3.31,'10':5.26,'8':8.37,'6':13.3,'4':21.2,'3':26.7,'2':33.6,'1/0':53.5,'2/0':67.4,'3/0':85,'4/0':107.2,'250':127,'300':152,'350':177,'400':203,'500':253,'600':304,'750':380,'1000':507};
 function cids(s){let c=0,m=0,t=0;const o={};s.cargas.forEach(l=>{if(l.tipo==='transformador seco')o[l.id]='T-'+(++t);else if(isM(l.tipo))o[l.id]='M-'+(++m);else o[l.id]='C-'+(++c)});return o}
-function feederSpec(e,bid,main,def){
-  const fp=(e.lines||{})[bid]||{},len=+fp.len||def;let cal=fp.cal,par=+fp.par||0;
-  if(!cal){const r=CT.find(q=>q[2]>=main)||CT[CT.length-1];cal=r[0];if(!par&&main>CT[CT.length-1][2])par=Math.ceil(main/CT[CT.length-1][2])}
+function feederSpec(e,bid,main,def,tempAmb=30){
+  const fp=(e.lines||{})[bid]||{},len=+fp.len||def,ais=INS[fp.ais]?fp.ais:'THW-LS',col=INS[ais][0],tReq=+fp.tTerm||75,tLim=Math.min(col,tReq);
+  const ix=col===60?1:col===75?2:3,ixLim=tLim===60?1:tLim===75?2:3,ft=ftc(tempAmb,col)||1,ampOf=q=>Math.min(q[ix]*ft,q[ixLim]);
+  let cal=fp.cal,par=+fp.par||0;
+  if(!cal){const r=CT.find(q=>ampOf(q)>=main)||CT[CT.length-1];cal=r[0];const mxA=ampOf(CT[CT.length-1]);if(!par&&main>mxA)par=Math.ceil(main/mxA)}
   par=par||1;const row=CT.find(q=>q[0]===cal)||CT[CT.length-1];
-  return{R:row[7]*len/1000/par,X:(XL[cal]||.13)*len/1000/par,cal,par,len}
+  return{R:row[7]*len/1000/par,X:(XL[cal]||.13)*len/1000/par,cal,par,len,ais,col,tReq,tLim,amp:ampOf(row)*par}
 }
 /* ---------- Estudios para proyectos de más de 100 kW: cortocircuito (IEEE 141) y malla de tierra (IEEE 80) ---------- */
 const AIC_STD=[10,14,18,22,25,35,42,50,65,85,100,150,200];
@@ -1815,7 +1822,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
       ['Corriente de diseno',(m||l.tipo==='alumbrado'?'125 %':'100 %')+' x I',f(c.Id)+' A',m?'430-22, 440-32':'210-19(a), 215-2'],
       ['Temperatura','Aislamiento '+c.ais+' ('+c.col+' C), ambiente '+d.temp+' C','Factor '+f(c.ft),'310-15(b)(2)(a)'],
       ['Agrupamiento',c.ncc+' conductores portadores en la misma canalizacion','Factor '+f(c.fa,2),'310-15(b)(3)(a)'],
-      ['Conductor','Tabla 310-15(b)(16), limite de terminales 75 C','#'+c.cal+' '+c.mat+' '+c.ais+' - '+f(c.amp,1)+' A corregidos','310-15, 110-14(c)'],
+      ['Conductor','Tabla 310-15(b)(16), limite de terminales '+(c.tLim||75)+' C','#'+c.cal+' '+c.mat+' '+c.ais+' ('+c.col+' C) - '+f(c.amp,1)+' A corregidos','310-15, 110-14(c)'],
       ['Caida de tension','e% = '+(c.tri?'raiz(3)':'2')+' x I x (R cos + X sen) x L / (1000 x V) x 100, L = '+l.long+' m',f(c.e)+' % (maximo 3 %)','210-19 Nota'],
       ['Proteccion',m?'ITM = '+f(ar[1])+' x I (maximo 250 %)':'ITM >= I de diseno',(c.tri?3:c.ll?2:1)+'P-'+c.prot+' A','240-6, 430-52']];
     if(m)rows.push(['Arranque',l.arr,'I de arranque '+f(c.Ia,0)+' A','430-52, 430-83'],['Sobrecarga del motor','125 % de FLC (factor de servicio 1.15 o mayor)',f(c.ol)+' A','430-32(a)(1)']);
