@@ -59,7 +59,6 @@ const CT=[['14',15,20,25,0,0,0,10.2],['12',20,25,30,0,0,0,6.6],['10',30,35,40,0,
 const CN=CT.map(c=>c[0]);
 /* aislamiento: [temperatura °C de la columna de Tabla 310-15(b)(16), familia de área: W pared normal, N pared delgada] */
 const INS={'TW':[60,'W'],'THW':[75,'W'],'THW-LS':[75,'W'],'THHW':[75,'W'],'THHW-LS':[75,'W'],'THWN':[75,'N'],'THHN':[90,'N'],'THWN-2':[90,'N'],'THHN/THWN-2':[90,'N'],'XHHW':[75,'W'],'XHHW-2':[90,'W'],'XHH':[90,'W'],'RHW':[75,'W'],'RHW-2':[90,'W'],'RHH':[90,'W'],'USE':[75,'W'],'USE-2':[90,'W'],'SIS':[90,'W']};
-const FTC={60:[1.08,1,.91,.82,.71,.58,.41,0,0],75:[1.05,1,.94,.88,.82,.75,.67,.58,.33],90:[1.04,1,.96,.91,.87,.82,.76,.71,.58]};
 const FT2={60:[1.29,1.22,1.15,1.08,1,.91,.82,.71,.58,.41,0,0,0],75:[1.2,1.15,1.11,1.05,1,.94,.88,.82,.75,.67,.58,.33,0],90:[1.15,1.12,1.08,1.04,1,.96,.91,.87,.82,.76,.71,.58,.41]};
 const ftc=(t,c)=>{const i=[10,15,20,25,30,35,40,45,50,55,60,70,80].findIndex(x=>t<=x);return i<0?0:FT2[c][i]};
 /* Tabla 310-15(b)(3)(a): más de 3 conductores portadores en la misma canalización */
@@ -81,13 +80,11 @@ const HP=[[.5,2.2],[.75,3.2],[1,4.2],[1.5,6],[2,6.8],[3,9.6],[5,15.2],[7.5,22],[
 const HP1=[[.5,4.9],[.75,6.9],[1,8],[1.5,10],[2,12],[3,17],[5,28],[7.5,40],[10,50]];
 const XL={'14':.190,'12':.177,'10':.164,'8':.171,'6':.167,'4':.157,'3':.154,'2':.148,'1/0':.144,'2/0':.141,'3/0':.138,'4/0':.135,'250':.135,'300':.135,'350':.131,'400':.131,'500':.128,'600':.128,'750':.125,'1000':.121};
 const up=(a,x)=>a.find(v=>v>=x)||a[a.length-1];
-const ftemp=t=>t<=20?1.08:t<=25?1.05:t<=30?1:t<=35?.94:t<=40?.88:t<=45?.82:t<=50?.75:t<=55?.67:t<=60?.58:.33;
 const TABS=['Datos','Transformador','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Diagrama Unifilar','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
 const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','transformador seco','otros'];
 const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
 /* arranque: [múltiplo de I de arranque, factor de protección sobre FLC (criterio de diseño; máx. 250 % Art. 430-52)] */
 const ARR={'Tensión plena':[6,2.5],'Tensión reducida':[4,2],'Arrancador suave':[3,1.75],'Variador de frecuencia':[1.5,1.25]};
-const TBL=['TD-1','TD-2'];
 const tabs0=[{id:'TG-1',tipo:'TG',nombre:'Tablero general',from:'main'},{id:'TD-1',tipo:'TD',nombre:'Fuerza',from:'TG-1'},{id:'TD-2',tipo:'TD',nombre:'Alumbrado y contactos',from:'TG-1'}];
 const bn=(tabs,id)=>{const b=tabs.find(t=>t.id===id);return b?id+(b.nombre?' '+b.nombre:''):id};
 const MB=(s,RS)=>s.tabs.filter(b=>b.from==='main').map(b=>RS[b.id]).filter(Boolean);
@@ -112,7 +109,6 @@ const ICO={'Plano de planta':['M3 3h18v18H3z','M3 12h9v9','M12 3v9'],'Comentario
 'up':['M12 15V3','M7 8l5-5 5 5','M4 20h16']};
 const Ic=({n,s=16})=>html`<svg width=${s} height=${s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">${(ICO[n]||[]).map((d,i)=>html`<path key=${i} d=${d}/>`)}</svg>`;
 const Ring=({v,max,l,u,bad})=>{const c=2*Math.PI*26,f=Math.max(0,Math.min(1,v/max));return html`<div className="flex items-center gap-2"><svg width="64" height="64" viewBox="0 0 64 64" style=${{color:'var(--g900)'}}><circle cx="32" cy="32" r="26" fill="none" stroke="var(--g200)" strokeWidth="5"/><circle cx="32" cy="32" r="26" fill="none" stroke=${bad?'var(--r600)':'var(--hi)'} strokeWidth="5" strokeLinecap="round" strokeDasharray=${(c*f)+' '+c} transform="rotate(-90 32 32)" style=${{transition:'stroke-dasharray .6s ease'}}/><circle cx="32" cy="32" r="18" fill="none" stroke="var(--a300)" strokeWidth="1" strokeDasharray="2 3"/><text x="32" y="36" textAnchor="middle" fontSize="11" fill="currentColor" className="font-mono">${fmt(v,v<10?1:0)}</text></svg><div className="text-xs text-gray-500 leading-tight">${l}<br/>${u}</div></div>`};
-const TN={'TD-1':'TD-1 Fuerza','TD-2':'TD-2 Alumbrado y contactos'};
 
 /* ---------- Cálculo de UN circuito (Art. 210, 240, 310, 430) ---------- */
 function calc(l,d,sy){
@@ -138,7 +134,7 @@ function calc(l,d,sy){
   }
   const mot=isM(l.tipo), ar=ARR[l.arr]||ARR['Tensión plena'], fc=mot||trf||l.tipo==='alumbrado'?1.25:1, Id=I*fc;
   const mat=l.mat==='Al'?'Al':'Cu', ais=INS[l.ais]?l.ais:'THW-LS', col=INS[ais][0], ix=(mat==='Cu'?0:3)+(col===60?1:col===75?2:3);
-  const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>{const a=r[ix]*ftc(+d.temp,col)*fa;return col===90?Math.min(a,r[ix-1]*fa):a}, Rr=r=>r[7]*(mat==='Al'?1.64:1);
+  const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>{const a=r[ix]*ftc(+d.temp,col)*fa;return col===90?Math.min(a,r[ix-1]):a}, Rr=r=>r[7]*(mat==='Al'?1.64:1);
   const protA=up(STD,mot?Math.max(Id,ar[1]*I):trf?I*ts.pri:Id);
   const sn=Math.sqrt(Math.max(0,1-fp*fp)),drop=r=>(tri?k:2)*I*(Rr(r)*fp+(XL[r[0]]||.15)*sn)*(+l.long||0)/1000/V*100;
   let i=rows.findIndex(r=>eff(r)>=Id); if(i<0)i=rows.length-1;
@@ -149,7 +145,7 @@ function calc(l,d,sy){
   if(e>3)w.push('Caída mayor a 3 % (210-19)');
   if(prot<Id-1e-9)w.push('ITM menor que I diseño (240-4)');
   if(prot>up(STD,mot||trf?2.5*I:eff(c)))w.push(mot?'ITM mayor a 250 % FLC (430-52)':trf?'ITM primario mayor a 250 % de Ip (450-3(b))':'ITM mayor que la ampacidad (240-4)');
-  const sm={'14':15,'12':20,'10':30};if(mat==='Cu'&&sm[c[0]]&&prot>sm[c[0]])w.push('ITM mayor al máximo del conductor pequeño (240-4(D))');
+  const sm={'14':15,'12':20,'10':30};if(!mot&&mat==='Cu'&&sm[c[0]]&&prot>sm[c[0]])w.push('ITM mayor al máximo del conductor pequeño (240-4(D))');
   if(ts&&ts.isec>ts.isecA)w.push('ITM secundario mayor a 125 % de Is (450-3(b))');
   return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,ft:ftc(+d.temp,col),fa,ncc,ol:mot?1.25*I:0,cal:c[0],calA:cA[0],amp:eff(c),e,prot,protA,gn,w,tri,ll,mat,ais,col,opts:rows.map(r=>r[0])};
 }
@@ -268,6 +264,13 @@ function red(s,a){
     case 'kv':return{...s,datos:{...s.datos,kv:a.v}};
     case 'tr':return{...s,tr:{...s.tr,...a.p}};
     case 'set':return{...s,cargas:s.cargas.map(l=>l.id===a.id?{...l,...a.p}:l),log:nlog(s,a.txt,false)};
+    case 'grp':{
+      const l0=s.cargas.find(m=>m.id===a.id),gs=new Set([a.grp,l0&&l0.grp].filter(Boolean));
+      const L0=s.cargas.map(m=>m.id===a.id?{...m,grp:a.grp,cc:a.grp?m.cc:''}:m),ids=new Set([a.id]);
+      const cargas=L0.map(m=>{if(l0&&m.tab===l0.tab&&m.grp&&gs.has(m.grp)){const n=L0.filter(x=>x.tab===l0.tab&&x.grp===m.grp).reduce((acc,x)=>acc+nPort(s,x),0);ids.add(m.id);return{...m,cc:String(n)}}return m});
+      const sys=bsys(s.tabs,cargas,s.datos),circ={...s.circ};
+      ids.forEach(id=>{const m=cargas.find(x=>x.id===id);if(m)circ[id]=calc(m,s.datos,sys[m.tab])});
+      return settle({...s,cargas,circ,rev:bump(s,[...ids]),log:nlog(s,'Agrupamiento de conductores actualizado y circuitos recalculados.',true)});}
     case 'proy':return{...s,proy:{...s.proy,...a.p}};
     case 'coordAuto':return{...s,tabs:s.tabs.map(t=>({...t,itmOv:''})),tr:{...s.tr,itmOv:''},log:nlog(s,'Protecciones coordinadas en automático: cada interruptor principal queda al menos tan grande como los que cuelgan de él.',false)};
     case 'load':{
@@ -358,8 +361,8 @@ function Datos({s,dp,TR,RS}){
       <${Fld} l="Temperatura ambiente (°C)"><input type="number" className=${inp} value=${d.temp} onChange=${e=>set({temp:e.target.value})}/><//>
     </div>
     <div className="grid sm:grid-cols-3 gap-3">
-      <${Stat} l="Factor por temperatura (310-15(b)(2)(a), 75 °C)" v=${fmt(ftemp(+d.temp))} u=""/>
-      <${Stat} l="Sistema" v=${SIS[d.tension].f===3?'3F-4H':'1F-3H'} u=${SIS[d.tension].ll+'/'+SIS[d.tension].ln+' V'}/>
+      <${Stat} l="Factor por temperatura (310-15(b)(2)(a), 75 °C)" v=${fmt(ftc(+d.temp,75))} u=""/>
+      <${Stat} l="Sistema" v=${svcInfo(d.tension).txt} u=${SIS[d.tension].ll+'/'+SIS[d.tension].ln+' V'}/>
       <${Stat} l="Derrateo del transformador por altitud" v=${fmt(TR.der*100)} u="%" sub="0.3 % por cada 100 m sobre 1000 m"/>
     </div></div>`;
 }
@@ -410,9 +413,7 @@ function TsPanel({s,dp}){
 
 function Circuitos({s,dp}){
   const set=(id,p)=>dp({t:'carga',id,p}),CID=cids(s);
-  const setGrp=(l,g)=>{const L2=s.cargas.map(m=>m.id===l.id?{...m,grp:g}:m),gs=new Set([g,l.grp].filter(Boolean)),txt='Agrupamiento de conductores actualizado.';
-    if(!g)dp({t:'set',id:l.id,p:{grp:'',cc:''},txt});
-    gs.forEach(gg=>{const mem=L2.filter(m=>m.tab===l.tab&&m.grp===gg),n=mem.reduce((a,m)=>a+nPort(s,m),0);mem.forEach(m=>dp({t:'set',id:m.id,p:{grp:gg,cc:String(n)},txt}))})};
+  const setGrp=(l,g)=>dp({t:'grp',id:l.id,grp:g});
   const Sel=(l,k,auto,opts,w)=>html`<select className=${cx(inp,w||'!w-24')} value=${l[k]} onChange=${e=>set(l.id,{[k]:e.target.value})}><option value="">Auto (${auto})</option>${opts.map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
   return html`<div className=${cx(card,'overflow-x-auto')}>
     <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
@@ -470,7 +471,7 @@ function BoardBar({s,dp,tb,setTb,R}){
     <${Fld} l="Alimentado desde"><select className=${inp} value=${b.from} onChange=${e=>dp({t:'tabSet',id:b.id,p:{from:e.target.value}})}>${opts.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>
     <${Fld} l="ITM principal (A)"><select className=${inp} value=${b.itmOv||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{itmOv:e.target.value}})}><option value="">Auto (${R.mainAuto} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select><//>
     <${Btn} onClick=${()=>dp({t:'tabDel',id:b.id})}>Eliminar ${b.id}<//>
-    <span className="text-xs text-gray-500 font-mono">${R.f===3?'3F-4H':'1F-3H'} · ${R.ll}/${R.ln} V</span></div>
+    <span className="text-xs text-gray-500 font-mono">${R.f===3?'3F-4H':R.ph.length===1?'1F-2H':'1F-3H'} · ${R.ll}/${R.ln} V</span></div>
     ${warn.length?html`<${Msg} ok=${false}>${warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`:html`<div className="text-xs text-gray-500">✓ Coordinado: alimentador ${fmt(R.Ia,1)} A · mayor ITM de circuito ${R.mc} A${R.mk?' · mayor ITM de tablero hijo '+R.mk+' A':''} · ITM principal ${R.main} A${R.ov?' (manual)':''}.</div>`}</div>`;
 }
 function Coord({s,dp,RS,TR}){
@@ -494,9 +495,9 @@ function Cuadro({s,dp,RS,TR,tb,setTb}){
     <${BoardBar} s=${s} dp=${dp} tb=${tb} setTb=${setTb} R=${R}/>
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <${Stat} l="Carga instalada" v=${fmt(R.inst)} u="kVA" sub=${fmt(R.instKW)+' kW'}/>
-      <${Stat} l="Demanda máxima (Art. 220)" v=${fmt(R.dem)} u="kVA" sub=${fmt(R.dem/R.inst*100,0)+' % de la instalada'}/>
+      <${Stat} l="Demanda máxima (Art. 220)" v=${fmt(R.dem)} u="kVA" sub=${R.inst?fmt(R.dem/R.inst*100,0)+' % de la instalada':'Sin cargas'}/>
       <${Stat} l="Corriente del alimentador" v=${fmt(R.Ia,1)} u="A"/>
-      <${Stat} l="Interruptor principal" v=${(R.f===3?'3P · ':'2P · ')+R.main} u="A" sub="Art. 215-3 y 240-6"/></div>
+      <${Stat} l="Interruptor principal" v=${(R.f===3?'3P · ':R.ph.length===1?'1P · ':'2P · ')+R.main} u="A" sub="Art. 215-3 y 240-6"/></div>
     <div className=${cx(card,'p-4')}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3"><div className="text-sm font-medium">Carga por fase</div>
         <div className="flex gap-5"><${Ring} v=${R.des} max=${10} bad=${bad} l="Desbalance" u="% (límite 5)"/><${Ring} v=${TR.dem/TR.sel*100} max=${100} bad=${TR.dem>TR.sel} l="Uso del transformador" u=${'% de '+TR.sel+' kVA'}/></div></div>
@@ -602,7 +603,7 @@ function build(s,RS,TR){
     if(src)g(id+'-src',true,Tx(x0+w-42,y0-64,src,'end',9));
     if(fd){const sy2=bsys(T,s.cargas,d)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(R.main),par=fd.par>1?fd.par+'x':'',big=(KCM[fd.cal]||parseFloat(fd.cal))>=250||fd.par>1;
       const A=(svc.nf+svc.n)*ao(fd.cal,'THW')*fd.par+ao(gn,'THW'),tb=tubeFor(A,(svc.nf+svc.n)*fd.par+1,'EMT'),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
-      g(id+'-fc',true,Tx(bx+8,fy+12,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu THW-LS 75C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+21,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',8),Tx(bx+8,fy+30,'Puesta a tierra: 1#'+gn+' AWG','start',8),Tx(bx+8,fy+39,(big?'Charola tipo escalerilla':'EMT '+tb[1]+' mm ('+tb[0]+' pulg)')+' · L = '+fd.len+' m','start',8),Tx(bx+8,fy+48,'dV = '+fmt(dr,2)+' % <= 3 %','start',8))}
+      g(id+'-fc',true,Tx(bx+8,fy+12,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu THW-LS 75C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+21,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',8),Tx(bx+8,fy+30,'Puesta a tierra: 1#'+gn+' AWG','start',8),Tx(bx+8,fy+39,(big?'Charola tipo escalerilla':'EMT '+tb[1]+' mm ('+tb[0]+' pulg)')+' · L = '+fd.len+' m','start',8),Tx(bx+8,fy+48,'dV = '+fmt(dr,2)+' % '+(dr<=3?'<= 3 %':'> 3 % (!)'),'start',8))}
     const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
     g(id+'-n',true,Tx(x0+4,y0-10,'Dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',10));
     if(sinT&&b.from==='main')g(id+'-cc',true,Tx(x0,y0-22,'Centro de carga '+polos+' polos · barras '+busA+' A','start',9));
@@ -613,7 +614,7 @@ function build(s,RS,TR){
       g(k+'-w',false,Ln(x,y0,x,Y(315)),...brk(x,Y(315)),Ln(x,Y(341),x,Y(419)));
       g(k+'-p',true,Tx(x+14,Y(322),'ITM '+pol+'P-'+c.prot+' A / '+aicOf(id,R.main)+' kA','start',8),Tx(x+14,Y(331),lp[0],'start',8),Tx(x+14,Y(340),lp[1],'start',8));
       if(dif)g(k+'-id',false,Re(x-22,Y(325),14,9),Tx(x-15,Y(332),'ID','middle',6));
-      g(k+'-c',true,Tx(x+14,Y(352),'Fase: '+cn.nf+'#'+c.cal+' AWG'+(l.grp?' · tubo '+l.grp:''),'start',8),Tx(x+14,Y(361),'Neutro: '+(c.tri||c.ll||cn.nn===0?'-':'1#'+c.cal+' AWG'),'start',8),Tx(x+14,Y(370),'Puesta a tierra: 1#'+c.gn+' AWG','start',8),Tx(x+14,Y(379),c.mat+' '+c.ais+' '+c.col+'C · '+fmt(MM2[c.cal],1)+' mm2','start',8),Tx(x+14,Y(388),l.tTipo+' '+DN[cn.si][1]+'mm('+DN[cn.si][0]+'")'+' · L = '+l.long+' m','start',8),Tx(x+14,Y(397),'dV = '+fmt(c.e)+' % <= 3 %','start',8));
+      g(k+'-c',true,Tx(x+14,Y(352),'Fase: '+cn.nf+'#'+c.cal+' AWG'+(l.grp?' · tubo '+l.grp:''),'start',8),Tx(x+14,Y(361),'Neutro: '+(c.tri||c.ll||cn.nn===0?'-':'1#'+c.cal+' AWG'),'start',8),Tx(x+14,Y(370),'Puesta a tierra: 1#'+c.gn+' AWG','start',8),Tx(x+14,Y(379),c.mat+' '+c.ais+' '+c.col+'C · '+fmt(MM2[c.cal],1)+' mm2','start',8),Tx(x+14,Y(388),l.tTipo+' '+DN[cn.si][1]+'mm('+DN[cn.si][0]+'")'+' · L = '+l.long+' m','start',8),Tx(x+14,Y(397),'dV = '+fmt(c.e)+' % '+(c.e<=3?'<= 3 %':'> 3 % (!)'),'start',8));
       let yy=Y(419);
       if(mo){g(k+'-a',false,Re(x-26,Y(419),52,22),Ln(x,Y(441),x,Y(459)));g(k+'-at',true,Tx(x,Y(434),NR[l.arr]||NR['Tensión plena'],'middle',8));yy=Y(459)}
       const tt=l.tipo==='transformador seco',r=mo?16:tt?12:l.tipo==='alumbrado'?12:10,cy=Y(459+r);
@@ -915,9 +916,10 @@ function fvUni(g,F,s,ox,oy){
 const U_STD=[1,2,3,5,6,8,10,15,20,30,40,60,80,100,120,160,200,250,300,400,500],G_STD=[20,30,40,60,75,100,125,150,200,250,300,400,500,600,750,1000],I_STD=[3,5,8,10,15,20,25,30,40,50,60,80,100,125,150],C_STD=[5,10,15,20,25,30,40,50,60,75,100,125,150,200,250,300,400,500],FUS=[10,15,20,25,30,40,50,60],R3=Math.sqrt(3);
 const SYS={'700':'Art. 700 · Emergencia (transferencia en 10 s como máximo; baterías para 90 min)','701':'Art. 701 · Reserva legalmente requerida (transferencia en 60 s como máximo)','702':'Art. 702 · Reserva opcional'};
 function capCalc(RS,s,ex){
-  const R=MB(s,RS),kva=R.reduce((a,r)=>a+r.dem,0),kw=R.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),fc=kva?kw/kva:1,fp=+ex.c.fm||fc,F=+ex.c.fo||.95;
+  const R=MB(s,RS),sy=SIS[s.datos.tension],f=sy.f===3?R3:1,cl=v=>Math.max(.01,Math.min(1,v));
+  const kva=R.reduce((a,r)=>a+r.dem,0),kw=R.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),fc=kva?cl(kw/kva):1,fp=cl(+ex.c.fm||fc),F=cl(+ex.c.fo||.95);
   const q=fp<F?kw*(Math.tan(Math.acos(fp))-Math.tan(Math.acos(F))):0,bank=q?up(C_STD,q):0;
-  return{kva,kw,fc,fp,F,q,bank,Ic:bank*1000/(R3*SIS[s.datos.tension].ll),low:fp<.95};
+  return{kva,kw,fc,fp,F,q,bank,Ic:bank*1000/(f*sy.ll),low:fp<.95};
 }
 function upsCalc(ex,s,RS){
   const u=ex.u,sy=SIS[s.datos.tension],f=sy.f===3?R3:1,pk=+u.pk+(ex.d&&ex.d.enUPS?dcCalc(ex,s).pin/1000:0),kva=pk/(+u.fp||.9)*(1+(+u.res)/100),I=pk*1000/((+u.eta||.9)*(+u.vdc||1)),ah=I*(+u.min/60)/(+u.dod||.8)*(+u.kf||1);
@@ -965,7 +967,7 @@ function pTot(s,TR,ex,RS){
   return{M,mt,pat,fsr,jo,ja,base,costo,ded,neto:base-ded,sub,ind,ut,tot,iva,gran:tot+iva};
 }
 const X=(ex,dp,k)=>(l,f,st)=>html`<${Fld} l=${l}><input type="number" step=${st||'any'} className=${inp} value=${ex[k][f]} onChange=${e=>dp({t:'ex',k,p:{[f]:e.target.value}})}/><//>`;
-const Inc=({ex,dp,k})=>html`<label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked=${ex[k].inc} onChange=${e=>dp({t:'ex',k,p:{inc:e.target.checked}})}/> Incluir en la memoria y en el presupuesto</label>`;
+const Inc=({ex,dp,k,l})=>html`<label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked=${ex[k].inc} onChange=${e=>dp({t:'ex',k,p:{inc:e.target.checked}})}/> ${l||'Incluir en la memoria y en el presupuesto'}</label>`;
 const Msg=({ok,children})=>html`<div className=${cx('rounded-lg border px-4 py-3 text-sm font-medium',ok?'bg-green-50 border-green-300 text-green-800':'bg-red-50 border-red-300 text-red-800')}>${children}</div>`;
 
 function Fdc({s,ex,dp}){
@@ -999,7 +1001,8 @@ function Fdc({s,ex,dp}){
       <${Stat} l="Protección de salida (CD)" v=${D.pdc} u="A" sub=${'Conductor #'+D.cdc+' Cu · caída '+fmt(D.drop,2)+' %'}/>
       ${D.bat?html`<${Stat} key="b1" l="Banco de baterías" v=${D.ahS*D.ns} u="Ah" sub=${D.nb+' × 12 Vcd en serie'+(D.ns>1?' · '+D.ns+' cadenas':'')+' · autonomía '+d.min+' min'}/><${Stat} key="b2" l="Cargador (C/10)" v=${fmt(D.ibat,1)} u="A" sub=${'Fusible de batería '+D.pbat+' A (Art. 480)'}/>`:''}
     </div>
-    <p className="text-xs text-gray-500">La caída de tensión se limita a 3 % por la baja tensión. Las tablas de conductor son las de la Tabla 310-15(b)(16); para conductores de control de 18 a 16 AWG consulta el Art. 725. Los valores de las fuentes y baterías son comerciales referenciales.</p></div>`;
+    <p className="text-xs text-gray-500">La caída de tensión se limita a 3 % por la baja tensión. Las tablas de conductor son las de la Tabla 310-15(b)(16); para conductores de control de 18 a 16 AWG consulta el Art. 725. Los valores de las fuentes y baterías son comerciales referenciales.</p>
+    <${Inc} ex=${ex} dp=${dp} k="d"/></div>`;
 }
 
 function Icc({s,RS,TR,ex,dp}){
@@ -1041,7 +1044,7 @@ function Malla({s,RS,TR,ex,dp}){
     <div className="flex flex-wrap items-center gap-3"><${Btn} c=${1} onClick=${auto}>Diseñar malla automáticamente<//><span className="text-xs text-gray-500">${am||'Busca el menor espaciamiento y número de varillas que cumpla Rg, contacto y paso; si no cabe en el área, indica la ampliación necesaria.'}</span></div>
     <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
       <div className="sm:col-span-3 text-sm font-semibold text-green-900">Terreno y falla (Art. 250 · IEEE Std 80)</div>
-      ${Sl('Tipo de suelo (referencial)','suelo',SUELOS)}${N('Resistividad aparente ρ (Ω·m)','rho')}${N('Tiempo de despeje de la falla (s)','tf','0.05')}
+      <${Fld} l="Tipo de suelo (referencial)"><select className=${inp} value=${g.suelo} onChange=${e=>sw({suelo:e.target.value,rho:e.target.value})}>${SUELOS.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>${N('Resistividad aparente ρ (Ω·m)','rho')}${N('Tiempo de despeje de la falla (s)','tf','0.05')}
       ${N('Resistividad de la grava ρs (Ω·m)','rhos')}${N('Espesor de la grava hs (m)','hs','0.01')}${N('Factor de división de corriente Sf','sf','0.05')}
       ${N('Corriente de falla a tierra Ig (kA, vacío = Icc 1F-T del nodo 0: '+fmt(G.ic?G.ic.Ig/1000:0,2)+')','ig','0.1')}
       <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Geometría de la malla y electrodos</div>
@@ -1121,6 +1124,8 @@ function Fv3D({V,f,onCap}){
         const hRear=V.hMod*Math.sin(th)+.15;
         const leg=new T.Mesh(new T.BoxGeometry(.06,hRear,.06),fMat);
         leg.position.set(0,hRear/2-.15,-(V.hMod*Math.cos(th))/2+.08);grp.add(leg);
+        if(f.orient==='Norte')grp.rotation.y=Math.PI;
+        else if(f.orient==='Este-Oeste')grp.rotation.y=c%2?Math.PI/2:-Math.PI/2;
         grp.position.set(xStart+c*V.wMod,.22+(V.hMod*Math.sin(th))/2,zStart+r*V.pitch);
         scene.add(grp);drawn++;
       }
@@ -1144,7 +1149,7 @@ function Fv3D({V,f,onCap}){
     dom.addEventListener('touchstart',dn,{passive:true});dom.addEventListener('touchmove',mv,{passive:true});window.addEventListener('touchend',upE);
     dom.addEventListener('wheel',wh,{passive:false});
     return()=>{cancelAnimationFrame(raf);dom.removeEventListener('mousedown',dn);window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',upE);dom.removeEventListener('touchstart',dn);dom.removeEventListener('touchmove',mv);window.removeEventListener('touchend',upE);dom.removeEventListener('wheel',wh);ren.dispose()};
-  },[V.lsup,V.asup,V.pretil,V.incl,V.disp,V.pl,V.pa,V.margen,V.pan,V.filas,V.cols]);
+  },[V.lsup,V.asup,V.pretil,V.incl,V.hMod,V.wMod,V.pitch,f.margen,f.orient,V.pan,V.filas,V.cols]);
 
   const cap=()=>{if(stRef.current.ren){onCap(stRef.current.ren.domElement.toDataURL('image/png'))}};
   const dl=async()=>{if(!stRef.current.ren)return;const u=stRef.current.ren.domElement.toDataURL('image/png');onCap(u);const b=await (await fetch(u)).blob();await saveFile({filename:'render-fotovoltaico-3d.png',data:b})};
@@ -1289,8 +1294,10 @@ function Mem({s,RS,TR,ex,dp,ov}){
   return html`<div className="space-y-4 max-w-3xl">
     <div className=${cx(card,'p-5 space-y-3')}>
       <div className="text-sm font-semibold text-green-900">Memoria de cálculo en PDF</div>
-      <p className="text-sm text-gray-600">Incluye portada con logo, datos del cliente, del ingeniero y su cédula; cuadro de cargas; cálculo paso a paso de cada circuito con su artículo; canalizaciones; transformador y cable de media tensión; capacitores y, si los marcas, UPS, planta y fotovoltaico; y un anexo con las tablas de la NOM usadas. El presupuesto nunca se imprime aquí.</p>
-      <${Inc} ex=${ex} dp=${dp} k="u"/><${Inc} ex=${ex} dp=${dp} k="f"/>
+      <p className="text-sm text-gray-600">Incluye portada con logo, datos del cliente, del ingeniero y su cédula; cuadro de cargas; cálculo paso a paso de cada circuito con su artículo; canalizaciones; transformador y cable de media tensión; capacitores y, si los marcas, UPS, planta, fuentes 24 Vcd y fotovoltaico; y un anexo con las tablas de la NOM usadas. El presupuesto nunca se imprime aquí.</p>
+      <${Inc} ex=${ex} dp=${dp} k="u" l="Incluir UPS y planta de emergencia en la memoria y el presupuesto"/>
+      <${Inc} ex=${ex} dp=${dp} k="d" l="Incluir Fuentes 24 Vcd en la memoria y el presupuesto"/>
+      <${Inc} ex=${ex} dp=${dp} k="f" l="Incluir Sistema fotovoltaico en la memoria y el presupuesto"/>
       <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${()=>savePdf('memoria-de-calculo.pdf',()=>memoriaPdf(s,RS,TR,ex,ov),setMsg)}><span className="flex items-center gap-2"><${Ic} n="exp"/>Generar memoria de cálculo (PDF)</span><//><span className="text-xs text-gray-500">${msg}</span></div></div></div>`;
 }
 async function savePdf(name,build,setMsg){
@@ -1357,7 +1364,7 @@ function memoriaPdf(s,RS,TR,ex,ov){
   T(sec('Estructura de tableros'),['Tablero','Tipo','Alimentado desde','Sistema','Demanda (kVA)','I alimentador (A)','ITM principal (A)'],s.tabs.map(b=>{const R=RS[b.id];return[bn(s.tabs,b.id),b.tipo==='TG'?'General':'Distribucion',b.from==='main'?'Transformador / acometida':b.from[0]==='X'?'Transformador '+((s.cargas.find(l=>l.id===+b.from.slice(2))||{}).nombre||''):b.from,R.ll+'/'+R.ln+' V',f(R.dem),f(R.Ia,1),R.main]}),1);
   T(sec('Coordinacion de interruptores principales'),['Nivel','ITM principal (A)','Corriente del alimentador (A)','Mayor ITM aguas abajo (A)','Resultado'],[['ITM general (acometida)',TR.pS,f(TR.Is,0)+' (Is)',TR.mxB,TR.pS>=TR.mxB?'Coordinado':'ADVERTENCIA: menor que un tablero']].concat(s.tabs.map(b=>{const R=RS[b.id];return[bn(s.tabs,b.id)+(R.ov?' (manual)':''),R.main,f(R.Ia,1),Math.max(R.mc,R.mk),R.coordOk&&R.ampOk?'Coordinado':'ADVERTENCIA: menor que un ITM aguas abajo o que su corriente']})),1);
   s.tabs.map(bb=>bb.id).forEach((t,j)=>{const R=RS[t],sm=q=>R.L.filter(l=>l.tipo===q).reduce((a,l)=>a+s.circ[l.id].kVA,0);
-    T((j?'':sec('Cuadro de cargas')+': ')+'carga por fase - '+bn(s.tabs,t)+' (Art. 220)',['Fase','kVA','Diferencia contra el promedio'],R.ph.map(q=>[q,f(R.P[q]),f((R.P[q]/(R.inst/R.ph.length)-1)*100,1)+' %']),j?0:1);
+    T((j?'':sec('Cuadro de cargas')+': ')+'carga por fase - '+bn(s.tabs,t)+' (Art. 220)',['Fase','kVA','Diferencia contra el promedio'],R.ph.map(q=>[q,f(R.P[q]),R.inst?f((R.P[q]/(R.inst/R.ph.length)-1)*100,1)+' %':'0.0 %']),j?0:1);
     T('Resumen de '+bn(s.tabs,t),['Concepto','Resultado','Referencia'],[['Carga instalada',f(R.inst)+' kVA / '+f(R.instKW)+' kW','220-3'],['Alumbrado',f(sm('alumbrado'))+' kVA','220-12'],['Contactos',f(sm('contactos'))+' kVA','220-13'],['Motores y A/A (125 % del mayor)',f(R.L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+s.circ[l.id].kVA,0))+' kVA','430-24, 440-33'],['Otras cargas y transformadores secos',f(sm('otros')+sm('transformador seco'))+' kVA','220-14'],['Demanda maxima',f(R.dem)+' kVA','220'],['Corriente del alimentador',f(R.Ia,1)+' A','215-2'],['Interruptor principal',(R.f===3?'3P-':'2P-')+R.main+' A','215-3, 240-6'],['Desbalance',f(R.des,1)+' % ('+(R.des>5?'mayor a 5 %':'dentro de 5 %')+')','Criterio de diseno']])});
   k.H(sec('Calculo de circuitos'),1);const nc=n;P('Cada circuito se calcula con la corriente nominal, el factor de carga continua o de motor, la correccion por temperatura, la caida de tension, la proteccion y la canalizacion. Los calibres, protecciones y canalizaciones pueden haber sido ajustados a mano por el ingeniero responsable.');
   s.cargas.forEach((l,i)=>{const sy=BS[l.tab],c=s.circ[l.id],kc=canal(l,c,gA(s,l)),m=isM(l.tipo),ar=ARR[l.arr]||ARR['Tensión plena'],V=c.tri||c.ll?sy.ll:sy.ln;
@@ -1405,18 +1412,18 @@ function memoriaPdf(s,RS,TR,ex,ov){
   T('Anexo A. Tabla 310-15(b)(16) - Ampacidad de conductores (A)',['AWG/kcmil','Cu 60 C','Cu 75 C','Cu 90 C','Al 60 C','Al 75 C','Al 90 C','R Cu (ohm/km)'],CT.map(r=>r.map(dash)),1);
   T('Anexo B. Tabla 310-15(b)(2)(a) - Factores de correccion por temperatura',['Ambiente (C)','60 C','75 C','90 C'],['<=10','11-15','16-20','21-25','26-30','31-35','36-40','41-45','46-50','51-55','56-60','61-70','71-80'].map((b,i)=>[b,dash(FT2[60][i]),dash(FT2[75][i]),dash(FT2[90][i])]),1);
   T('Anexo C. Tabla 310-15(b)(3)(a) - Factores de ajuste por agrupamiento',['Conductores portadores','Factor'],[['1 a 3','1.00'],['4 a 6','0.80'],['7 a 9','0.70'],['10 a 20','0.50'],['21 a 30','0.45'],['31 a 40','0.40'],['41 o mas','0.35']],1);
-  T('Anexo C. Aislamientos de conductores y columna de ampacidad',['Aislamiento','Columna (C)','Pared'],Object.entries(INS).map(([q,a])=>[q,a[0],a[1]==='N'?'Delgada (nylon)':'Normal']),1);
-  T('Anexo D. Tabla 430-250 - Corriente a plena carga de motores trifasicos (A)',['HP','230 V','220 V (escalada)','460 V (escalada)'],HP.map(h=>[h[0],h[1],f(h[1]*230/220,1),f(h[1]/2,1)]),1);
-  T('Anexo E. Tabla 240-6 - Capacidades normalizadas de ITM (A)',['Valores'],[[STD.join(', ')]],1);
-  T('Anexo F. Tabla 250-122 - Conductor de puesta a tierra de equipo (Cu)',['ITM hasta (A)','Calibre'],GT.map(g=>[g[0],g[1]]),1);
-  T('Anexo G. Cap. 9 Tabla 1 - Porcentaje de ocupacion de tubo',['Numero de conductores','Ocupacion maxima'],[['1','53 %'],['2','31 %'],['Mas de 2','40 %']],1);
-  T('Anexo H. Tabla 4 - Tubo PVC cedula 40 y EMT',['Comercial','Metrico','DI PVC (mm)','Area PVC (mm2)','40 % PVC','DI EMT (mm)','Area EMT (mm2)','40 % EMT'],DN.map((q,i)=>[q[0]+' pulg',q[1]+' mm',TUB.PVC[i],f(ar(TUB.PVC[i]),0),f(ar(TUB.PVC[i])*.4,0),TUB.EMT[i],f(ar(TUB.EMT[i]),0),f(ar(TUB.EMT[i])*.4,0)]),1);
-  T('Anexo I. Tabla 5 - Area de conductores con aislamiento (mm2)',['AWG/kcmil','Pared normal (THW y similares)','Pared delgada (THHN y similares)'],Object.keys(AREA).map(q=>[q,AREA[q],f(ao(q,'THHN'),1)]),1);
-  T('Anexo J. Factores de demanda aplicados (Art. 220 y 430)',['Carga','Factor'],[['Alumbrado, vivienda','3 kVA al 100 % y el resto al 35 % (220-11)'],['Alumbrado, comercial e industrial','100 %'],['Contactos','10 kVA al 100 % y el resto al 50 % (220-13)'],['Motores','100 % mas 25 % del mayor (430-24)'],['Otras cargas','100 %']],1);
-  T('Anexo K. Capacidades estandarizadas de transformadores y factor K',['Tipo','Valores'],[['Monofasicos (kVA)',MONO.join(', ')],['Trifasicos (kVA)',TRI.join(', ')],['Factor K',KR.join(', ')]],1);
-  T('Anexo L. Tensiones normalizadas (NMX-J-098-ANCE-2014)',['Nivel','Tensiones'],[['Baja tension (100 a 1000 V)','120/240 V (1F-3H); 220Y/127 V (3F-4H); 440Y/254 V (3F-4H); 480Y/277 V (3F-4H)'],['Media tension (1 a 35 kV)','13.2, 23 y 34.5 kV'],['Alta tension (mas de 35 a 230 kV)','69, 85, 115 y 230 kV']],1);
-  T('Anexo M. Cables de media tension - ampacidad referencial (A)',['Calibre','Cu','Al'],MVT.map(r=>[r[0],r[1],r[2]]),1);
-  if(ES.on)T('Anexo N. Constantes de materiales IEEE 80 y resistividades tipicas del suelo',['Material o suelo','Dato','Valor'],[['Cobre recocido (100 %)','Tm / K0 / alfa r / rho r / TCAP','1083 C / 234 / 0.00393 / 1.72 uohm-cm / 3.42 J/(cm3 C)'],['Cobre recocido','Kf (IEEE 80 Tabla 2)','7.00'],['Cobre duro comercial','Tm / Kf','1084 C / 7.06'],['Cobre con acero (40 %)','Tm / Kf','1084 C / 10.45'],['Acero inoxidable 304','Tm / Kf','1400 C / 30.05'],['Suelo humedo o agricola','rho','50 ohm-m'],['Arcilla o limo','rho','100 ohm-m'],['Arena humeda','rho','200 ohm-m'],['Grava o roca','rho','500 ohm-m'],['Grava triturada (capa superficial)','rho s','2000 a 5000 ohm-m (3000 por defecto)'],['Tension tolerable 50 kg','E = (1000 + k Cs rho s) x 0.116 / raiz(ts)','k = 1.5 contacto, 6 paso'],['Tension tolerable 70 kg','E = (1000 + k Cs rho s) x 0.157 / raiz(ts)','k = 1.5 contacto, 6 paso']],1);
+  T('Anexo D. Aislamientos de conductores y columna de ampacidad',['Aislamiento','Columna (C)','Pared'],Object.entries(INS).map(([q,a])=>[q,a[0],a[1]==='N'?'Delgada (nylon)':'Normal']),1);
+  T('Anexo E. Tabla 430-250 - Corriente a plena carga de motores trifasicos (A)',['HP','230 V','220 V (escalada)','460 V (escalada)'],HP.map(h=>[h[0],h[1],f(h[1]*230/220,1),f(h[1]/2,1)]),1);
+  T('Anexo F. Tabla 240-6 - Capacidades normalizadas de ITM (A)',['Valores'],[[STD.join(', ')]],1);
+  T('Anexo G. Tabla 250-122 - Conductor de puesta a tierra de equipo (Cu)',['ITM hasta (A)','Calibre'],GT.map(g=>[g[0],g[1]]),1);
+  T('Anexo H. Cap. 9 Tabla 1 - Porcentaje de ocupacion de tubo',['Numero de conductores','Ocupacion maxima'],[['1','53 %'],['2','31 %'],['Mas de 2','40 %']],1);
+  T('Anexo I. Tabla 4 - Tubo PVC cedula 40 y EMT',['Comercial','Metrico','DI PVC (mm)','Area PVC (mm2)','40 % PVC','DI EMT (mm)','Area EMT (mm2)','40 % EMT'],DN.map((q,i)=>[q[0]+' pulg',q[1]+' mm',TUB.PVC[i],f(ar(TUB.PVC[i]),0),f(ar(TUB.PVC[i])*.4,0),TUB.EMT[i],f(ar(TUB.EMT[i]),0),f(ar(TUB.EMT[i])*.4,0)]),1);
+  T('Anexo J. Tabla 5 - Area de conductores con aislamiento (mm2)',['AWG/kcmil','Pared normal (THW y similares)','Pared delgada (THHN y similares)'],Object.keys(AREA).map(q=>[q,AREA[q],f(ao(q,'THHN'),1)]),1);
+  T('Anexo K. Factores de demanda aplicados (Art. 220 y 430)',['Carga','Factor'],[['Alumbrado, vivienda','3 kVA al 100 % y el resto al 35 % (220-11)'],['Alumbrado, comercial e industrial','100 %'],['Contactos','10 kVA al 100 % y el resto al 50 % (220-13)'],['Motores','100 % mas 25 % del mayor (430-24)'],['Otras cargas','100 %']],1);
+  T('Anexo L. Capacidades estandarizadas de transformadores y factor K',['Tipo','Valores'],[['Monofasicos (kVA)',MONO.join(', ')],['Trifasicos (kVA)',TRI.join(', ')],['Factor K',KR.join(', ')]],1);
+  T('Anexo M. Tensiones normalizadas (NMX-J-098-ANCE-2014)',['Nivel','Tensiones'],[['Baja tension (100 a 1000 V)','120/240 V (1F-3H); 220Y/127 V (3F-4H); 440Y/254 V (3F-4H); 480Y/277 V (3F-4H)'],['Media tension (1 a 35 kV)','13.2, 23 y 34.5 kV'],['Alta tension (mas de 35 a 230 kV)','69, 85, 115 y 230 kV']],1);
+  T('Anexo N. Cables de media tension - ampacidad referencial (A)',['Calibre','Cu','Al'],MVT.map(r=>[r[0],r[1],r[2]]),1);
+  if(ES.on)T('Anexo O. Constantes de materiales IEEE 80 y resistividades tipicas del suelo',['Material o suelo','Dato','Valor'],[['Cobre recocido (100 %)','Tm / K0 / alfa r / rho r / TCAP','1083 C / 234 / 0.00393 / 1.72 uohm-cm / 3.42 J/(cm3 C)'],['Cobre recocido','Kf (IEEE 80 Tabla 2)','7.00'],['Cobre duro comercial','Tm / Kf','1084 C / 7.06'],['Cobre con acero (40 %)','Tm / Kf','1084 C / 10.45'],['Acero inoxidable 304','Tm / Kf','1400 C / 30.05'],['Suelo humedo o agricola','rho','50 ohm-m'],['Arcilla o limo','rho','100 ohm-m'],['Arena humeda','rho','200 ohm-m'],['Grava o roca','rho','500 ohm-m'],['Grava triturada (capa superficial)','rho s','2000 a 5000 ohm-m (3000 por defecto)'],['Tension tolerable 50 kg','E = (1000 + k Cs rho s) x 0.116 / raiz(ts)','k = 1.5 contacto, 6 paso'],['Tension tolerable 70 kg','E = (1000 + k Cs rho s) x 0.157 / raiz(ts)','k = 1.5 contacto, 6 paso']],1);
   T('Firmas',['Elaboro','Cedula profesional','Firma'],[[v(py.ing),v(py.ced),'']],1);
   return k.fin('Memoria de calculo',3);
 }
@@ -1461,7 +1468,6 @@ const llamar=async(fn,body,say)=>{try{const r=await sb.functions.invoke(fn,{body
 const abrirStripe=async(fn,say)=>{say&&say('Abriendo la página de pago segura…');const d=await llamar(fn,{},say);if(d&&d.url)location.href=d.url;else if(d)say&&say('No se pudo abrir el pago. Intenta de nuevo.')};
 const fdt=t=>t?new Date(t).toLocaleString('es-MX',{dateStyle:'short',timeStyle:'short'}):'-';
 const saveFile=async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)};
-async function claudeUse(n){return n==='downloads'?{save:saveFile}:null}
 async function trackOpen(){try{let last=0;try{last=+localStorage.getItem('nomOpen')||0}catch(e){}const now=Date.now();if(now-last<18e5)return;await sb.rpc('log_event',{a:'open'});try{localStorage.setItem('nomOpen',String(now))}catch(e){}}catch(e){}}
 async function logEv(a){try{await sb.rpc('log_event',{a})}catch(e){}}
 const BADGE={pendiente:'bg-red-50 text-red-800',aprobado:'bg-green-100 text-green-900',rechazado:'bg-gray-100 text-gray-600',suspendido:'bg-red-50 text-red-800'};
@@ -1688,7 +1694,7 @@ function Gate(){
 }
 
 function App({prof,onOut}){
-  const [s,dp]=useReducer(red,init), [tab,setTab]=useState(0), [tb,setTb]=useState('TD-1'), [ov,setOv]=useState({o:{},extra:[]});
+  const [s,dp]=useReducer(red,init), [tab,setTab]=useState('Datos'), [tb,setTb]=useState('TD-1'), [ov,setOv]=useState({o:{},extra:[]});
   const own=!!prof.is_admin,[pend,setPend]=useState(0),dLeft=prof.vence?Math.max(0,Math.ceil((new Date(prof.vence+'T23:59:59')-Date.now())/864e5)):0;
   const [pOpen,setPOpen]=useState(false),[pj,setPj]=useState({id:null,nombre:''}),[saved,setSaved]=useState('__load__'),[auto,setAuto]=useState(false);
   const cur=useMemo(()=>JSON.stringify(pack(s)),[s.tabs,s.cargas,s.datos,s.tr,s.ex,s.proy]);
@@ -1701,7 +1707,7 @@ function App({prof,onOut}){
   const RS=useMemo(()=>RSall(s.cargas,s.circ,s.datos,s.tabs,bsys(s.tabs,s.cargas,s.datos)),[s.cargas,s.circ,s.datos,s.tabs]);
   const est=estOn(s,RS).on,base=est?TABS.flatMap(t=>t==='Capacitores'?[t,'Cortocircuito','Malla de tierra']:[t]):TABS,tabs=[...base,'Comentarios',...(own?['Administración']:[])];
   const TR=trafo(RS,s.datos,s.tr,s);
-  const nm=tabs[tab]||tabs[0]; let body;
+  const nm=tabs.includes(tab)?tab:tabs[0]; let body;
   if(nm==='Datos')body=html`<${Datos} s=${s} dp=${dp} TR=${TR} RS=${RS}/>`;
   else if(nm==='Cargas')body=html`<${Cargas} s=${s} dp=${dp}/>`;
   else if(nm==='Circuitos')body=html`<${Circuitos} s=${s} dp=${dp}/>`;
@@ -1728,10 +1734,10 @@ function App({prof,onOut}){
         <div><h1 className="text-lg font-semibold text-gray-900 leading-tight">Calculadora Eléctrica NOM-001-SEDE-2012</h1>
         <div className="text-xs text-gray-500">${s.proy.proyecto?s.proy.proyecto+' · ':''}${s.datos.tension} · ${s.datos.inmueble} · ${s.datos.alt} m · ${s.datos.temp} °C</div></div>
         <div className="ml-auto hidden sm:flex items-center gap-2 text-xs text-gray-500 font-mono"><span className="pulse"></span>${TR.sel} kVA · dem. ${fmt(TR.dem)} kVA</div>
-        <div className="flex items-center gap-2 ml-auto sm:ml-0">${!own&&prof.plan==='prueba'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-amber-300 bg-amber-50 text-amber-900">Prueba gratis: ${dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s')}</span>`:''}${!own&&prof.plan!=='suscripcion'?html`<${Btn} c=${1} onClick=${()=>abrirStripe('stripe-checkout',m=>alert(m))}>Suscribirme · $99/mes<//>`:''}${!own&&prof.sub_status==='past_due'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Pago pendiente: actualizar tarjeta<//>`:!own&&prof.plan==='suscripcion'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Mi suscripción<//>`:''}${own&&pend>0?html`<button onClick=${()=>setTab(tabs.length-1)} className="px-2 py-1 rounded-md text-xs border border-green-800 text-green-900 flex items-center gap-1"><span className="pulse"></span>${pend} solicitud${pend>1?'es':''}</button>`:''}
+        <div className="flex items-center gap-2 ml-auto sm:ml-0">${!own&&prof.plan==='prueba'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-amber-300 bg-amber-50 text-amber-900">Prueba gratis: ${dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s')}</span>`:''}${!own&&prof.plan!=='suscripcion'?html`<${Btn} c=${1} onClick=${()=>abrirStripe('stripe-checkout',m=>alert(m))}>Suscribirme · $99/mes<//>`:''}${!own&&prof.sub_status==='past_due'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Pago pendiente: actualizar tarjeta<//>`:!own&&prof.plan==='suscripcion'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Mi suscripción<//>`:''}${own&&pend>0?html`<button onClick=${()=>setTab('Administración')} className="px-2 py-1 rounded-md text-xs border border-green-800 text-green-900 flex items-center gap-1"><span className="pulse"></span>${pend} solicitud${pend>1?'es':''}</button>`:''}
           <span className="hidden md:inline text-xs text-gray-500 max-w-[9rem] truncate">${pj.nombre||'Sin guardar'}${dirty?' ●':''}</span><${Btn} c=${dirty?1:0} onClick=${()=>setPOpen(true)}>Proyectos<//>
           <span className="hidden lg:inline text-xs text-gray-500">${prof.nombre||prof.email}</span><${Btn} onClick=${onOut}>Salir<//></div></div>
-      <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto" style=${{maxWidth:'1800px'}}>${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(i)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',i===tab?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
+      <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto" style=${{maxWidth:'1800px'}}>${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(t)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',t===nm?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
     <main className="max-w-6xl mx-auto px-4 py-5 space-y-4" style=${{maxWidth:'1800px'}}>
       ${s.log&&html`<div key=${s.log.n} className="flash text-sm bg-green-50 border border-green-200 text-green-900 rounded-lg px-4 py-2 block w-full">${s.log.txt}${s.log.casc&&' Transformador resultante: '+TR.sel+' kVA.'}</div>`}
       ${nm!=='Diagrama Unifilar'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
