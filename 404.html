@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Calculadora Eléctrica NOM-001-SEDE-2012 · Beta</title>
+<title>Calculadora Eléctrica NOM-001-SEDE-2012</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script>tailwind.config={theme:{extend:{fontFamily:{sans:['"IBM Plex Sans"','system-ui','sans-serif'],mono:['"IBM Plex Mono"','ui-monospace','monospace']},colors:{white:'var(--sf)',gray:{50:'var(--g50)',100:'var(--g100)',200:'var(--g200)',300:'var(--g300)',400:'var(--g400)',500:'var(--g500)',600:'var(--g600)',700:'var(--g700)',800:'var(--g800)',900:'var(--g900)'},green:{50:'var(--a50)',100:'var(--a100)',200:'var(--a200)',300:'var(--a300)',700:'var(--a700)',800:'var(--a800)',900:'var(--a900)'},red:{50:'var(--r50)',300:'var(--r300)',600:'var(--r600)',700:'var(--r700)',800:'var(--r800)'}}}}}</script>
@@ -755,7 +755,7 @@ function PrTable({s,dp}){
       <td className="px-3 py-1.5">${sel(r,'clase',['AC','A','F','B'].map(x=>[x,x]),'A')}</td>
       <td className="px-3 py-1.5">${sel(r,'ret',[['Instantáneo','Instantáneo'],['Selectivo 40 ms','Selectivo 40 ms'],['Selectivo 100 ms','Selectivo 100 ms']],'Instantáneo')}</td></tr>`)}</tbody></table></div>`;
 }
-function Unifilar({s,RS,TR,ov,setOv,dp}){
+function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
   const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),box=useRef(null),pan=useRef(null);
   const B=build(s,RS,TR),FG=fin(B.G,ov),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
   const set=p=>setOv(v=>({...v,o:{...v.o,[sel]:{...(v.o[sel]||{}),...p}}}));
@@ -767,9 +767,9 @@ function Unifilar({s,RS,TR,ov,setOv,dp}){
   const pd=e=>{if(e.pointerType!=='mouse'||e.button!==0||!e.target.closest('svg')||e.target.closest('[data-ed]'))return;const el=box.current;pan.current={x:e.clientX,y:e.clientY,l:el.scrollLeft,t:el.scrollTop}};
   const pm=e=>{const q=pan.current;if(!q)return;const el=box.current;el.scrollLeft=q.l-(e.clientX-q.x);el.scrollTop=q.t-(e.clientY-q.y)};
   const pu=()=>{pan.current=null};
-  const exp=async()=>{try{
+  const exp=async()=>{if(!chkExp(trG,setMsg))return;try{
     const txt=dxf(FG),w=dxf.warn;
-    await saveFile({filename:'unifilar-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar.dxf',txt)});logEv('dxf');
+    await saveFile({filename:'unifilar-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar.dxf',txt)});logEv('dxf');trG&&trG.bump();
     setMsg('Listo: descomprime el .zip, abre el .dxf en AutoCAD y escribe ZOOM → E. Los textos están separados por capas (TEXTO-PROTECCIONES, TEXTO-CONDUCTORES, TEXTO-CARGAS...).'+(w?' Aviso: '+w+' texto(s) podrían tocarse; muévelos con el botón de flechas antes de exportar.':''));
   }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   const add=()=>{const k='n'+((ov.extra||[]).length+1);setOv(v=>({...v,extra:[...(v.extra||[]),{k,x:60,y:B.H-70,txt:'Nota'}]}));setSel(k)};
@@ -1168,7 +1168,7 @@ function Fv3D({V,f,onCap}){
   </div>`;
 }
 
-function Fv({s,RS,TR,ex,dp}){
+function Fv({s,RS,TR,ex,dp,trG}){
   const N=X(ex,dp,'f'),f=ex.f,sw=p=>dp({t:'ex',k:'f',p}),V=fvCalc(ex,s),F=fvInfo(s,RS,TR);
   const [busy,setBusy]=useState(false),[nMsg,setNMsg]=useState(''),[dxfMsg,setDxfMsg]=useState('');
   const loc=useMemo(()=>localSol(s.datos.ciudad),[s.datos.ciudad]);
@@ -1200,9 +1200,9 @@ function Fv({s,RS,TR,ex,dp}){
   };
 
   const fvPrims=useMemo(()=>{const g=[],add=(k,ed,...prims)=>g.push({k,ed,prims});fvUni(add,F,s,20,20);return g},[s,RS,TR]);
-  const expFvDxf=async()=>{try{
+  const expFvDxf=async()=>{if(!chkExp(trG,setDxfMsg))return;try{
     await saveFile({filename:'unifilar-fv-'+(s.proy.proyecto||'solar').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar-fotovoltaico.dxf',dxf(fvPrims))});
-    logEv('dxf');setDxfMsg('✓ Unifilar Fotovoltaico (.dxf) exportado.');
+    logEv('dxf');trG&&trG.bump();setDxfMsg('✓ Unifilar Fotovoltaico (.dxf) exportado.');
   }catch(e){setDxfMsg('No se pudo exportar el DXF.')}};
 
   return html`<div className="space-y-4 max-w-5xl">
@@ -1272,7 +1272,7 @@ function Fv({s,RS,TR,ex,dp}){
     <${Inc} ex=${ex} dp=${dp} k="f"/></div>`;
 }
 
-function Pres({s,RS,TR,ex,dp}){
+function Pres({s,RS,TR,ex,dp,trG}){
   const T=pTot(s,TR,ex,RS),p=ex.p,[msg,setMsg]=useState(''),N=X(ex,dp,'p'),m$=n=>'$ '+fmt(n);
   return html`<div className="space-y-4">
     <${Msg} ok=${true}>Este presupuesto es de uso interno: no se imprime con la memoria de cálculo. Captura tus precios unitarios; los renglones salen del proyecto.<//>
@@ -1287,9 +1287,10 @@ function Pres({s,RS,TR,ex,dp}){
     <div className="grid sm:grid-cols-3 gap-3">
       <${Stat} l="Salario base" v=${m$(T.base)} u="" sub=${'Neto al trabajador '+m$(T.neto)+' (deducciones '+m$(T.ded)+')'}/><${Stat} l="Costo patronal" v=${m$(T.costo)} u="" sub=${'FSR '+fmt(T.fsr,3)}/><${Stat} l="Materiales" v=${m$(T.mt)} u=""/>
       <${Stat} l="Subtotal + indirectos + utilidad" v=${m$(T.tot)} u=""/><${Stat} l="IVA 16 %" v=${m$(T.iva)} u=""/><${Stat} l="Total" v=${m$(T.gran)} u=""/></div>
-    <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${()=>savePdf('presupuesto.pdf',()=>presupPdf(s,TR,ex,RS),setMsg)}>Exportar presupuesto (PDF, aparte)<//><span className="text-xs text-gray-500">${msg}</span></div></div>`;
+    <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${()=>savePdf('presupuesto.pdf',()=>presupPdf(s,TR,ex,RS,trG&&trG.on),setMsg,trG)}>Exportar presupuesto (PDF, aparte)<//><span className="text-xs text-gray-500">${msg}</span></div>
+    ${trG&&trG.on&&html`<div className="text-xs text-amber-800">Versión de prueba: te quedan ${Math.max(0,trG.max-trG.used)} de ${trG.max} exportaciones (PDF/DXF). Los PDFs incluyen marca de agua hasta suscribirte.</div>`}</div>`;
 }
-function Mem({s,RS,TR,ex,dp,ov}){
+function Mem({s,RS,TR,ex,dp,ov,trG}){
   const [msg,setMsg]=useState('');
   return html`<div className="space-y-4 max-w-3xl">
     <div className=${cx(card,'p-5 space-y-3')}>
@@ -1298,12 +1299,15 @@ function Mem({s,RS,TR,ex,dp,ov}){
       <${Inc} ex=${ex} dp=${dp} k="u" l="Incluir UPS y planta de emergencia en la memoria y el presupuesto"/>
       <${Inc} ex=${ex} dp=${dp} k="d" l="Incluir Fuentes 24 Vcd en la memoria y el presupuesto"/>
       <${Inc} ex=${ex} dp=${dp} k="f" l="Incluir Sistema fotovoltaico en la memoria y el presupuesto"/>
-      <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${()=>savePdf('memoria-de-calculo.pdf',()=>memoriaPdf(s,RS,TR,ex,ov),setMsg)}><span className="flex items-center gap-2"><${Ic} n="exp"/>Generar memoria de cálculo (PDF)</span><//><span className="text-xs text-gray-500">${msg}</span></div></div></div>`;
+      ${trG&&trG.on&&html`<div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">Versión de prueba: te quedan <b>${Math.max(0,trG.max-trG.used)} de ${trG.max}</b> exportaciones (PDF/DXF) y el PDF incluye marca de agua. Al suscribirte con tarjeta o transferencia se quitan los límites y la marca de agua.</div>`}
+      <div className="flex items-center gap-3"><${Btn} c=${1} onClick=${()=>savePdf('memoria-de-calculo.pdf',()=>memoriaPdf(s,RS,TR,ex,ov,trG&&trG.on),setMsg,trG)}><span className="flex items-center gap-2"><${Ic} n="exp"/>Generar memoria de cálculo (PDF)</span><//><span className="text-xs text-gray-500">${msg}</span></div></div></div>`;
 }
-async function savePdf(name,build,setMsg){
+const chkExp=(trG,setMsg)=>{if(trG&&trG.on&&trG.used>=trG.max){setMsg('Alcanzaste el límite de '+trG.max+' exportaciones (PDF/DXF) de la versión de prueba. Suscríbete con tarjeta o transferencia para exportar sin límites y sin marca de agua.');return false}return true};
+async function savePdf(name,build,setMsg,trG){
+  if(!chkExp(trG,setMsg))return;
   try{const dl={save:saveFile};
     if(!dl){setMsg('La descarga no está disponible en esta vista.');return}
-    await dl.save({filename:name,data:build()});logEv(name.indexOf('presupuesto')===0?'presup':'memoria');setMsg('Listo: archivo generado.');
+    await dl.save({filename:name,data:build()});logEv(name.indexOf('presupuesto')===0?'presup':'memoria');trG&&trG.bump();setMsg('Listo: archivo generado.');
   }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo generar el PDF: '+((e&&e.message)||e))}
 }
 
@@ -1311,7 +1315,7 @@ async function savePdf(name,build,setMsg){
 const S=t=>String(t).replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[−–—]/g,'-').replace(/φ/g,'fi').replace(/[₀-₉]/g,'').replace(/[^\x00-\xff]/g,'');
 const NAVY=[25,40,83],STEEL=[75,86,112],LINE=[203,215,224],ZEBRA=[236,244,247],ACC=[255,90,10];
 const fitLogo=(lg,bw,bh)=>{const r=Math.min(bw/lg.w,bh/lg.h);return[lg.w*r,lg.h*r]};
-function pdfKit(py,memo){
+function pdfKit(py,memo,trial){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('jsPDF no cargó');
   const doc=new J({unit:'pt',format:'letter'}),Ph=doc.internal.pageSize.getHeight(),W=doc.internal.pageSize.getWidth(),toc=[];let y=70;
   const nl=n=>{if(y>Ph-n){doc.addPage();y=70}};
@@ -1335,6 +1339,7 @@ function pdfKit(py,memo){
       doc.text(S(ttl+(py.ing?' - Ing. '+py.ing:'')+(py.ced?' - Ced. prof. '+py.ced:'')),40,Ph-26);doc.text('Pagina '+i+' de '+n,W-40,Ph-26,{align:'right'})}
     if(memo){doc.setPage(2);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text('Indice',40,86);let yy=112;doc.setFontSize(9.5);doc.setFont('helvetica','normal');
       toc.forEach(([t,pg])=>{if(yy>Ph-60)return;doc.setTextColor(...NAVY);doc.text(t,40,yy);doc.setTextColor(...STEEL);doc.text(String(pg),W-40,yy,{align:'right'});doc.setDrawColor(...LINE);doc.line(40,yy+4,W-40,yy+4);yy+=18})}
+    if(trial){for(let i=1;i<=n;i++){doc.setPage(i);const W=doc.internal.pageSize.getWidth(),Ph=doc.internal.pageSize.getHeight();doc.setFont('helvetica','bold');doc.setFontSize(42);doc.setTextColor(216,222,230);doc.text('VERSION DE PRUEBA',W/2,Ph/2,{align:'center',angle:35});doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(170,70,60);doc.text('Version de prueba - suscríbete para exportar sin marca de agua',W/2,Ph-13,{align:'center'})}}
     return doc.output('arraybuffer')};
   return{doc,H,P,T,cover,fin,sy:v=>{y=v},gy:()=>y,nl};
 }
@@ -1352,8 +1357,8 @@ function uniSheet(k,title,G){
     else{d.setFont('helvetica','normal');d.setFontSize(Math.max(3,p[5]*sc));d.text(S(asc(p[3])),ox+p[1]*sc,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}});
   d.addPage('letter','p');k.sy(70);
 }
-function memoriaPdf(s,RS,TR,ex,ov){
-  const py=s.proy,d=s.datos,sy=SIS[d.tension],BS=bsys(s.tabs,s.cargas,s.datos),CIDm=cids(s),k=pdfKit(py,1),{P,T}=k,f=(x,n=2)=>fmt(x,n),v=x=>x||'-',r3=sy.f===3?'raiz(3) x ':'';let n=0;const sec=t=>(++n)+'. '+t;
+function memoriaPdf(s,RS,TR,ex,ov,trial){
+  const py=s.proy,d=s.datos,sy=SIS[d.tension],BS=bsys(s.tabs,s.cargas,s.datos),CIDm=cids(s),k=pdfKit(py,1,trial),{P,T}=k,f=(x,n=2)=>fmt(x,n),v=x=>x||'-',r3=sy.f===3?'raiz(3) x ':'';let n=0;const sec=t=>(++n)+'. '+t;
   k.cover('MEMORIA DE CALCULO','Instalacion electrica conforme a la NOM-001-SEDE-2012',[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Fecha',v(py.fecha)]]);
   T(sec('Datos generales'),['Concepto','Dato'],[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Contacto del cliente',v(py.contacto)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Contacto del ingeniero',v(py.icontacto)],['Fecha',v(py.fecha)],['Sistema en baja tension',d.tension],['Tension primaria / subestacion',d.kv+' kV / '+s.tr.sub],['Tipo de inmueble',d.inmueble],['Altitud / temperatura ambiente',d.alt+' m / '+d.temp+' C']],1);
   T(sec('Normas y criterios aplicables'),['Referencia','Aplicacion'],[['NOM-001-SEDE-2012','Instalaciones electricas (utilizacion)'],['Art. 210 y 215','Circuitos derivados y alimentadores'],['Art. 220','Calculo de cargas y factores de demanda'],['Art. 240','Proteccion contra sobrecorriente'],['Art. 250','Puesta a tierra'],['Art. 310','Conductores para alambrado general'],['Art. 352 y 358','Tubo PVC y tubo EMT'],['Art. 430 y 440','Motores y equipo de aire acondicionado'],['Art. 450','Transformadores'],['Art. 460','Capacitores'],['Art. 690 y 705','Sistemas fotovoltaicos e interconexion'],['Art. 700, 701 y 702','Emergencia y reserva'],['NMX-J-098-ANCE-2014','Tensiones electricas normalizadas'],['NMX-J-351-1-ANCE-2021','Transformadores tipo seco de distribucion y potencia'],['IEEE 141 / IEEE Std 80','Cortocircuito y malla de tierra (proyectos de mas de 100 kW)']],1);
@@ -1427,8 +1432,8 @@ function memoriaPdf(s,RS,TR,ex,ov){
   T('Firmas',['Elaboro','Cedula profesional','Firma'],[[v(py.ing),v(py.ced),'']],1);
   return k.fin('Memoria de calculo',3);
 }
-function presupPdf(s,TR,ex,RS){
-  const py=s.proy,k=pdfKit(py,0),{doc,T}=k,T0=pTot(s,TR,ex,RS),p=ex.p,m$=n=>'$ '+fmt(n);
+function presupPdf(s,TR,ex,RS,trial){
+  const py=s.proy,k=pdfKit(py,0,trial),{doc,T}=k,T0=pTot(s,TR,ex,RS),p=ex.p,m$=n=>'$ '+fmt(n);
   doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...NAVY);doc.text('PRESUPUESTO (uso interno)',40,86);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...STEEL);doc.text(S((py.proyecto||'Proyecto')+(py.cliente?' - '+py.cliente:'')),40,104);k.sy(124);
   T('Materiales',['Concepto','Unidad','Cantidad','P. unitario','Importe'],T0.M.map(m=>[m.d,m.u,fmt(m.q,m.u==='m'?1:0),m$(+p.pr[m.k]||0),m$(m.q*(+p.pr[m.k]||0))]));
   T('Mano de obra (LFT)',['Concepto','Importe'],[['Salario base ('+T0.jo+' jornales de oficial, '+T0.ja+' de ayudante)',m$(T0.base)],['Factor de salario real',fmt(T0.fsr,3)],['Costo patronal',m$(T0.costo)],['Deducciones al trabajador (IMSS obrero e ISR)',m$(T0.ded)],['Neto al trabajador',m$(T0.neto)]]);
@@ -1505,14 +1510,14 @@ function planG(s,RS,TR,ex,tmp){
   g('caj-pl',Re(cx0,cy0,250,64),Tx(cx0+8,cy0+16,'Proyecto: '+(s.proy.proyecto||'-'),'start',9),Tx(cx0+8,cy0+30,'Cliente: '+(s.proy.cliente||'-'),'start',9),Tx(cx0+8,cy0+44,'Superficie: '+fmt(L*A,0)+' m2 · '+fmt(L,1)+' x '+fmt(A,1)+' m','start',9),Tx(cx0+8,cy0+58,'Plano de planta · NOM-001-SEDE-2012','start',8));
   return{G,hs,fd,ox,oy,W:Math.max(X(L)+170,1000),H:Y(A)+150};
 }
-function PlanoPlanta({s,RS,TR,ex,dp}){
+function PlanoPlanta({s,RS,TR,ex,dp,trG}){
   const pl=ex.pl,[tmp,setTmp]=useState(null),[msg,setMsg]=useState(''),ref=useRef(null),P=planG(s,RS,TR,ex,tmp),setPl=p=>dp({t:'ex',k:'pl',p});
   const toM=e=>{const r=ref.current.getBoundingClientRect(),k=P.W/r.width;return[Math.round(((e.clientX-r.left)*k-P.ox)/PU*2)/2,Math.round(((e.clientY-r.top)*k-P.oy)/PU*2)/2]};
   const down=id=>e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const m=toM(e);setTmp({id,x:m[0],y:m[1]})};
   const move=e=>{if(tmp){const m=toM(e);setTmp({id:tmp.id,x:m[0],y:m[1]})}};
   const up=()=>{if(!tmp)return;const{id,x,y}=tmp;setTmp(null);if(id==='ac')setPl({ac:[x,y]});else setPl({pos:{...(pl.pos||{}),[id]:[x,y]}})};
   const usePlan=()=>{const lines={...(ex.e.lines||{})};P.fd.forEach(f=>{lines[f.id]={...(lines[f.id]||{}),len:String(Math.ceil(f.lp))}});dp({t:'ex',k:'e',p:{lines}});setMsg('Listo: los alimentadores usan ahora la longitud del plano (se refleja en el unifilar y en el cortocircuito).')};
-  const exp=async()=>{try{await saveFile({filename:'plano-planta-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('plano-planta.dxf',dxf(P.G))});logEv('dxf');setMsg('Listo: descomprime el .zip y abre el .dxf en AutoCAD.')}catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
+  const exp=async()=>{if(!chkExp(trG,setMsg))return;try{await saveFile({filename:'plano-planta-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('plano-planta.dxf',dxf(P.G))});logEv('dxf');trG&&trG.bump();setMsg('Listo: descomprime el .zip y abre el .dxf en AutoCAD.')}catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   return html`<div className="space-y-3">
     <p className="text-sm text-gray-600">Escribe las medidas del predio y arrastra la acometida y los tableros a su lugar. Las líneas muestran cada alimentador con su protección, conductores y longitud medida en el plano.</p>
     <div className="flex flex-wrap items-end gap-3">
@@ -1680,7 +1685,7 @@ function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
     </div></div>`;
 }
 function Shell({children}){return html`<div className="min-h-screen grid place-items-center p-4"><div className=${cx(card,'p-6 w-full max-w-md space-y-4')}>
-  <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-green-800 text-white grid place-items-center text-xl">⚡</div><div><div className="font-semibold text-gray-900 leading-tight">Calculadora Eléctrica NOM-001-SEDE-2012</div><div className="text-xs text-gray-500">Versión beta · acceso con cuenta</div></div></div>${children}</div></div>`}
+  <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-green-800 text-white grid place-items-center text-xl">⚡</div><div><div className="font-semibold text-gray-900 leading-tight">Calculadora Eléctrica NOM-001-SEDE-2012</div><div className="text-xs text-gray-500">Acceso con cuenta</div></div></div>${children}</div></div>`}
 function Gate(){
   const [st,setSt]=useState('load'),[prof,setProf]=useState(null),[mode,setMode]=useState(/registro/i.test(location.hash)?'up':'in'),[f,setF]=useState({email:'',pass:'',nombre:'',empresa:'',ok:false}),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[showTrf,setShowTrf]=useState(false);
   const ch=k=>e=>setF(v=>({...v,[k]:e.target.type==='checkbox'?e.target.checked:e.target.value}));
@@ -1714,7 +1719,7 @@ function Gate(){
     ${mode==='up'&&html`<${Fld} l="Nombre completo"><input className=${inp} value=${f.nombre} onChange=${ch('nombre')}/><//><${Fld} l="Empresa (opcional)"><input className=${inp} value=${f.empresa} onChange=${ch('empresa')}/><//>`}
     <${Fld} l="Correo electrónico"><input type="email" autoComplete="email" className=${inp} value=${f.email} onChange=${ch('email')}/><//>
     ${mode!=='reset'&&html`<${Fld} l=${mode==='up'?'Contraseña (mínimo 8 caracteres)':'Contraseña'}><input type="password" autoComplete=${mode==='up'?'new-password':'current-password'} className=${inp} value=${f.pass} onChange=${ch('pass')}/><//>`}
-    ${mode==='up'&&html`<label className="flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" className="mt-0.5" checked=${f.ok} onChange=${ch('ok')}/><span>Acepto el ${CFG.privacyUrl?html`<a className="underline" href=${CFG.privacyUrl} target="_blank" rel="noopener">aviso de privacidad</a>`:'aviso de privacidad'} y los ${CFG.termsUrl?html`<a className="underline" href=${CFG.termsUrl} target="_blank" rel="noopener">términos de uso</a>`:'términos de uso'} de la versión beta.</span></label>`}
+    ${mode==='up'&&html`<label className="flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" className="mt-0.5" checked=${f.ok} onChange=${ch('ok')}/><span>Acepto el ${CFG.privacyUrl?html`<a className="underline" href=${CFG.privacyUrl} target="_blank" rel="noopener">aviso de privacidad</a>`:'aviso de privacidad'} y los ${CFG.termsUrl?html`<a className="underline" href=${CFG.termsUrl} target="_blank" rel="noopener">términos de uso</a>`:'términos de uso'}.</span></label>`}
     <${Btn} c=${1} onClick=${go} disabled=${busy||!f.email||(mode!=='reset'&&!f.pass)}>${mode==='in'?'Entrar':mode==='up'?'Crear cuenta · 3 días gratis':'Enviar enlace'}<//>
     ${mode==='up'&&html`<div className="text-xs text-gray-500">Prueba gratis por 3 días: entras de inmediato, sin esperar aprobación.</div>`}
     ${mode!=='reset'&&html`<div className="border-t border-gray-200 pt-3 space-y-2"><div className="text-xs text-gray-600">¿Ya quieres tu plan? Suscripción mensual de <b>${PRECIO}</b>, con pago seguro por Stripe; cancelas cuando quieras.</div><${Btn} onClick=${quiero}>Suscribirme · ${PRECIO}<//></div>`}
@@ -1725,14 +1730,16 @@ function Gate(){
 
 function App({prof,onOut}){
   const [s,dp]=useReducer(red,init), [tab,setTab]=useState('Datos'), [tb,setTb]=useState('TD-1'), [ov,setOv]=useState({o:{},extra:[]});
-  const own=!!prof.is_admin,[pend,setPend]=useState(0),dLeft=prof.vence?Math.max(0,Math.ceil((new Date(prof.vence+'T23:59:59')-Date.now())/864e5)):0;
+  const own=!!prof.is_admin,[pend,setPend]=useState(0),[expUsed,setExpUsed]=useState(0),dLeft=prof.vence?Math.max(0,Math.ceil((new Date(prof.vence+'T23:59:59')-Date.now())/864e5)):0;
+  const isTrial=!own&&prof.plan!=='suscripcion'&&prof.plan!=='transferencia';
+  const trG={on:isTrial,used:expUsed,max:2,bump:()=>setExpUsed(n=>n+1)};
   const [pOpen,setPOpen]=useState(false),[tOpen,setTOpen]=useState(false),[pj,setPj]=useState({id:null,nombre:''}),[saved,setSaved]=useState('__load__'),[auto,setAuto]=useState(false);
   const cur=useMemo(()=>JSON.stringify(pack(s)),[s.tabs,s.cargas,s.datos,s.tr,s.ex,s.proy]);
   useEffect(()=>{if(saved==='__load__')setSaved(cur)},[cur,saved]);
   const dirty=saved!=='__load__'&&cur!==saved;
   useEffect(()=>{const h=e=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',h);return()=>window.removeEventListener('beforeunload',h)},[dirty]);
   useEffect(()=>{if(!auto||!pj.id||!dirty)return;const t=setTimeout(async()=>{const r=await saveProject(s,prof.id,pj,pj.nombre,false);if(!r.error)setSaved(r.snap)},15000);return()=>clearTimeout(t)},[cur,auto,pj.id,dirty]);
-  useEffect(()=>{trackOpen()},[]);
+  useEffect(()=>{trackOpen();if(isTrial)sb.from('usage_events').select('id',{count:'exact',head:true}).eq('user_id',prof.id).neq('action','open').then(r=>setExpUsed(r.count||0))},[]);
   useEffect(()=>{if(own)Promise.all([sb.from('profiles').select('id',{count:'exact',head:true}).eq('status','pendiente'),sb.from('transferencias').select('id',{count:'exact',head:true}).eq('estado','pendiente')]).then(([a,b])=>setPend((a.count||0)+(b.count||0)))},[tab,own]);
   const RS=useMemo(()=>RSall(s.cargas,s.circ,s.datos,s.tabs,bsys(s.tabs,s.cargas,s.datos)),[s.cargas,s.circ,s.datos,s.tabs]);
   const est=estOn(s,RS).on,base=est?TABS.flatMap(t=>t==='Capacitores'?[t,'Cortocircuito','Malla de tierra']:[t]):TABS,tabs=[...base,'Comentarios',...(own?['Administración']:[])];
@@ -1747,12 +1754,12 @@ function App({prof,onOut}){
   else if(nm==='Malla de tierra')body=html`<${Malla} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`;
   else if(nm==='Capacitores')body=html`<${Cap} s=${s} RS=${RS} ex=${s.ex} dp=${dp}/>`;
   else if(nm==='UPS y Plantas')body=html`<${Ups} s=${s} RS=${RS} ex=${s.ex} dp=${dp}/>`;
-  else if(nm==='Fotovoltaico')body=html`<${Fv} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`;
-  else if(nm==='Presupuesto')body=html`<${Pres} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`;
-  else if(nm==='Memoria de Cálculo')body=html`<${Mem} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} ov=${ov}/>`;
+  else if(nm==='Fotovoltaico')body=html`<${Fv} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} trG=${trG}/>`;
+  else if(nm==='Presupuesto')body=html`<${Pres} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} trG=${trG}/>`;
+  else if(nm==='Memoria de Cálculo')body=html`<${Mem} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} ov=${ov} trG=${trG}/>`;
   else if(nm==='Cuadro de Cargas')body=html`<div className="space-y-4"><${Cuadro} s=${s} dp=${dp} RS=${RS} TR=${TR} tb=${tb} setTb=${setTb}/><${Coord} s=${s} dp=${dp} RS=${RS} TR=${TR}/></div>`;
-  else if(nm==='Diagrama Unifilar')body=html`<${Unifilar} s=${s} RS=${RS} TR=${TR} ov=${ov} setOv=${setOv} dp=${dp}/>`;
-  else if(nm==='Plano de planta')body=html`<${PlanoPlanta} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`;
+  else if(nm==='Diagrama Unifilar')body=html`<${Unifilar} s=${s} RS=${RS} TR=${TR} ov=${ov} setOv=${setOv} dp=${dp} trG=${trG}/>`;
+  else if(nm==='Plano de planta')body=html`<${PlanoPlanta} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} trG=${trG}/>`;
   else if(nm==='Comentarios')body=html`<${Comentarios} own=${own}/>`;
   else if(nm==='Administración')body=html`<${Admin}/>`;
   else if(nm==='Transformador')body=html`<${Trafo} TR=${TR} RS=${RS} s=${s} dp=${dp}/>`;
