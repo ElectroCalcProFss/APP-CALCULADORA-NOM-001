@@ -1575,19 +1575,46 @@ function Comentarios({own}){
     </div>
   </div>`;
 }
+function TransfBox({email,onClose}){
+  const [ref,setRef]=useState(''),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false);
+  const wa=(window.APP_CONFIG&&window.APP_CONFIG.whatsapp)||CFG.whatsapp||'';
+  const send=async()=>{const r=ref.trim();if(r.length<3){setMsg({ok:false,t:'Escribe la referencia, folio o nombre de quien transfirió (mín. 3 caracteres).'});return}
+    setBusy(true);const res=await sb.from('transferencias').insert({referencia:r});setBusy(false);
+    if(res.error){setMsg({ok:false,t:res.error.message.includes('row-level')?'Ya enviaste varios avisos hoy. Espera a que el administrador revise tu pago.':'No se pudo enviar: '+res.error.message});return}
+    setRef('');setMsg({ok:true,t:'✓ Aviso enviado. El administrador validará tu transferencia y activará tu acceso por 30 días.'})};
+  return html`<div className="border border-gray-200 rounded-lg p-4 space-y-3 bg-gray-50">
+    <div className="flex items-center justify-between"><div className="text-sm font-semibold text-green-900">Pago por transferencia bancaria (${PRECIO})</div>${onClose&&html`<button onClick=${onClose} className="text-gray-400 hover:text-gray-800" aria-label="Cerrar">✕</button>`}</div>
+    ${CFG.clabe?html`<div className="text-xs text-gray-700 space-y-0.5 bg-white border border-gray-200 rounded p-2.5">${CFG.banco&&html`<div><b>Banco:</b> ${CFG.banco}</div>`}<div><b>CLABE:</b> <span className="font-mono">${CFG.clabe}</span></div>${CFG.beneficiario&&html`<div><b>Beneficiario:</b> ${CFG.beneficiario}</div>`}<div><b>Concepto:</b> ${email}</div></div>`:html`<div className="text-xs text-gray-600">Realiza tu transferencia por <b>${PRECIO}</b> con los datos bancarios indicados en la página web y registra aquí tu folio o referencia para que el administrador active tu acceso por 30 días.</div>`}
+    <${Fld} l="Referencia / folio SPEI / nombre del titular"><input className=${inp} value=${ref} maxLength="180" placeholder="Ej. SPEI 482910 · Juan Pérez" onChange=${e=>setRef(e.target.value)}/><//>
+    <div className="flex flex-wrap items-center gap-2">
+      <${Btn} c=${1} onClick=${send} disabled=${busy}>${busy?'Enviando…':'Ya hice mi transferencia'}<//>
+      ${wa&&html`<a className="px-3 py-1.5 rounded-md text-sm border border-green-800 text-green-900 hover:bg-green-50" target="_blank" rel="noopener" href=${'https://wa.me/'+wa+'?text='+encodeURIComponent('Hola, acabo de hacer transferencia para la Calculadora NOM con mi cuenta '+email+(ref.trim()?' (Ref: '+ref.trim()+')':''))}>Enviar comprobante por WhatsApp</a>`}
+    </div>
+    ${msg&&html`<${Msg} ok=${msg.ok}>${msg.t}<//>`}
+    <div className="text-xs text-gray-500">Si prefieres activación inmediata y automática, usa el botón <b>Suscribirme</b> (pago con tarjeta vía Stripe).</div>
+  </div>`;
+}
 function Admin(){
-  const [rows,setRows]=useState(null),[use,setUse]=useState({}),[msg,setMsg]=useState(''),[tick,setTick]=useState(0),[q,setQ]=useState(''),[lim,setLim]=useState('10'),[dias,setDias]=useState('3');
-  const hoy=fymd(new Date()),hasta=()=>{const n=+dias;if(!n)return '2099-12-31';const d=new Date();d.setDate(d.getDate()+n);return fymd(d)};
+  const [rows,setRows]=useState(null),[use,setUse]=useState({}),[trf,setTrf]=useState([]),[msg,setMsg]=useState(''),[tick,setTick]=useState(0),[q,setQ]=useState(''),[lim,setLim]=useState('10'),[dias,setDias]=useState('3');
+  const hoy=fymd(new Date()),hasta=(n0)=>{const n=+(n0!=null?n0:dias);if(!n)return '2099-12-31';const d=new Date();d.setDate(d.getDate()+n);return fymd(d)};
+  const addDays=(base,n)=>{const b=base&&base>hoy?new Date(base+'T12:00:00'):new Date();b.setDate(b.getDate()+n);return fymd(b)};
   useEffect(()=>{let off=false;(async()=>{
-    const a=await sb.from('profiles').select('*').order('created_at',{ascending:false}),u=await sb.from('usage_summary').select('*');
+    const a=await sb.from('profiles').select('*').order('created_at',{ascending:false}),u=await sb.from('usage_summary').select('*'),tf=await sb.from('transferencias').select('*').order('created_at',{ascending:false}).limit(200);
     if(off)return;
     if(a.error){setRows([]);setMsg('No se pudo leer: '+a.error.message);return}
-    setRows(a.data||[]);setUse(Object.fromEntries((u.data||[]).map(x=>[x.user_id,x])));
+    setRows(a.data||[]);setUse(Object.fromEntries((u.data||[]).map(x=>[x.user_id,x])));setTrf(tf.data||[]);
   })();return()=>{off=true}},[tick]);
   const set=async(id,patch,t)=>{const r=await sb.from('profiles').update(patch).eq('id',id);setMsg(r.error?'Error: '+r.error.message:t);setTick(x=>x+1)};
+  const aprTrf=async(t)=>{const u=byId[t.user_id],v=addDays(u&&u.vence,30);
+    const r1=await sb.from('profiles').update({status:'aprobado',plan:'transferencia',vence:v,approved_at:new Date().toISOString()}).eq('id',t.user_id);
+    if(r1.error){setMsg('Error al activar usuario: '+r1.error.message);return}
+    const r2=await sb.from('transferencias').update({estado:'aprobado',revisado_at:new Date().toISOString()}).eq('id',t.id);
+    setMsg(r2.error?'Usuario activado, pero error al marcar transferencia: '+r2.error.message:'Transferencia aceptada: acceso activo hasta '+v+'.');setTick(x=>x+1)};
+  const rejTrf=async(id)=>{const r=await sb.from('transferencias').update({estado:'rechazado',revisado_at:new Date().toISOString()}).eq('id',id);setMsg(r.error?'Error: '+r.error.message:'Transferencia rechazada.');setTick(x=>x+1)};
   const act=(r)=>{const b=(t,p,m,c)=>html`<${Btn} key=${t} c=${c} onClick=${()=>set(r.id,p,m)}>${t}<//>`,A={status:'aprobado',approved_at:new Date().toISOString(),vence:hasta()};
-    return r.status==='pendiente'?[b('Aprobar',A,'Usuario aprobado.',1),b('Rechazar',{status:'rechazado'},'Solicitud rechazada.')]:r.status==='aprobado'?[b('Extender',{vence:hasta(),...(r.plan==='prueba'?{plan:'beta'}:{})},'Acceso actualizado.'),b('Suspender',{status:'suspendido'},'Usuario suspendido.')]:[b('Reactivar',A,'Usuario reactivado.')]};
-  const all=rows||[],pend=all.filter(r=>r.status==='pendiente'),ql=q.toLowerCase(),L=+lim||10;
+    const trBtn=b('+30 d Transf.',{status:'aprobado',plan:'transferencia',vence:addDays(r.vence,30),approved_at:new Date().toISOString()},'Transferencia aplicada (+30 días).',1);
+    return r.status==='pendiente'?[b('Aprobar',A,'Usuario aprobado.',1),trBtn,b('Rechazar',{status:'rechazado'},'Solicitud rechazada.')]:r.status==='aprobado'?[trBtn,b('Extender',{vence:hasta(),...(r.plan==='prueba'?{plan:'beta'}:{})},'Acceso actualizado.'),b('Suspender',{status:'suspendido'},'Usuario suspendido.')]:[trBtn,b('Reactivar',A,'Usuario reactivado.')]};
+  const all=rows||[],byId=Object.fromEntries(all.map(r=>[r.id,r])),tPend=trf.filter(t=>t.estado==='pendiente'),pend=all.filter(r=>r.status==='pendiente'),ql=q.toLowerCase(),L=+lim||10;
   const list=all.filter(r=>r.status!=='pendiente'&&(!ql||((r.email||'')+(r.nombre||'')+(r.empresa||'')).toLowerCase().indexOf(ql)>=0));
   const csv=()=>{const z=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';return '\ufeff'+['Nombre,Correo,Empresa,Estado,Plan,Vence,Registro,Último acceso,Aperturas,Memorias,Presupuestos,DXF'].concat(all.map(r=>{const u=use[r.id]||{};return[z(r.nombre),z(r.email),z(r.empresa),z(r.status),z(r.plan),z(r.vence),z(fdt(r.created_at)),z(fdt(r.last_seen)),u.opens||0,u.memorias||0,u.presupuestos||0,u.dxf||0].join(',')})).join('\n')};
   const exp=async()=>{try{await saveFile({filename:'usuarios-calculadora.csv',data:csv()});setMsg('Lista exportada.')}catch(e){setMsg('No se pudo exportar.')}};
@@ -1598,6 +1625,9 @@ function Admin(){
       <input className=${cx(inp,'!w-56')} placeholder="Buscar por nombre, correo o empresa" value=${q} onChange=${e=>setQ(e.target.value)}/>
       <label className="flex items-center gap-2 text-xs text-gray-600">Alerta si exporta más de<input type="number" className=${cx(inp,'!w-16')} value=${lim} onChange=${e=>setLim(e.target.value)}/>archivos en 24 h</label></div>
     ${msg&&html`<div className="text-xs text-gray-500">${msg}</div>`}
+    <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Pagos por transferencia pendientes (${tPend.length})</div>
+      ${rows===null?html`<div className="p-5 text-sm text-gray-500">Cargando…</div>`:tPend.length===0?html`<div className="p-5 text-sm text-gray-500">No hay transferencias pendientes de validar. Los pagos con tarjeta (Stripe) se activan en automático.</div>`:
+      html`<table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Usuario','Referencia / folio','Fecha del aviso','Acción'].map(T)}</tr></thead><tbody>${tPend.map(t=>{const u=byId[t.user_id]||{};return html`<tr key=${t.id} className="border-t border-gray-100"><td className="px-3 py-2"><div>${u.nombre||'-'}</div><div className="text-xs text-gray-500">${u.email||t.user_id}${u.empresa?' · '+u.empresa:''}</div></td><td className="px-3 py-2 font-mono text-xs">${t.referencia}</td><td className="px-3 py-2 whitespace-nowrap">${fdt(t.created_at)}</td><td className="px-3 py-2"><div className="flex gap-2"><${Btn} c=${1} onClick=${()=>aprTrf(t)}>Aceptar (+30 días)<//><${Btn} onClick=${()=>rejTrf(t.id)}>Rechazar<//></div></td></tr>`})}</tbody></table>`}</div>
     <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Solicitudes pendientes (${pend.length})</div>
       ${rows===null?html`<div className="p-5 text-sm text-gray-500">Cargando…</div>`:pend.length===0?html`<div className="p-5 text-sm text-gray-500">No hay solicitudes pendientes.</div>`:
       html`<table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Nombre','Correo','Empresa','Registro','Acción'].map(T)}</tr></thead><tbody>${pend.map(r=>html`<tr key=${r.id} className="border-t border-gray-100"><td className="px-3 py-2">${r.nombre||'-'}</td><td className="px-3 py-2">${r.email}</td><td className="px-3 py-2">${r.empresa||'-'}</td><td className="px-3 py-2 whitespace-nowrap">${fdt(r.created_at)}</td><td className="px-3 py-2"><div className="flex gap-2">${act(r)}</div></td></tr>`)}</tbody></table>`}</div>
@@ -1652,14 +1682,14 @@ function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
 function Shell({children}){return html`<div className="min-h-screen grid place-items-center p-4"><div className=${cx(card,'p-6 w-full max-w-md space-y-4')}>
   <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-lg bg-green-800 text-white grid place-items-center text-xl">⚡</div><div><div className="font-semibold text-gray-900 leading-tight">Calculadora Eléctrica NOM-001-SEDE-2012</div><div className="text-xs text-gray-500">Versión beta · acceso con cuenta</div></div></div>${children}</div></div>`}
 function Gate(){
-  const [st,setSt]=useState('load'),[prof,setProf]=useState(null),[mode,setMode]=useState(/registro/i.test(location.hash)?'up':'in'),[f,setF]=useState({email:'',pass:'',nombre:'',empresa:'',ok:false}),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
+  const [st,setSt]=useState('load'),[prof,setProf]=useState(null),[mode,setMode]=useState(/registro/i.test(location.hash)?'up':'in'),[f,setF]=useState({email:'',pass:'',nombre:'',empresa:'',ok:false}),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[showTrf,setShowTrf]=useState(false);
   const ch=k=>e=>setF(v=>({...v,[k]:e.target.type==='checkbox'?e.target.checked:e.target.value}));
   const load=async()=>{if(window.__rec)return;try{const r=await sb.auth.getSession(),se=r.data&&r.data.session;if(!se){setProf(null);setSt('out');return}const p=await sb.from('profiles').select('*').eq('id',se.user.id).maybeSingle();setProf(p.data||null);setSt('ready')}catch(e){setSt('out')}};
   useEffect(()=>{if(!sb){setSt('nocfg');return}load();const r=sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){window.__rec=true;setSt('recover')}else if(ev==='SIGNED_OUT'){setProf(null);setSt('out')}else if(ev==='SIGNED_IN')setTimeout(load,0)});return()=>r.data.subscription.unsubscribe()},[]);
   const go=async()=>{setBusy(true);setMsg('');const e0=f.email.trim();
     try{
       if(mode==='in'){const r=await sb.auth.signInWithPassword({email:e0,password:f.pass});if(r.error)setMsg(r.error.message==='Invalid login credentials'?'Correo o contraseña incorrectos.':r.error.message==='Email not confirmed'?'Confirma tu correo con el enlace que te enviamos.':r.error.message)}
-      else if(mode==='up'){if(!f.nombre.trim())setMsg('Escribe tu nombre.');else if(!f.ok)setMsg('Debes aceptar el aviso de privacidad y los términos de uso.');else if(f.pass.length<8)setMsg('La contraseña debe tener al menos 8 caracteres.');else{const r=await sb.auth.signUp({email:e0,password:f.pass,options:{data:{nombre:f.nombre.trim(),empresa:f.empresa.trim()},emailRedirectTo:location.origin+location.pathname}});{if(r.error)setMsg(r.error.message==='User already registered'?'Ese correo ya está registrado. Usa «Entrar».':r.error.message);else if(!(r.data&&r.data.session))setMsg('Listo. Revisa tu correo y confirma tu cuenta para entrar; tienes 7 días de prueba.')}}}
+      else if(mode==='up'){if(!f.nombre.trim())setMsg('Escribe tu nombre.');else if(!f.ok)setMsg('Debes aceptar el aviso de privacidad y los términos de uso.');else if(f.pass.length<8)setMsg('La contraseña debe tener al menos 8 caracteres.');else{const r=await sb.auth.signUp({email:e0,password:f.pass,options:{data:{nombre:f.nombre.trim(),empresa:f.empresa.trim()},emailRedirectTo:location.origin+location.pathname}});{if(r.error)setMsg(r.error.message==='User already registered'?'Ese correo ya está registrado. Usa «Entrar».':r.error.message);else if(!(r.data&&r.data.session))setMsg('Listo. Revisa tu correo y confirma tu cuenta para entrar; tienes 3 días de prueba.')}}}
       else{const r=await sb.auth.resetPasswordForEmail(e0,{redirectTo:location.origin+location.pathname});setMsg(r.error?r.error.message:'Te enviamos un enlace para cambiar tu contraseña.')}
     }catch(e){setMsg(String(e&&e.message||e))}
     setBusy(false)};
@@ -1676,8 +1706,8 @@ function Gate(){
     const exp=prof.vence&&new Date(prof.vence+'T23:59:59')<new Date();
     if(prof.status==='aprobado'&&!exp)return html`<${App} prof=${prof} onOut=${out}/>`;
     const T={pendiente:'Tu cuenta está pendiente de aprobación. Cuando el administrador la apruebe podrás entrar; vuelve más tarde.',rechazado:'Tu solicitud no fue aprobada.',suspendido:'Tu acceso está suspendido. Contacta al administrador.',aprobado:'Tu acceso venció.'},pagando=/pago=ok/.test(location.search),canPay=prof.status==='aprobado'&&exp;
-    const txt=pagando?'Estamos confirmando tu pago; en unos segundos se activa tu cuenta.':canPay?(prof.plan==='prueba'?'Tu prueba de 7 días terminó. ':'Tu acceso venció. ')+'Suscríbete por '+PRECIO+' para seguir usando la calculadora; tus proyectos guardados se conservan.':T[prof.status];
-    return html`<${Shell}><p className="text-sm text-gray-600">${txt}</p><div className="text-xs text-gray-500">Cuenta: ${prof.email}</div>${msg&&html`<div className="text-xs text-red-700">${msg}</div>`}<div className="flex flex-wrap gap-2">${canPay&&!pagando&&html`<${Btn} c=${1} onClick=${()=>abrirStripe('stripe-checkout',setMsg)}>Suscribirme · ${PRECIO}<//>`}${canPay&&prof.stripe_customer_id&&html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',setMsg)}>Administrar suscripción<//>`}<${Btn} onClick=${load}>Revisar estado<//><${Btn} onClick=${out}>Cerrar sesión<//></div><//>`;
+    const txt=pagando?'Estamos confirmando tu pago; en unos segundos se activa tu cuenta.':canPay?(prof.plan==='prueba'?'Tu prueba de 3 días terminó. ':'Tu acceso venció. ')+'Suscríbete por '+PRECIO+' para seguir usando la calculadora; tus proyectos guardados se conservan.':T[prof.status];
+    return html`<${Shell}><p className="text-sm text-gray-600">${txt}</p><div className="text-xs text-gray-500">Cuenta: ${prof.email}</div>${msg&&html`<div className="text-xs text-red-700">${msg}</div>`}<div className="flex flex-wrap gap-2">${canPay&&!pagando&&html`<${Btn} c=${1} onClick=${()=>abrirStripe('stripe-checkout',setMsg)}>Suscribirme con tarjeta · ${PRECIO}<//>`}${canPay&&!pagando&&html`<${Btn} onClick=${()=>setShowTrf(v=>!v)}>Pagar por transferencia<//>`}${canPay&&prof.stripe_customer_id&&html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',setMsg)}>Administrar suscripción<//>`}<${Btn} onClick=${load}>Revisar estado<//><${Btn} onClick=${out}>Cerrar sesión<//></div>${showTrf&&html`<${TransfBox} email=${prof.email} onClose=${()=>setShowTrf(false)}/>`}<//>`;
   }
   return html`<${Shell}>
     <div className="flex gap-1 text-sm">${[['in','Entrar'],['up','Crear cuenta']].map(m=>html`<button key=${m[0]} onClick=${()=>{setMode(m[0]);setMsg('')}} className=${cx('px-3 py-1.5 rounded-md border',mode===m[0]?'bg-green-800 text-white border-green-800':'border-gray-300 text-gray-600')}>${m[1]}</button>`)}</div>
@@ -1685,8 +1715,8 @@ function Gate(){
     <${Fld} l="Correo electrónico"><input type="email" autoComplete="email" className=${inp} value=${f.email} onChange=${ch('email')}/><//>
     ${mode!=='reset'&&html`<${Fld} l=${mode==='up'?'Contraseña (mínimo 8 caracteres)':'Contraseña'}><input type="password" autoComplete=${mode==='up'?'new-password':'current-password'} className=${inp} value=${f.pass} onChange=${ch('pass')}/><//>`}
     ${mode==='up'&&html`<label className="flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" className="mt-0.5" checked=${f.ok} onChange=${ch('ok')}/><span>Acepto el ${CFG.privacyUrl?html`<a className="underline" href=${CFG.privacyUrl} target="_blank" rel="noopener">aviso de privacidad</a>`:'aviso de privacidad'} y los ${CFG.termsUrl?html`<a className="underline" href=${CFG.termsUrl} target="_blank" rel="noopener">términos de uso</a>`:'términos de uso'} de la versión beta.</span></label>`}
-    <${Btn} c=${1} onClick=${go} disabled=${busy||!f.email||(mode!=='reset'&&!f.pass)}>${mode==='in'?'Entrar':mode==='up'?'Crear cuenta · 7 días gratis':'Enviar enlace'}<//>
-    ${mode==='up'&&html`<div className="text-xs text-gray-500">Prueba gratis por 7 días: entras de inmediato, sin esperar aprobación.</div>`}
+    <${Btn} c=${1} onClick=${go} disabled=${busy||!f.email||(mode!=='reset'&&!f.pass)}>${mode==='in'?'Entrar':mode==='up'?'Crear cuenta · 3 días gratis':'Enviar enlace'}<//>
+    ${mode==='up'&&html`<div className="text-xs text-gray-500">Prueba gratis por 3 días: entras de inmediato, sin esperar aprobación.</div>`}
     ${mode!=='reset'&&html`<div className="border-t border-gray-200 pt-3 space-y-2"><div className="text-xs text-gray-600">¿Ya quieres tu plan? Suscripción mensual de <b>${PRECIO}</b>, con pago seguro por Stripe; cancelas cuando quieras.</div><${Btn} onClick=${quiero}>Suscribirme · ${PRECIO}<//></div>`}
     ${msg&&html`<div className=${cx('text-xs',msg.indexOf('Listo')===0||msg.indexOf('Te enviamos')===0?'text-green-800':'text-red-700')}>${msg}</div>`}
     ${mode==='in'&&html`<button className="text-xs underline text-gray-500" onClick=${()=>{setMode('reset');setMsg('')}}>Olvidé mi contraseña</button>`}
@@ -1696,14 +1726,14 @@ function Gate(){
 function App({prof,onOut}){
   const [s,dp]=useReducer(red,init), [tab,setTab]=useState('Datos'), [tb,setTb]=useState('TD-1'), [ov,setOv]=useState({o:{},extra:[]});
   const own=!!prof.is_admin,[pend,setPend]=useState(0),dLeft=prof.vence?Math.max(0,Math.ceil((new Date(prof.vence+'T23:59:59')-Date.now())/864e5)):0;
-  const [pOpen,setPOpen]=useState(false),[pj,setPj]=useState({id:null,nombre:''}),[saved,setSaved]=useState('__load__'),[auto,setAuto]=useState(false);
+  const [pOpen,setPOpen]=useState(false),[tOpen,setTOpen]=useState(false),[pj,setPj]=useState({id:null,nombre:''}),[saved,setSaved]=useState('__load__'),[auto,setAuto]=useState(false);
   const cur=useMemo(()=>JSON.stringify(pack(s)),[s.tabs,s.cargas,s.datos,s.tr,s.ex,s.proy]);
   useEffect(()=>{if(saved==='__load__')setSaved(cur)},[cur,saved]);
   const dirty=saved!=='__load__'&&cur!==saved;
   useEffect(()=>{const h=e=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',h);return()=>window.removeEventListener('beforeunload',h)},[dirty]);
   useEffect(()=>{if(!auto||!pj.id||!dirty)return;const t=setTimeout(async()=>{const r=await saveProject(s,prof.id,pj,pj.nombre,false);if(!r.error)setSaved(r.snap)},15000);return()=>clearTimeout(t)},[cur,auto,pj.id,dirty]);
   useEffect(()=>{trackOpen()},[]);
-  useEffect(()=>{if(own)sb.from('profiles').select('id',{count:'exact',head:true}).eq('status','pendiente').then(r=>setPend(r.count||0))},[tab,own]);
+  useEffect(()=>{if(own)Promise.all([sb.from('profiles').select('id',{count:'exact',head:true}).eq('status','pendiente'),sb.from('transferencias').select('id',{count:'exact',head:true}).eq('estado','pendiente')]).then(([a,b])=>setPend((a.count||0)+(b.count||0)))},[tab,own]);
   const RS=useMemo(()=>RSall(s.cargas,s.circ,s.datos,s.tabs,bsys(s.tabs,s.cargas,s.datos)),[s.cargas,s.circ,s.datos,s.tabs]);
   const est=estOn(s,RS).on,base=est?TABS.flatMap(t=>t==='Capacitores'?[t,'Cortocircuito','Malla de tierra']:[t]):TABS,tabs=[...base,'Comentarios',...(own?['Administración']:[])];
   const TR=trafo(RS,s.datos,s.tr,s);
@@ -1734,7 +1764,7 @@ function App({prof,onOut}){
         <div><h1 className="text-lg font-semibold text-gray-900 leading-tight">Calculadora Eléctrica NOM-001-SEDE-2012</h1>
         <div className="text-xs text-gray-500">${s.proy.proyecto?s.proy.proyecto+' · ':''}${s.datos.tension} · ${s.datos.inmueble} · ${s.datos.alt} m · ${s.datos.temp} °C</div></div>
         <div className="ml-auto hidden sm:flex items-center gap-2 text-xs text-gray-500 font-mono"><span className="pulse"></span>${TR.sel} kVA · dem. ${fmt(TR.dem)} kVA</div>
-        <div className="flex items-center gap-2 ml-auto sm:ml-0">${!own&&prof.plan==='prueba'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-amber-300 bg-amber-50 text-amber-900">Prueba gratis: ${dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s')}</span>`:''}${!own&&prof.plan!=='suscripcion'?html`<${Btn} c=${1} onClick=${()=>abrirStripe('stripe-checkout',m=>alert(m))}>Suscribirme · $99/mes<//>`:''}${!own&&prof.sub_status==='past_due'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Pago pendiente: actualizar tarjeta<//>`:!own&&prof.plan==='suscripcion'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Mi suscripción<//>`:''}${own&&pend>0?html`<button onClick=${()=>setTab('Administración')} className="px-2 py-1 rounded-md text-xs border border-green-800 text-green-900 flex items-center gap-1"><span className="pulse"></span>${pend} solicitud${pend>1?'es':''}</button>`:''}
+        <div className="flex items-center gap-2 ml-auto sm:ml-0">${!own&&prof.plan==='prueba'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-amber-300 bg-amber-50 text-amber-900">Prueba gratis: ${dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s')}</span>`:''}${!own&&prof.plan==='transferencia'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-green-300 bg-green-50 text-green-900">Transferencia · vence ${prof.vence}</span>`:''}${!own&&prof.plan!=='suscripcion'?html`<${Btn} c=${1} onClick=${()=>abrirStripe('stripe-checkout',m=>alert(m))}>Suscribirme · $99/mes<//>`:''}${!own&&prof.plan!=='suscripcion'?html`<${Btn} onClick=${()=>setTOpen(true)}>Transferencia<//>`:''}${!own&&prof.sub_status==='past_due'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Pago pendiente: actualizar tarjeta<//>`:!own&&prof.plan==='suscripcion'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Mi suscripción<//>`:''}${own&&pend>0?html`<button onClick=${()=>setTab('Administración')} className="px-2 py-1 rounded-md text-xs border border-green-800 text-green-900 flex items-center gap-1"><span className="pulse"></span>${pend} pendiente${pend>1?'s':''}</button>`:''}
           <span className="hidden md:inline text-xs text-gray-500 max-w-[9rem] truncate">${pj.nombre||'Sin guardar'}${dirty?' ●':''}</span><${Btn} c=${dirty?1:0} onClick=${()=>setPOpen(true)}>Proyectos<//>
           <span className="hidden lg:inline text-xs text-gray-500">${prof.nombre||prof.email}</span><${Btn} onClick=${onOut}>Salir<//></div></div>
       <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto" style=${{maxWidth:'1800px'}}>${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(t)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',t===nm?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
@@ -1742,7 +1772,8 @@ function App({prof,onOut}){
       ${s.log&&html`<div key=${s.log.n} className="flash text-sm bg-green-50 border border-green-200 text-green-900 rounded-lg px-4 py-2 block w-full">${s.log.txt}${s.log.casc&&' Transformador resultante: '+TR.sel+' kVA.'}</div>`}
       ${nm!=='Diagrama Unifilar'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
       ${body}</main>
-    ${pOpen&&html`<${ProjPanel} s=${s} dp=${dp} prof=${prof} pj=${pj} setPj=${setPj} setSaved=${setSaved} dirty=${dirty} auto=${auto} setAuto=${setAuto} onClose=${()=>setPOpen(false)}/>`}</div>`;
+    ${pOpen&&html`<${ProjPanel} s=${s} dp=${dp} prof=${prof} pj=${pj} setPj=${setPj} setSaved=${setSaved} dirty=${dirty} auto=${auto} setAuto=${setAuto} onClose=${()=>setPOpen(false)}/>`}
+    ${tOpen&&html`<div className="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(8,12,30,.6)'}} onClick=${e=>{if(e.target===e.currentTarget)setTOpen(false)}}><div className=${cx(card,'w-full max-w-md p-2')} role="dialog" aria-label="Pago por transferencia"><${TransfBox} email=${prof.email} onClose=${()=>setTOpen(false)}/></div></div>`}</div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${Gate}/>`);
 </script>
