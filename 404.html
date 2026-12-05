@@ -398,6 +398,15 @@ function red(s,a){
       const id=Math.max(0,...s.cargas.map(l=>l.id))+1, l=C(id,'Nueva carga',a.tab,'otros',1,'A',1,'kW',.9,15), sys=bsys(s.tabs,[...s.cargas,l],s.datos);
       return settle({...s,cargas:[...s.cargas,l],circ:{...s.circ,[id]:calc(l,s.datos,sys[a.tab])},rev:bump(s,[id]),
         log:nlog(s,'Carga agregada a '+a.tab+': solo se calculó su circuito y se actualizó el total del tablero.',true)});}
+    case 'dup':{
+      const idx=s.cargas.findIndex(l=>l.id===a.id);if(idx<0)return s;
+      const src=s.cargas[idx],id=Math.max(0,...s.cargas.map(l=>l.id))+1;
+      const base=(src.nombre||'Carga').replace(/\s+\d+$/,'').trim(),used=new Set(s.cargas.map(l=>l.nombre));
+      let k=2,nom=base+' '+k;while(used.has(nom)){k++;nom=base+' '+k}
+      const copy={...src,id,nombre:nom,grp:'',cc:'',ts:src.ts?{...src.ts}:{...TS0},pr:src.pr?{...src.pr}:undefined};
+      const cargas=[...s.cargas.slice(0,idx+1),copy,...s.cargas.slice(idx+1)],sys=bsys(s.tabs,cargas,s.datos);
+      return settle({...s,cargas,circ:{...s.circ,[id]:calc(copy,s.datos,sys[copy.tab])},rev:bump(s,[id]),
+        log:nlog(s,'Carga «'+src.nombre+'» duplicada como «'+nom+'» en '+copy.tab+'.',true)});}
     case 'del':{
       const tabs=s.tabs.map(t=>t.from==='X:'+a.id?{...t,from:'main'}:t),cargas=s.cargas.filter(l=>l.id!==a.id),kids=s.tabs.some(t=>t.from==='X:'+a.id);
       const circ=kids?mk(cargas,s.datos,tabs):(({[a.id]:_,...r})=>r)(s.circ);
@@ -534,7 +543,7 @@ function Cargas({s,dp}){
       <td className="px-3 py-1.5"><select className=${inp} value=${l.unidad} onChange=${num(l.id,'unidad')}>${Opts(['W','kW','VA','kVA','A','HP'])}</select></td>
       <td className="px-3 py-1.5 w-20"><input type="number" step="0.01" className=${inp} value=${l.fp} onChange=${num(l.id,'fp')}/></td>
       <td className="px-3 py-1.5 w-20"><input type="number" className=${inp} value=${l.long} onChange=${num(l.id,'long')}/></td>
-      <td className="px-3 py-1.5"><button onClick=${()=>dp({t:'del',id:l.id})} className="text-gray-400 hover:text-red-600" title="Eliminar">✕</button></td></tr>`)}</tbody></table></div><${TsPanel} s=${s} dp=${dp}/></div>`;
+      <td className="px-3 py-1.5 whitespace-nowrap"><div className="flex items-center gap-2"><button onClick=${()=>dp({t:'dup',id:l.id})} className="text-gray-500 hover:text-green-800 text-xs font-medium px-1.5 py-0.5 rounded border border-gray-200 hover:border-green-700" title="Duplicar carga">⧉</button><button onClick=${()=>dp({t:'del',id:l.id})} className="text-gray-400 hover:text-red-600" title="Eliminar">✕</button></div></td></tr>`)}</tbody></table></div><${TsPanel} s=${s} dp=${dp}/></div>`;
 }
 
 function TsPanel({s,dp}){
