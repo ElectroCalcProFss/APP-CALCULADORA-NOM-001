@@ -82,7 +82,9 @@ const XL={'14':.190,'12':.177,'10':.164,'8':.171,'6':.167,'4':.157,'3':.154,'2':
 const up=(a,x)=>a.find(v=>v>=x)||a[a.length-1];
 const dn=(a,x)=>{for(let i=a.length-1;i>=0;i--)if(a[i]<=x+1e-9)return a[i];return a[0]};
 const isBlockDist=(s,b)=>!!(b&&b.tipo==='TG'&&b.from==='main'&&s&&s.tr&&s.tr.distTipo==='BD');
-const feederProt=(s,RS,TR,b)=>{const R=RS[b.id];if(!R)return 0;if(isBlockDist(s,b))return TR.pS;if(b.from==='main'&&!isSinSub(s.datos)&&s.tabs.filter(x=>x.from==='main').length===1)return Math.max(R.main,TR.pS);return R.main};
+const isDirectBus=(s,b)=>!!(b&&(isBlockDist(s,b)||b.directoBarras));
+const upstreamProt=(s,RS,TR,b)=>{if(!b||b.from==='main')return TR.pS;if(b.from[0]==='X'){const l=s.cargas.find(x=>x.id===+b.from.slice(2));return l&&s.circ[l.id]&&s.circ[l.id].ts?s.circ[l.id].ts.isec:TR.pS}const p=s.tabs.find(t=>t.id===b.from);if(!p)return TR.pS;return isDirectBus(s,p)?upstreamProt(s,RS,TR,p):(RS[p.id]?RS[p.id].main:TR.pS)};
+const feederProt=(s,RS,TR,b)=>{const R=RS[b.id];if(!R)return 0;if(isDirectBus(s,b))return upstreamProt(s,RS,TR,b);if(b.from==='main'&&!isSinSub(s.datos)&&s.tabs.filter(x=>x.from==='main').length===1)return Math.max(R.main,TR.pS);return R.main};
 const TABS=['Datos','Transformador','Tableros','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Catálogo','Diagrama Unifilar','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
 const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','transformador seco','otros'];
 const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
@@ -654,28 +656,35 @@ function BoardManager({s,dp,RS,tb,setTb}){
 function BoardBar({s,dp,tb,setTb,R,RS,TR}){
   const b=s.tabs.find(t=>t.id===tb),D=descOf(s.tabs,s.cargas,b.id);
   const opts=[['main','Transformador / acometida']]
-    .concat(s.tabs.filter(x=>!D.has(x.id)&&(b.tipo==='TG'?x.tipo==='TG':true)).map(x=>[x.id,x.id+' '+x.nombre+' ('+x.tipo+')']))
+    .concat(s.tabs.filter(x=>!D.has(x.id)&&(b.tipo==='TG'?x.tipo==='TG':true)).map(x=>[x.id,x.id+' '+x.nombre+(isBlockDist(s,x)?' (Barras · Block dist.)':' ('+x.tipo+')')]))
     .concat(s.cargas.filter(l=>l.tipo==='transformador seco'&&!D.has(l.tab)).map(l=>['X:'+l.id,'T. seco «'+l.nombre+'» ('+l.tab+')']));
+  const isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),upP=upstreamProt(s,RS,TR,b),effMain=isDir?upP:R.main;
   const ct=catTabById(b.catTab,s),it=catItmById(b.pr&&b.pr.catId,s),pol=R.f===3?3:R.ph.length===1?1:2,allT=allCatTabs(s),allI=allCatItms(s);
-  const tabOpts=allT.filter(x=>x.tipo===b.tipo),itmOpts=allI.filter(x=>x.polos.includes(pol)&&x.amax>=R.main&&x.vmax>=R.ll);
+  const tabOpts=allT.filter(x=>x.tipo===b.tipo),itmOpts=allI.filter(x=>x.polos.includes(pol)&&x.amax>=effMain&&x.vmax>=R.ll);
   const isManTab=b.catTab==='__manual__',isManItm=(b.pr&&b.pr.catId==='__manual__')||(b.pr&&b.pr.marca&&!b.pr.catId);
   const pl=boardPoles(s,RS,b.id),icc=boardIccKa(s,RS,TR,b.id);
   const warn=[];
-  if(!R.ampOk)warn.push('El ITM principal ('+R.main+' A) es menor que la corriente del alimentador ('+fmt(R.Ia,1)+' A): se dispararía por sobrecarga.');
-  if(R.main<R.mc)warn.push('El ITM principal ('+R.main+' A) es menor que el mayor ITM de circuito ('+R.mc+' A): el principal dispararía antes que el circuito.');
-  if(R.main<R.mk)warn.push('El ITM principal ('+R.main+' A) es menor que el mayor ITM de un tablero que cuelga de él ('+R.mk+' A).');
-  if(ct&&ct.amax<R.main)warn.push('El tablero comercial '+ct.marca+' '+ct.linea+' soporta hasta '+ct.amax+' A en barras y el ITM principal es de '+R.main+' A.');
+  if(effMain<R.Ia-1e-9)warn.push('La protección ('+effMain+' A) es menor que la corriente del alimentador ('+fmt(R.Ia,1)+' A): se dispararía por sobrecarga.');
+  if(effMain<R.mc)warn.push('La protección ('+effMain+' A) es menor que el mayor ITM de circuito ('+R.mc+' A): dispararía antes que el circuito.');
+  if(effMain<R.mk)warn.push('La protección ('+effMain+' A) es menor que el mayor ITM de un tablero que cuelga de él ('+R.mk+' A).');
+  if(ct&&ct.amax<effMain)warn.push('El tablero comercial '+ct.marca+' '+ct.linea+' soporta hasta '+ct.amax+' A en barras y la protección es de '+effMain+' A.');
   if(ct&&ct.vmax<R.ll)warn.push('El tablero comercial '+ct.marca+' '+ct.linea+' es máximo para '+ct.vmax+' V y este tablero opera a '+R.ll+' V.');
   if(ct&&ct.maxPol&&ct.maxPol<pl.req)warn.push('Espacios insuficientes: '+ct.marca+' '+ct.linea+' admite máx. '+ct.maxPol+' polos y se requieren '+pl.req+' ('+pl.occ+' ocupados + '+pl.res+' reserva).');
-  if(it&&Math.max(...it.aic)<icc)warn.push('Capacidad interruptiva insuficiente (Art. 110-9): '+it.marca+' '+it.modelo+' soporta máx. '+Math.max(...it.aic)+' kA AIC y el cortocircuito en '+b.id+' es de '+fmt(icc,1)+' kA.');
+  if(!isDir&&it&&Math.max(...it.aic)<icc)warn.push('Capacidad interruptiva insuficiente (Art. 110-9): '+it.marca+' '+it.modelo+' soporta máx. '+Math.max(...it.aic)+' kA AIC y el cortocircuito en '+b.id+' es de '+fmt(icc,1)+' kA.');
   return html`<div className="space-y-2"><div className=${cx(card,'p-4 flex flex-wrap items-end gap-3')}>
     <${Fld} l=${'Nombre de '+b.id}><input className=${inp} value=${b.nombre} onChange=${e=>dp({t:'tabSet',id:b.id,p:{nombre:e.target.value}})}/><//>
     <${Fld} l="Alimentado desde"><select className=${inp} value=${b.from} onChange=${e=>dp({t:'tabSet',id:b.id,p:{from:e.target.value}})}>${opts.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>
-    <${Fld} l="ITM principal (A)"><${ItmPick} val=${b.itmOv||''} auto=${R.mainAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{itmOv:v}})}/><//>
+    <${Fld} l="Conexión de entrada"><select className=${cx(inp,'!w-56')} disabled=${isBD} value=${isDir?'barras':'itm'} onChange=${e=>dp({t:'tabSet',id:b.id,p:{directoBarras:e.target.value==='barras'}})}>
+      <option value="itm">Con ITM principal</option>
+      <option value="barras">Directo a barras (block dist. / zapatas)</option>
+    </select><//>
+    ${isDir
+      ? html`<div className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">Directo a barras (sin ITM propio · protegido por ${upP} A)</div>`
+      : html`<${Fld} l="ITM principal (A)"><${ItmPick} val=${b.itmOv||''} auto=${R.mainAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{itmOv:v}})}/><//>`}
     <${Fld} l="Tablero comercial (México)"><select className=${cx(inp,'!w-56')} value=${b.catTab||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{catTab:e.target.value}})}><option value="">— Sin asignar —</option><option value="__manual__">✏ Escribir manual…</option>${tabOpts.map(x=>html`<option key=${x.id} value=${x.id}>${x.marca} · ${x.linea} (${x.amin}-${x.amax} A)${x.custom?' [Manual]':''}</option>`)}</select><//>
     ${isManTab&&html`<${Fld} l="Tablero manual (marca / modelo)"><input className=${cx(inp,'!w-56')} placeholder="Ej. Rittal VX25 800A NEMA 12" value=${b.catTabManual||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{catTabManual:e.target.value}})}/><//>`}
-    <${Fld} l="ITM principal comercial"><select className=${cx(inp,'!w-56')} value=${isManItm?'__manual__':((b.pr&&b.pr.catId)||'')} onChange=${e=>{const v=e.target.value;if(v==='__manual__')dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:'__manual__'}}});else{const sel=catItmById(v,s);dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:v,marca:sel?sel.marca+' '+sel.modelo:''}}})}}}><option value="">— Sin asignar —</option><option value="__manual__">✏ Escribir manual…</option>${(itmOpts.length?itmOpts:allI).map(x=>html`<option key=${x.id} value=${x.id}>${x.marca} · ${x.modelo} (${x.amin}-${x.amax} A)${x.custom?' [Manual]':''}</option>`)}</select><//>
-    ${isManItm&&html`<${Fld} l="ITM manual (marca / modelo)"><input className=${cx(inp,'!w-56')} placeholder="Ej. Chint NM1-250S 3P" value=${(b.pr&&b.pr.marca)||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:'__manual__',marca:e.target.value}}})}/><//>`}
+    ${!isDir&&html`<${Fld} l="ITM principal comercial"><select className=${cx(inp,'!w-56')} value=${isManItm?'__manual__':((b.pr&&b.pr.catId)||'')} onChange=${e=>{const v=e.target.value;if(v==='__manual__')dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:'__manual__'}}});else{const sel=catItmById(v,s);dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:v,marca:sel?sel.marca+' '+sel.modelo:''}}})}}}><option value="">— Sin asignar —</option><option value="__manual__">✏ Escribir manual…</option>${(itmOpts.length?itmOpts:allI).map(x=>html`<option key=${x.id} value=${x.id}>${x.marca} · ${x.modelo} (${x.amin}-${x.amax} A)${x.custom?' [Manual]':''}</option>`)}</select><//>`}
+    ${!isDir&&isManItm&&html`<${Fld} l="ITM manual (marca / modelo)"><input className=${cx(inp,'!w-56')} placeholder="Ej. Chint NM1-250S 3P" value=${(b.pr&&b.pr.marca)||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:'__manual__',marca:e.target.value}}})}/><//>`}
     <${Btn} onClick=${()=>dp({t:'tabDel',id:b.id})}>Eliminar ${b.id}<//>
     <span className="text-xs text-gray-500 font-mono">${R.f===3?'3F-4H':R.ph.length===1?'1F-2H':'1F-3H'} · ${R.ll}/${R.ln} V · Icc ${fmt(icc,1)} kA</span></div>
     <div className="text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-gray-700 flex flex-wrap gap-x-4 gap-y-1">
@@ -762,12 +771,12 @@ function Coord({s,dp,RS,TR}){
       <td className="px-3 py-1.5 font-mono">${TR.mxB} A</td>
       <td className=${cx('px-3 py-1.5 text-xs',gOk?'text-green-800':'text-red-700 font-medium')}>${gOk?'✓ Coordinado y protegido':!gAmpOk?'⚠ ITM ('+TR.pS+' A) > ampacidad cable ('+fmt(mainAmp,0)+' A): riesgo de daño al cable (Art. 240-4)':TR.pS>TR.p125?'⚠ Supera 125 % de Is ('+TR.p125+' A, Art. 450-3(b))':TR.pS<TR.Is-1e-9?'⚠ Menor que Is del transformador':'⚠ Menor que un ITM aguas abajo'}</td>
     </tr>
-    ${rows.map(([id,lv])=>{const b=s.tabs.find(t=>t.id===id),R=RS[id],isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,id,protF,defL,+s.datos.temp||30);
-      const effItm=isBD?TR.pS:R.main,condOk=effItm<=fs.amp+1e-9&&fs.parOk,badC=R.L.filter(l=>s.circ[l.id]&&s.circ[l.id].prot>s.circ[l.id].amp+1e-9).length;
-      const coordOk=isBD?(TR.pS>=R.mc&&TR.pS>=R.mk):(R.coordOk&&R.ampOk),ok=coordOk&&condOk&&!badC;
+    ${rows.map(([id,lv])=>{const b=s.tabs.find(t=>t.id===id),R=RS[id],isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,id,protF,defL,+s.datos.temp||30);
+      const effItm=isDir?protF:R.main,condOk=effItm<=fs.amp+1e-9&&fs.parOk,badC=R.L.filter(l=>s.circ[l.id]&&s.circ[l.id].prot>s.circ[l.id].amp+1e-9).length;
+      const coordOk=isDir?(effItm>=R.Ia-1e-9&&effItm>=R.mc&&effItm>=R.mk):(R.coordOk&&R.ampOk),ok=coordOk&&condOk&&!badC;
       return html`<tr key=${id} className="border-t border-gray-100">
-        <td className="px-3 py-1.5" style=${{paddingLeft:(12+lv*18)+'px'}}>${isBD?'Block de distribución ('+id+')':bn(s.tabs,id)}</td>
-        <td className="px-3 py-1.5">${isBD?html`<span className="text-xs text-gray-500 font-mono">Barras (ITM gral. ${TR.pS} A)</span>`:sel(b.itmOv,R.mainAuto,v=>dp({t:'tabSet',id,p:{itmOv:v}}))}</td>
+        <td className="px-3 py-1.5" style=${{paddingLeft:(12+lv*18)+'px'}}>${isBD?'Block de distribución ('+id+')':bn(s.tabs,id)+(b.directoBarras?' · Directo a barras':'')}</td>
+        <td className="px-3 py-1.5">${isDir?html`<span className="text-xs text-gray-500 font-mono">Directo a barras (prot. ${effItm} A)</span>`:sel(b.itmOv,R.mainAuto,v=>dp({t:'tabSet',id,p:{itmOv:v}}))}</td>
         <td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)} A</td>
         <td className="px-3 py-1.5 font-mono text-xs">${(fs.par>1?fs.par+'x ':'')+'#'+fs.cal+' Cu'}</td>
         <td className=${cx('px-3 py-1.5 font-mono',!condOk&&'text-red-700 font-medium')}>${fmt(fs.amp,0)} A</td>
@@ -1099,15 +1108,15 @@ function build(s,RS,TR){
     g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',9),Tx(cx+24,116,'Sin transformador propio: servicio en baja tension','start',9));
   }
   const draw=(id,x0,y0,fy,src)=>{
-    const R=RS[id],b=T.find(t=>t.id===id),isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:feederSpec(ex.e,id,protF,b.from==='main'||b.from[0]==='X'?10:20,+d.temp||30);
-    if(isBD){
+    const R=RS[id],b=T.find(t=>t.id===id),isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:feederSpec(ex.e,id,protF,b.from==='main'||b.from[0]==='X'?10:20,+d.temp||30);
+    if(isDir){
       g(id+'-f',false,Ln(bx,fy,bx,y0));
-      g(id+'-m',true,Tx(bx+14,y0-45,'BLOCK DE DISTRIBUCION','start',9),Tx(bx+14,y0-35,'Protegido por ITM gral. '+TR.pS+' A','start',8));
+      g(id+'-m',true,Tx(bx+14,y0-45,isBD?'BLOCK DE DISTRIBUCION':'DIRECTO A BARRAS (ZAPATAS)','start',9),Tx(bx+14,y0-35,'Protegido por ITM '+protF+' A','start',8));
     }else{
       g(id+'-f',false,Ln(bx,fy,bx,y0-60),...brk(bx,y0-60),Ln(bx,y0-34,bx,y0));
       g(id+'-m',true,Tx(bx+14,y0-50,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',9),Tx(bx+14,y0-41,bp[0],'start',8),Tx(bx+14,y0-32,bp[1],'start',8));
     }
-    if(!isBD&&b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-26,y0-52,14,9),Tx(bx-19,y0-45,'ID','middle',6));
+    if(!isDir&&b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-26,y0-52,14,9),Tx(bx-19,y0-45,'ID','middle',6));
     if(src)g(id+'-src',true,Tx(x0+w-42,y0-64,src,'end',9));
     if(fd){const sy2=bsys(T,s.cargas,d)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(protF),par=fd.par>1?fd.par+'x':'',fp=(ex.e.lines||{})[id]||{};
       const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
@@ -1487,9 +1496,9 @@ function mats(s,TR,ex,RS){
     add('i'+p+c.prot+(l.pr&&l.pr.catId?'-'+l.pr.catId:''),'ITM '+p+'P-'+c.prot+' A'+(l.pr&&l.pr.marca?' ('+l.pr.marca+')':''),'pza',1,it?it.precio:0);
     if(c.ts){add('ts'+c.ts.kn+c.ts.vs,'Transformador tipo seco '+c.ts.kn+' kVA, '+c.ts.vs.split(' ')[0],'pza',1);add('is'+l.fases+c.ts.isec,'ITM secundario '+(l.fases===3?3:2)+'P-'+c.ts.isec+' A','pza',1)}
     if(isM(l.tipo)&&l.arr!=='Tensión plena')add('a'+l.arr+l.valor+l.unidad,l.arr+' para '+l.valor+' '+l.unidad,'pza',1)});
-  s.tabs.forEach(bb=>{const t=bb.id,R=RS[t],p=R.f===3?3:2,isBD=isBlockDist(s,bb),ct=catTabById(bb.catTab,s),ctTxt=tabCatTxt(bb,s),it=catItmById(bb.pr&&bb.pr.catId,s);
+  s.tabs.forEach(bb=>{const t=bb.id,R=RS[t],p=R.f===3?3:2,isBD=isBlockDist(s,bb),isDir=isDirectBus(s,bb),ct=catTabById(bb.catTab,s),ctTxt=tabCatTxt(bb,s),it=catItmById(bb.pr&&bb.pr.catId,s);
     if(isBD){add('tb'+t,'Block de distribución '+t+' (barras '+TR.pS+' A, sin ITM propio)','pza',1)}
-    else{add('tb'+t,'Tablero '+bn(s.tabs,t)+(ctTxt?' ['+ctTxt+']':''),'pza',1,ct?ct.precio:0);add('pm'+p+R.main+(bb.pr&&bb.pr.marca?'-'+bb.pr.marca:''),'ITM principal '+p+'P-'+R.main+' A'+(bb.pr&&bb.pr.marca?' ('+bb.pr.marca+')':''),'pza',1,it?it.precio:0)}});
+    else{add('tb'+t,'Tablero '+bn(s.tabs,t)+(isDir?' (zapatas principales / directo a barras)':'')+(ctTxt?' ['+ctTxt+']':''),'pza',1,ct?ct.precio:0);if(!isDir)add('pm'+p+R.main+(bb.pr&&bb.pr.marca?'-'+bb.pr.marca:''),'ITM principal '+p+'P-'+R.main+' A'+(bb.pr&&bb.pr.marca?' ('+bb.pr.marca+')':''),'pza',1,it?it.precio:0)}});
   if(!isSinSub(s.datos)){
     add('trf','Transformador '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:'')+' ('+s.datos.kv+' kV)','pza',1);
     if(TR.mvOn)add('mv','Cable MT '+TR.mv.cls+' cal. '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns,'m',3*(+s.tr.mvL||0));
@@ -1992,7 +2001,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
 
   /* ===== PEC 7.2 Fraccion II: Cuadro de Distribucion de Cargas por Circuito ===== */
   T('PEC 7.2 Fraccion II - Cuadro de distribucion de cargas: Cargas instaladas',['No.','Carga','Tab.','Tipo','Arranque','Fases','Valor','FP','kW','kVA','I (A)'],s.cargas.map(l=>{const c=s.circ[l.id];return[CIDm[l.id],l.nombre,l.tab,l.tipo,isM(l.tipo)?l.arr:'-',l.fases,l.valor+' '+l.unidad,l.fp,f(c.kW),f(c.kVA),f(c.I)]}),1);
-  T('PEC 7.2 Fraccion II - Estructura de tableros / distribucion',['Tablero / Equipo','Tipo','Alimentado desde','Sistema','Demanda (kVA)','I alimentador (A)','ITM proteccion (A)','Equipo comercial'],s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),ctTxt=tabCatTxt(b,s);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id),isBD?'Block de distribucion':b.tipo==='TG'?'Tablero general':'Distribucion',b.from==='main'?'Transformador / acometida':b.from[0]==='X'?'Transformador '+((s.cargas.find(l=>l.id===+b.from.slice(2))||{}).nombre||''):b.from,R.ll+'/'+R.ln+' V',f(R.dem),f(R.Ia,1),isBD?TR.pS+' (ITM gral.)':R.main+(b.pr&&b.pr.marca?' ('+b.pr.marca+')':''),isBD?'Block de distribucion '+TR.pS+' A':(ctTxt||'-')]}));
+  T('PEC 7.2 Fraccion II - Estructura de tableros / distribucion',['Tablero / Equipo','Tipo','Alimentado desde','Sistema','Demanda (kVA)','I alimentador (A)','ITM proteccion (A)','Equipo comercial'],s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),ctTxt=tabCatTxt(b,s);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id),isBD?'Block de distribucion':b.tipo==='TG'?'Tablero general':'Distribucion'+(b.directoBarras?' (directo a barras)':''),b.from==='main'?'Transformador / acometida':b.from[0]==='X'?'Transformador '+((s.cargas.find(l=>l.id===+b.from.slice(2))||{}).nombre||''):b.from,R.ll+'/'+R.ln+' V',f(R.dem),f(R.Ia,1),isDir?protF+' (directo a barras)':R.main+(b.pr&&b.pr.marca?' ('+b.pr.marca+')':''),isBD?'Block de distribucion '+TR.pS+' A':(ctTxt||'-')]}));
   s.tabs.map(bb=>bb.id).forEach((t,j)=>{const R=RS[t],b=s.tabs.find(x=>x.id===t),isBD=isBlockDist(s,b),sm=q=>R.L.filter(l=>l.tipo===q).reduce((a,l)=>a+s.circ[l.id].kVA,0);
     T('PEC 7.2-II.'+(j+1)+' Carga por fase - '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t))+' (Art. 220)',['Fase','kVA','Diferencia contra el promedio'],R.ph.map(q=>[q,f(R.P[q]),R.inst?f((R.P[q]/(R.inst/R.ph.length)-1)*100,1)+' %':'0.0 %']));
     T('Resumen de '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t)),['Concepto','Resultado','Referencia'],[['Carga instalada',f(R.inst)+' kVA / '+f(R.instKW)+' kW','Art. 220-3'],['Alumbrado',f(sm('alumbrado'))+' kVA','Art. 220-12'],['Contactos',f(sm('contactos'))+' kVA','Art. 220-13'],['Motores y A/A (125 % del mayor)',f(R.L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+s.circ[l.id].kVA,0))+' kVA','Art. 430-24, 440-33'],['Otras cargas y transformadores secos',f(sm('otros')+sm('transformador seco'))+' kVA','Art. 220-14'],['Demanda maxima',f(R.dem)+' kVA','Art. 220'],['Corriente del alimentador',f(R.Ia,1)+' A','Art. 215-2'],['Interruptor de proteccion',isBD?'Protegido por ITM general '+TR.pS+' A':(R.f===3?'3P-':'2P-')+R.main+' A','Art. 215-3, 240-6'],['Desbalanceo entre fases',f(R.des,1)+' % ('+(R.des>5?'mayor a 5 %':'dentro de 5 %')+')','Criterio de diseno']])});
@@ -2043,7 +2052,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   const gAmpOk=mainTabs.length===1||mainTabs.some(b=>isBlockDist(s,b))?(TR.pS<=mainAmp+1e-9):true;
   const gTrOk=sinSub?true:(TR.pS>=TR.Is-1e-9&&TR.pS<=TR.p125);
   const gOk=TR.pS>=TR.mxB&&gAmpOk&&gTrOk;
-  T('VI.3 Coordinacion de interruptores principales y ampacidad de conductores (Art. 240-4 y 450-3)',['Nivel','ITM principal (A)','Corriente (A)','Conductor alimentador','Ampacidad corr. (A)','Mayor ITM aguas abajo (A)','Dictamen'],[['ITM general (acometida)',String(TR.pS),f(TR.Is,1)+' (Is)',mainFds.length===1?(mainFds[0].par>1?mainFds[0].par+'x ':'')+'#'+mainFds[0].cal+' Cu':'Varios',Number.isFinite(mainAmp)?f(mainAmp,0):'-',String(TR.mxB),gOk?'Coordinado y protegido':!gAmpOk?'ADVERTENCIA: ITM > ampacidad cable':TR.pS>TR.p125?'ADVERTENCIA: > 125 % Is':'ADVERTENCIA: revisar coordinacion']].concat(s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(ex.e,b.id,protF,defL,+d.temp||30),effItm=isBD?TR.pS:R.main,condOk=effItm<=fs.amp+1e-9&&fs.parOk,coordOk=isBD?(TR.pS>=R.mc&&TR.pS>=R.mk):(R.coordOk&&R.ampOk);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id)+(R.ov?' (manual)':''),isBD?'Barras (ITM gral. '+TR.pS+' A)':String(R.main),f(R.Ia,1),(fs.par>1?fs.par+'x ':'')+'#'+fs.cal+' Cu',f(fs.amp,0),String(Math.max(R.mc,R.mk)),coordOk&&condOk?'Coordinado y protegido':!condOk?'ADVERTENCIA: ITM > ampacidad cable (Art. 240-4)':'ADVERTENCIA: revisar coordinacion']})));
+  T('VI.3 Coordinacion de interruptores principales y ampacidad de conductores (Art. 240-4 y 450-3)',['Nivel','ITM principal (A)','Corriente (A)','Conductor alimentador','Ampacidad corr. (A)','Mayor ITM aguas abajo (A)','Dictamen'],[['ITM general (acometida)',String(TR.pS),f(TR.Is,1)+' (Is)',mainFds.length===1?(mainFds[0].par>1?mainFds[0].par+'x ':'')+'#'+mainFds[0].cal+' Cu':'Varios',Number.isFinite(mainAmp)?f(mainAmp,0):'-',String(TR.mxB),gOk?'Coordinado y protegido':!gAmpOk?'ADVERTENCIA: ITM > ampacidad cable':TR.pS>TR.p125?'ADVERTENCIA: > 125 % Is':'ADVERTENCIA: revisar coordinacion']].concat(s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(ex.e,b.id,protF,defL,+d.temp||30),effItm=isDir?protF:R.main,condOk=effItm<=fs.amp+1e-9&&fs.parOk,coordOk=isDir?(effItm>=R.Ia-1e-9&&effItm>=R.mc&&effItm>=R.mk):(R.coordOk&&R.ampOk);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id)+(b.directoBarras?' (directo a barras)':R.ov?' (manual)':''),isDir?'Directo a barras (prot. '+effItm+' A)':String(R.main),f(R.Ia,1),(fs.par>1?fs.par+'x ':'')+'#'+fs.cal+' Cu',f(fs.amp,0),String(Math.max(R.mc,R.mk)),coordOk&&condOk?'Coordinado y protegido':!condOk?'ADVERTENCIA: ITM > ampacidad cable (Art. 240-4)':'ADVERTENCIA: revisar coordinacion']})));
   k.H('VI.4 Calculo detallado de circuitos derivados (Art. 210, 240, 310 y 430)',0);P('Cada circuito se calcula con la corriente nominal, el factor de carga continua o de motor, la correccion por temperatura y agrupamiento, la caida de tension, la proteccion contra sobrecorriente (ITM <= ampacidad corregida) y la canalizacion.');
   s.cargas.forEach((l,i)=>{const syB=BS[l.tab],c=s.circ[l.id],kc=canal(l,c,gA(s,l)),m=isM(l.tipo),ar=ARR[l.arr]||ARR['Tensión plena'],V=c.tri||c.ll?syB.ll:syB.ln;
     const rows=[['Carga',l.valor+' '+l.unidad+', '+l.fases+'F, FP '+l.fp,f(c.kW)+' kW / '+f(c.kVA)+' kVA','-'],
