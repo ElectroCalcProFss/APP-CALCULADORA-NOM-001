@@ -80,6 +80,9 @@ const HP=[[.5,2.2],[.75,3.2],[1,4.2],[1.5,6],[2,6.8],[3,9.6],[5,15.2],[7.5,22],[
 const HP1=[[.5,4.9],[.75,6.9],[1,8],[1.5,10],[2,12],[3,17],[5,28],[7.5,40],[10,50]];
 const XL={'14':.190,'12':.177,'10':.164,'8':.171,'6':.167,'4':.157,'3':.154,'2':.148,'1/0':.144,'2/0':.141,'3/0':.138,'4/0':.135,'250':.135,'300':.135,'350':.131,'400':.131,'500':.128,'600':.128,'750':.125,'1000':.121};
 const up=(a,x)=>a.find(v=>v>=x)||a[a.length-1];
+const dn=(a,x)=>{for(let i=a.length-1;i>=0;i--)if(a[i]<=x+1e-9)return a[i];return a[0]};
+const isBlockDist=(s,b)=>!!(b&&b.tipo==='TG'&&b.from==='main'&&s&&s.tr&&s.tr.distTipo==='BD');
+const feederProt=(s,RS,TR,b)=>{const R=RS[b.id];if(!R)return 0;if(isBlockDist(s,b))return TR.pS;if(b.from==='main'&&!isSinSub(s.datos)&&s.tabs.filter(x=>x.from==='main').length===1)return Math.max(R.main,TR.pS);return R.main};
 const TABS=['Datos','Transformador','Tableros','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Catálogo','Diagrama Unifilar','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
 const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','transformador seco','otros'];
 const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
@@ -221,7 +224,7 @@ function calc(l,d,sy){
   const sm={'14':15,'12':20,'10':30};
   const trf=l.tipo==='transformador seco';let ts=null;
   if(trf){
-    const T={...TS0,...(l.ts||{})},Vs=TSV[T.vs]||TSV[TS0.vs],eta=(+T.eta||98)/100,lst=(l.fases===3?TRI:MONO).filter(x=>x>=(l.fases===3?15:5)),req=v*(1+(+T.res||0)/100),knA=up(lst,req),kn=+T.kvaOv||knA,Ip=kn*1000/(k*V),ks=l.fases===3?Math.sqrt(3):1,Is=kn*1000/(ks*Vs.ll),isecA=up(STD,1.25*Is),isec=+T.ovSec||isecA;
+    const T={...TS0,...(l.ts||{})},Vs=TSV[T.vs]||TSV[TS0.vs],eta=(+T.eta||98)/100,lst=(l.fases===3?TRI:MONO).filter(x=>x>=(l.fases===3?15:5)),req=v*(1+(+T.res||0)/100),knA=up(lst,req),kn=+T.kvaOv||knA,Ip=kn*1000/(k*V),ks=l.fases===3?Math.sqrt(3):1,Is=kn*1000/(ks*Vs.ll),isecMax=dn(STD,1.25*Is),isecA=Math.min(up(STD,Is),Math.max(isecMax,up(STD,Is))),isec=+T.ovSec||isecA;
     const ampSOf=r=>Math.min(r[2]*ftc(+d.temp,75),r[2]);
     const rc=CT.find(r=>ampSOf(r)>=Math.max(1.25*Is,isec)-1e-9&&!(sm[r[0]]&&isec>sm[r[0]]))||CT[CT.length-1];
     ts={kn,knA,req,Ip,Is,eta,vs:T.vs,Vsll:Vs.ll,isec,isecA,calS:rc[0],ampS:ampSOf(rc),gnS:gnd(isec),z:+T.z||4,isc:Is/((+T.z||4)/100),pri:Ip<9?1.67:1.25};
@@ -316,8 +319,11 @@ function trafo(RS,d,tr,s){
   let sk=0,sv=0;const bsM=bsys(s.tabs,s.cargas,d);
   s.cargas.filter(l=>bsM[l.tab]===sy).forEach(l=>{const c=s.circ[l.id],K=isM(l.tipo)?(l.arr==='Variador de frecuencia'?+tr.kf:+tr.ko):l.tipo==='alumbrado'?+tr.ka:l.tipo==='contactos'?+tr.kc:+tr.ko;sk+=c.kVA*K;sv+=c.kVA});
   const Ks=sv?sk/sv:1,Kr=up(KR,Ks),auto=up(lst,req),sel=+tr.kvaOv||auto,f=f3?Math.sqrt(3):1,Is=sel*1000/(f*sy.ll),Ip=sel/(f*(+d.kv)),Z=+tr.z||5;
-  const mxB=Math.max(0,...s.tabs.filter(b=>b.from==='main').map(b=>RS[b.id]?RS[b.id].main:0)),p125=up(STD,1.25*Is),pSa=up(STD,Math.max(1.25*Is,mxB));
-  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,mxB,pP:2.5*Ip,mv:mvCable(tr,d,Ip),mvOn:tr.sub==='Pedestal'};
+  const mxB=Math.max(0,...s.tabs.filter(b=>b.from==='main').map(b=>{const R=RS[b.id];if(!R)return 0;return isBlockDist(s,b)?Math.max(R.mc,R.mk):R.main}));
+  const p125=dn(STD,1.25*Is),pNom=up(STD,Is),sinSub=isSinSub(d),demI=dem*1000/(f*sy.ll);
+  const pBase=sinSub?up(STD,Math.max(demI,mxB)):up(STD,Math.max(Is,mxB));
+  const pSa=sinSub?pBase:Math.min(pBase,Math.max(p125,pNom));
+  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,pNom,mxB,pP:2.5*Ip,mv:mvCable(tr,d,Ip),mvOn:tr.sub==='Pedestal'};
 }
 
 /* ---------- Estado global (useReducer) ---------- */
@@ -339,7 +345,7 @@ const cargas0=[
   C(14,'Contactos servicio','TD-2','contactos',1,'C',1800,'VA',.9,18)];
 const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F-4H',kv:'23',inmueble:'Industrial',alt:1800,temp:35};
 const isSinSub=d=>d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda');
-const tr0={kSel:'1',sub:'Pedestal',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
+const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
 const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
   f:{inc:false,lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',renderImg:''},
   c:{fo:'0.95',fm:''},
@@ -654,36 +660,57 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
     ${ct?html`<div className="text-xs bg-green-50/70 border border-green-200 rounded-lg px-3 py-2 text-green-900"><strong>Equipo asignado:</strong> ${ct.marca} ${ct.linea} (${ct.sub}) · Barras ${ct.amin}–${ct.amax} A · Hasta ${ct.vmax} V · ${ct.esp} · ${ct.nema} · Interruptores compatibles: ${ct.itm} · ${ct.norma}.</div>`:isManTab&&b.catTabManual?html`<div className="text-xs bg-green-50/70 border border-green-200 rounded-lg px-3 py-2 text-green-900"><strong>Tablero manual asignado:</strong> ${b.catTabManual}</div>`:''}
     ${warn.length?html`<${Msg} ok=${false}>${warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`:html`<div className="text-xs text-gray-500">✓ Coordinado: alimentador ${fmt(R.Ia,1)} A · mayor ITM de circuito ${R.mc} A${R.mk?' · mayor ITM de tablero hijo '+R.mk+' A':''} · ITM principal ${R.main} A${R.ov?' (manual)':''}.</div>`}</div>`;
 }
-function FeedersPanel({s,dp,RS}){
-  const lines=(s.ex.e&&s.ex.e.lines)||{},sys=bsys(s.tabs,s.cargas,s.datos);
+function FeedersPanel({s,dp,RS,TR}){
+  const lines=(s.ex.e&&s.ex.e.lines)||{},sys=bsys(s.tabs,s.cargas,s.datos),distTipo=(s.tr&&s.tr.distTipo)||'TG';
   const setL=(bid,p)=>dp({t:'ex',k:'e',p:{lines:{...lines,[bid]:{...(lines[bid]||{}),...p}}}});
   return html`<div className=${cx(card,'overflow-x-auto')}>
-    <div className="p-3 border-b border-gray-100"><div className="text-sm font-semibold text-green-900">Alimentadores de tableros (Art. 215-2 y 110-14(c) · Ampacidad, caída de tensión y canalización)</div>
-    <div className="text-xs text-gray-500">Elige aislamiento, temperatura de terminales (60, 75 o 90 °C según Art. 110-14(c)), longitud y calibre de cada alimentador (se sincroniza con Unifilar, Cortocircuito y Plano de planta). Recomendación NOM: máx. 2 % en alimentador y 5 % total.</div></div>
-    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Alimentador','I alim. (A)','ITM (A)','Long. (m)','Aislamiento','Temp. term.','Calibre Cu','Tierra','Canalización','Caída alim.','Mayor deriv.','Caída total','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <div className="p-3 border-b border-gray-100 flex flex-wrap items-end justify-between gap-3">
+      <div><div className="text-sm font-semibold text-green-900">Alimentadores de tableros (Art. 215-2, 110-14(c) y 310-10(h) · Ampacidad, paralelo, caída y canalización)</div>
+      <div className="text-xs text-gray-500">Elige tablero general o block de distribución, conductores en paralelo (≥ 1/0 AWG, Art. 310-10(h)), aislamiento, temperatura de terminales, longitud y calibre (sincronizado con Unifilar, Cortocircuito, Plano y Memoria). Máx. 2 % en alimentador y 5 % total.</div></div>
+      <div className="flex items-end gap-2 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5">
+        <${Fld} l="Distribución principal"><select className=${cx(inp,'!w-52')} value=${distTipo} onChange=${e=>dp({t:'tr',p:{distTipo:e.target.value}})}>
+          <option value="TG">Tablero general (TG con ITM)</option>
+          <option value="BD">Block de distribución (barras)</option>
+        </select><//>
+      </div>
+    </div>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Alimentador','I alim. (A)','ITM prot. (A)','Long. (m)','Aislamiento','Temp. term.','Cond./fase','Calibre Cu','Tierra','Canalización','Caída alim.','Mayor deriv.','Caída total','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
     <tbody>${s.tabs.map(b=>{
-      const R=RS[b.id],sy=sys[b.id],defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,b.id,R.main,defL,+s.datos.temp||30);
-      const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gn=gnd(R.main),par=fs.par>1?fs.par+'x ':'';
-      const nf=sy.f===3?3:(R.ph.length===1?1:2),nn=sy.f===3?1:(R.ph.length===1?1:1);
-      const A=(nf+nn)*ao(fs.cal,fs.ais)*fs.par+ao(gn,'THW'),tb=tubeFor(A,(nf+nn)*fs.par+1,'EMT');
-      const big=(KCM[fs.cal]||parseFloat(fs.cal))>=250||fs.par>1;
+      const R=RS[b.id],sy=sys[b.id],defL=b.from==='main'||b.from[0]==='X'?10:20,protF=feederProt(s,RS,TR,b),fs=feederSpec(s.ex.e,b.id,protF,defL,+s.datos.temp||30);
+      const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gn=gnd(protF),par=fs.par>1?fs.par+'x ':'';
+      const nf=sy.f===3?3:(R.ph.length===1?1:2),nn=sy.f===3?1:1,fp=lines[b.id]||{};
+      const cn=feederCanal(fp,fs,nf,nn,gn);
       const eA=(sy.f===3?Math.sqrt(3):2)*R.Ia*(row[7]*.9+(XL[fs.cal]||.13)*.436)*fs.len/1000/fs.par/sy.ll*100;
-      const eC=Math.max(0,...R.L.map(l=>s.circ[l.id]?s.circ[l.id].e:0)),eTot=eA+eC,ok=eA<=2&&eTot<=5&&fs.amp>=R.Ia-1e-9&&fs.amp>=R.main-1e-9;
-      const fp=lines[b.id]||{};
+      const eC=Math.max(0,...R.L.map(l=>s.circ[l.id]?s.circ[l.id].e:0)),eTot=eA+eC;
+      const ok=eA<=2&&eTot<=5&&fs.amp>=R.Ia-1e-9&&fs.amp>=protF-1e-9&&fs.parOk&&cn.ok;
+      const fromLbl=b.from==='main'?'Acometida':(isBlockDist(s,s.tabs.find(x=>x.id===b.from))?'Block dist. ('+b.from+')':b.from);
+      const toLbl=isBlockDist(s,b)?'Block dist. ('+b.id+')':b.id;
       return html`<tr key=${b.id} className="border-t border-gray-100">
-        <td className="px-3 py-1.5 whitespace-nowrap font-medium">${b.from==='main'?'Acometida':b.from} → ${b.id}</td>
+        <td className="px-3 py-1.5 whitespace-nowrap font-medium">${fromLbl} → ${toLbl}</td>
         <td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)}</td>
-        <td className="px-3 py-1.5 font-mono">${R.main}</td>
+        <td className="px-3 py-1.5 font-mono">${protF}${isBlockDist(s,b)?html`<div className="text-[10px] text-gray-500">ITM gral.</div>`:''}</td>
         <td className="px-3 py-1.5 w-20"><input type="number" className=${cx(inp,'!w-20')} value=${fp.len!=null&&fp.len!==''?fp.len:defL} onChange=${e=>setL(b.id,{len:e.target.value})}/></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-36')} value=${fs.ais} onChange=${e=>setL(b.id,{ais:e.target.value,cal:''})}>${Object.keys(INS).map(k=>html`<option key=${k} value=${k}>${k} (${INS[k][0]} °C)</option>`)}</select></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${String(fs.tReq)} onChange=${e=>setL(b.id,{tTerm:e.target.value,cal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
-        <td className="px-3 py-1.5"><select className=${cx(inp,'!w-28')} value=${fp.cal||''} onChange=${e=>setL(b.id,{cal:e.target.value})}><option value="">Auto (${par}#${fs.cal})</option>${CT.map(r=>html`<option key=${r[0]} value=${r[0]}>#${r[0]}</option>`)}</select><div className=${cx('text-[10px] font-mono',fs.amp<R.main-1e-9?'text-red-700 font-medium':'text-gray-500')}>${fmt(fs.amp,0)} A @ ${fs.tLim}°C</div></td>
-        <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">#${gn} Cu</td>
-        <td className="px-3 py-1.5 text-xs whitespace-nowrap">${big?'Charola escalerilla':'EMT '+tb[0]+'" ('+tb[1]+' mm)'}</td>
+        <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${fp.par||''} onChange=${e=>setL(b.id,{par:e.target.value,cal:''})}><option value="">Auto (${fs.par}x)</option>${[1,2,3,4,5,6].map(n=>html`<option key=${n} value=${n}>${n}x</option>`)}</select></td>
+        <td className="px-3 py-1.5"><select className=${cx(inp,'!w-28')} value=${fp.cal||''} onChange=${e=>setL(b.id,{cal:e.target.value})}><option value="">Auto (${par}#${fs.cal})</option>${CT.map(r=>html`<option key=${r[0]} value=${r[0]}>#${r[0]}</option>`)}</select><div className=${cx('text-[10px] font-mono',fs.amp<protF-1e-9||!fs.parOk?'text-red-700 font-medium':'text-gray-500')}>${fmt(fs.amp,0)} A @ ${fs.tLim}°C${fs.par>1?' ('+fs.par+'x)':''}</div></td>
+        <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">${fs.par>1?fs.par+'x ':''}#${gn} Cu</td>
+        <td className="px-3 py-1.5 space-y-1 min-w-[11rem]">
+          <select className=${cx(inp,'!w-40 text-xs')} value=${fp.canal||''} onChange=${e=>setL(b.id,{canal:e.target.value,tub:'',chW:''})}>
+            <option value="">Auto (${cn.tipoAuto})</option>
+            <option value="EMT">Tubo EMT (Art. 358)</option>
+            <option value="PVC">Tubo PVC C40 (Art. 352)</option>
+            <option value="PGG">Tubo PGG / RMC (Art. 344)</option>
+            <option value="Charola">Charola escalerilla (Art. 392)</option>
+          </select>
+          ${cn.tipo==='Charola'
+            ? html`<select className=${cx(inp,'!w-40 text-xs')} value=${fp.chW||''} onChange=${e=>setL(b.id,{chW:e.target.value})}><option value="">Auto (${cn.wAuto}" ancho)</option>${CH_W.map(w=>html`<option key=${w} value=${w}>Charola ${w}" (${Math.round(w*25.4)} mm)</option>`)}</select>`
+            : html`<select className=${cx(inp,'!w-40 text-xs')} value=${fp.tub||''} onChange=${e=>setL(b.id,{tub:e.target.value})}><option value="">Auto (${fs.par>1?fs.par+'x ':''}${cn.tubAuto[0]}" · ${cn.tubAuto[1]} mm)</option>${DN.map(d=>html`<option key=${d[0]} value=${d[0]}>${fs.par>1?fs.par+'x ':''}${d[0]}" (${d[1]} mm)</option>`)}</select><div className=${cx('text-[10px] font-mono',!cn.ok?'text-red-700 font-medium':'text-gray-500')}>Ocup.: ${fmt(cn.fill,1)} % / ${fmt(cn.lim,0)} %</div>`}
+        </td>
         <td className=${cx('px-3 py-1.5 font-mono',eA>2?'text-red-700 font-medium':'')}>${fmt(eA,2)} %</td>
         <td className="px-3 py-1.5 font-mono">${fmt(eC,2)} %</td>
         <td className=${cx('px-3 py-1.5 font-mono',eTot>5?'text-red-700 font-medium':'')}>${fmt(eTot,2)} %</td>
-        <td className=${cx('px-3 py-1.5 text-xs whitespace-nowrap',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Cumple':fs.amp<R.main-1e-9?'⚠ ITM > ampacidad':fs.amp<R.Ia-1e-9?'⚠ Ampacidad baja':eA>2?'⚠ Alim. > 2 %':'⚠ Total > 5 %'}</td>
+        <td className=${cx('px-3 py-1.5 text-xs whitespace-nowrap',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Cumple':!fs.parOk?'⚠ Paralelo < 1/0 AWG (310-10(h))':fs.amp<protF-1e-9?'⚠ ITM > ampacidad cable':fs.amp<R.Ia-1e-9?'⚠ Ampacidad baja':!cn.ok?(cn.tipo==='Charola'?'⚠ Charola insuficiente':'⚠ Ocupación tubo > '+fmt(cn.lim,0)+' %'):eA>2?'⚠ Alim. > 2 %':'⚠ Total > 5 %'}</td>
       </tr>`;
     })}</tbody></table></div>`;
 }
@@ -691,12 +718,38 @@ function Coord({s,dp,RS,TR}){
   const rows=[],walk=(id,lv)=>{rows.push([id,lv]);s.tabs.filter(t=>t.from===id).forEach(c=>walk(c.id,lv+1))};
   s.tabs.filter(t=>t.from==='main').forEach(t=>walk(t.id,1));s.tabs.filter(t=>t.from[0]==='X').forEach(t=>walk(t.id,1));
   const sel=(val,auto,fn)=>html`<select className=${cx(inp,'!w-32')} value=${val||''} onChange=${e=>fn(e.target.value)}><option value="">Auto (${auto} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select>`;
-  const gOk=TR.pS>=TR.mxB;
+  const mainTabs=s.tabs.filter(b=>b.from==='main'),mainFds=mainTabs.map(b=>feederSpec(s.ex.e,b.id,feederProt(s,RS,TR,b),10,+s.datos.temp||30));
+  const mainAmp=mainFds.length?Math.min(...mainFds.map(f=>f.amp)):Infinity;
+  const mainCondTxt=mainFds.length===1?(mainFds[0].par>1?mainFds[0].par+'x ':'')+'#'+mainFds[0].cal+' Cu':'Varios ('+mainFds.length+')';
+  const gAmpOk=mainTabs.length===1||mainTabs.some(b=>isBlockDist(s,b))?(TR.pS<=mainAmp+1e-9):true;
+  const gTrOk=isSinSub(s.datos)?true:(TR.pS>=TR.Is-1e-9&&TR.pS<=TR.p125);
+  const gOk=TR.pS>=TR.mxB&&gAmpOk&&gTrOk;
   return html`<div className=${cx(card,'overflow-x-auto')}>
-    <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-gray-100"><div><div className="text-sm font-semibold text-green-900">Coordinación de interruptores principales</div><div className="text-xs text-gray-500">Cada principal no debe ser menor que los interruptores que cuelgan de él. Cambia cualquier capacidad a mano o vuelve a Auto.</div></div><${Btn} onClick=${()=>dp({t:'coordAuto'})}>Coordinar todo (Auto)<//></div>
-    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Nivel','ITM principal','Corriente del alimentador','Mayor ITM de circuito','Mayor ITM de tablero hijo','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
-    <tbody><tr className="border-t border-gray-100"><td className="px-3 py-1.5 font-medium">ITM general (acometida)</td><td className="px-3 py-1.5">${sel(s.tr.itmOv,TR.pSa,v=>dp({t:'tr',p:{itmOv:v}}))}</td><td className="px-3 py-1.5 font-mono">${fmt(TR.Is,0)} A (Is)</td><td className="px-3 py-1.5">–</td><td className="px-3 py-1.5 font-mono">${TR.mxB} A</td><td className=${cx('px-3 py-1.5 text-xs',gOk?'text-green-800':'text-red-700 font-medium')}>${gOk?'✓ Coordinado':'⚠ Menor que un ITM de tablero'}${TR.pS>TR.p125?' · supera 125 % de Is':''}</td></tr>
-    ${rows.map(([id,lv])=>{const R=RS[id],ok=R.coordOk&&R.ampOk;return html`<tr key=${id} className="border-t border-gray-100"><td className="px-3 py-1.5" style=${{paddingLeft:(12+lv*18)+'px'}}>${bn(s.tabs,id)}</td><td className="px-3 py-1.5">${sel((s.tabs.find(t=>t.id===id)||{}).itmOv,R.mainAuto,v=>dp({t:'tabSet',id,p:{itmOv:v}}))}</td><td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)} A</td><td className="px-3 py-1.5 font-mono">${R.mc||'–'}${R.mc?' A':''}</td><td className="px-3 py-1.5 font-mono">${R.mk?R.mk+' A':'–'}</td><td className=${cx('px-3 py-1.5 text-xs',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Coordinado':!R.ampOk?'⚠ Menor que su corriente':'⚠ Menor que un ITM aguas abajo'}${R.ov?' · manual':''}</td></tr>`})}</tbody></table></div>`;
+    <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-gray-100"><div><div className="text-sm font-semibold text-green-900">Coordinación de interruptores principales y ampacidad (Art. 240-4 y 450-3)</div><div className="text-xs text-gray-500">Cada principal no debe ser menor que los interruptores aguas abajo ni superar la ampacidad corregida de su conductor alimentador.</div></div><${Btn} onClick=${()=>dp({t:'coordAuto'})}>Coordinar todo (Auto)<//></div>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Nivel','ITM principal','Corriente (A)','Conductor alimentador','Ampacidad corr. (A)','Mayor ITM circuito','Mayor ITM hijo','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody><tr className="border-t border-gray-100">
+      <td className="px-3 py-1.5 font-medium">ITM general (acometida)</td>
+      <td className="px-3 py-1.5">${sel(s.tr.itmOv,TR.pSa,v=>dp({t:'tr',p:{itmOv:v}}))}</td>
+      <td className="px-3 py-1.5 font-mono">${fmt(TR.Is,0)} A (Is)</td>
+      <td className="px-3 py-1.5 font-mono text-xs">${mainCondTxt}</td>
+      <td className=${cx('px-3 py-1.5 font-mono',!gAmpOk&&'text-red-700 font-medium')}>${Number.isFinite(mainAmp)?fmt(mainAmp,0)+' A':'–'}</td>
+      <td className="px-3 py-1.5">–</td>
+      <td className="px-3 py-1.5 font-mono">${TR.mxB} A</td>
+      <td className=${cx('px-3 py-1.5 text-xs',gOk?'text-green-800':'text-red-700 font-medium')}>${gOk?'✓ Coordinado y protegido':!gAmpOk?'⚠ ITM ('+TR.pS+' A) > ampacidad cable ('+fmt(mainAmp,0)+' A): riesgo de daño al cable (Art. 240-4)':TR.pS>TR.p125?'⚠ Supera 125 % de Is ('+TR.p125+' A, Art. 450-3(b))':TR.pS<TR.Is-1e-9?'⚠ Menor que Is del transformador':'⚠ Menor que un ITM aguas abajo'}</td>
+    </tr>
+    ${rows.map(([id,lv])=>{const b=s.tabs.find(t=>t.id===id),R=RS[id],isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,id,protF,defL,+s.datos.temp||30);
+      const effItm=isBD?TR.pS:R.main,condOk=effItm<=fs.amp+1e-9&&fs.parOk,badC=R.L.filter(l=>s.circ[l.id]&&s.circ[l.id].prot>s.circ[l.id].amp+1e-9).length;
+      const coordOk=isBD?(TR.pS>=R.mc&&TR.pS>=R.mk):(R.coordOk&&R.ampOk),ok=coordOk&&condOk&&!badC;
+      return html`<tr key=${id} className="border-t border-gray-100">
+        <td className="px-3 py-1.5" style=${{paddingLeft:(12+lv*18)+'px'}}>${isBD?'Block de distribución ('+id+')':bn(s.tabs,id)}</td>
+        <td className="px-3 py-1.5">${isBD?html`<span className="text-xs text-gray-500 font-mono">Barras (ITM gral. ${TR.pS} A)</span>`:sel(b.itmOv,R.mainAuto,v=>dp({t:'tabSet',id,p:{itmOv:v}}))}</td>
+        <td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)} A</td>
+        <td className="px-3 py-1.5 font-mono text-xs">${(fs.par>1?fs.par+'x ':'')+'#'+fs.cal+' Cu'}</td>
+        <td className=${cx('px-3 py-1.5 font-mono',!condOk&&'text-red-700 font-medium')}>${fmt(fs.amp,0)} A</td>
+        <td className="px-3 py-1.5 font-mono">${R.mc||'–'}${R.mc?' A':''}</td>
+        <td className="px-3 py-1.5 font-mono">${R.mk?R.mk+' A':'–'}</td>
+        <td className=${cx('px-3 py-1.5 text-xs',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Coordinado y protegido':!fs.parOk?'⚠ Paralelo < 1/0 AWG (Art. 310-10(h))':!condOk?'⚠ ITM ('+effItm+' A) > ampacidad cable ('+fmt(fs.amp,0)+' A): el cable se quemará (Art. 240-4)':badC?'⚠ '+badC+' circuito(s) con ITM > ampacidad del cable':!R.ampOk?'⚠ Menor que su corriente':'⚠ Menor que un ITM aguas abajo'}${!isBD&&R.ov?' · manual':''}</td>
+      </tr>`})}</tbody></table></div>`;
 }
 function Tableros({s,dp,RS,TR,tb,setTb}){
   tb=RS[tb]?tb:s.tabs[0].id;
@@ -705,7 +758,7 @@ function Tableros({s,dp,RS,TR,tb,setTb}){
     <${BoardManager} s=${s} dp=${dp} RS=${RS} tb=${tb} setTb=${setTb}/>
     <div className="text-sm font-semibold text-green-900">Configuración de ${bn(s.tabs,tb)}</div>
     <${BoardBar} s=${s} dp=${dp} tb=${tb} setTb=${setTb} R=${R} RS=${RS} TR=${TR}/>
-    <${FeedersPanel} s=${s} dp=${dp} RS=${RS}/>
+    <${FeedersPanel} s=${s} dp=${dp} RS=${RS} TR=${TR}/>
     <${Coord} s=${s} dp=${dp} RS=${RS} TR=${TR}/>
   </div>`;
 }
@@ -979,7 +1032,7 @@ function Trafo({TR,RS,s,dp}){
         <${Stat} l=${'I secundaria ('+d.tension+')'} v=${fmt(TR.Is,0)} u="A"/>
         <div className=${cx(card,'p-4')}><${Fld} l="ITM principal general (acometida)"><select className=${inp} value=${tr.itmOv} onChange=${e=>st({itmOv:e.target.value})}><option value="">Auto (${TR.pSa} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select><//></div>
         <${Stat} l=${'I de cortocircuito (Z '+TR.Z+' %)'} v=${fmt(TR.Isc/1000,1)} u="kA"/></div>
-      ${TR.pS<TR.mxB?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) es menor que el mayor ITM de tablero (${TR.mxB} A): se dispararía antes que ellos. Súbelo o vuelve a Auto.<//>`:TR.pS>TR.p125?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) supera el 125 % de la corriente secundaria (${TR.p125} A, Art. 450-3(b)). Verifica que sea necesario para coordinar con los tableros.<//>`:html`<${Msg} ok=${true}>✓ El ITM principal (${TR.pS} A) no es menor que ningún interruptor de tablero (mayor: ${TR.mxB} A).<//>`}<//>
+      ${TR.pS<TR.Is-1e-9?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) es menor que la corriente nominal secundaria del transformador (${fmt(TR.Is,1)} A): se disparará por carga normal.<//>`:TR.pS<TR.mxB?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) es menor que el mayor ITM de tablero (${TR.mxB} A): se dispararía antes que ellos. Revisa la capacidad del transformador o los ITM aguas abajo.<//>`:TR.pS>TR.p125?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A = ${fmt(TR.pS/TR.Is*100,1)} % de Is) supera el 125 % de la corriente secundaria (${fmt(1.25*TR.Is,1)} A; máx. normalizado ${TR.p125} A, Art. 450-3(b)): riesgo de daño al transformador.<//>`:html`<${Msg} ok=${true}>✓ El ITM principal (${TR.pS} A = ${fmt(TR.pS/TR.Is*100,1)} % de Is) protege al transformador (máx. 125 % = ${TR.p125} A, Art. 450-3(b)) y coordina con los tableros (mayor: ${TR.mxB} A).<//>`}<//>
     <${Sec} n="4" t="Tableros alimentados">
       <div className=${cx(card,'overflow-x-auto')}><table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Tablero','Demanda (kVA)','I alimentador (A)','ITM principal (A)','Desbalance'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
       <tbody>${s.tabs.map(bb=>bb.id).map(t=>html`<tr key=${t} className="border-t border-gray-100"><td className="px-3 py-1.5">${bn(s.tabs,t)}</td><td className="px-3 py-1.5 font-mono">${fmt(RS[t].dem)}</td><td className="px-3 py-1.5 font-mono">${fmt(RS[t].Ia,1)}</td><td className="px-3 py-1.5 font-mono">${RS[t].main}</td><td className=${cx('px-3 py-1.5',RS[t].des>5?'text-red-700 font-medium':'text-green-800')}>${fmt(RS[t].des,1)} %</td></tr>`)}</tbody></table></div><//>
@@ -1021,14 +1074,19 @@ function build(s,RS,TR){
     g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',9),Tx(cx+24,116,'Sin transformador propio: servicio en baja tension','start',9));
   }
   const draw=(id,x0,y0,fy,src)=>{
-    const R=RS[id],b=T.find(t=>t.id===id),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:null;
-    g(id+'-f',false,Ln(bx,fy,bx,y0-60),...brk(bx,y0-60),Ln(bx,y0-34,bx,y0));
-    g(id+'-m',true,Tx(bx+14,y0-50,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',9),Tx(bx+14,y0-41,bp[0],'start',8),Tx(bx+14,y0-32,bp[1],'start',8));
-    if(b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-26,y0-52,14,9),Tx(bx-19,y0-45,'ID','middle',6));
+    const R=RS[id],b=T.find(t=>t.id===id),isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:feederSpec(ex.e,id,protF,b.from==='main'||b.from[0]==='X'?10:20,+d.temp||30);
+    if(isBD){
+      g(id+'-f',false,Ln(bx,fy,bx,y0));
+      g(id+'-m',true,Tx(bx+14,y0-45,'BLOCK DE DISTRIBUCION','start',9),Tx(bx+14,y0-35,'Protegido por ITM gral. '+TR.pS+' A','start',8));
+    }else{
+      g(id+'-f',false,Ln(bx,fy,bx,y0-60),...brk(bx,y0-60),Ln(bx,y0-34,bx,y0));
+      g(id+'-m',true,Tx(bx+14,y0-50,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',9),Tx(bx+14,y0-41,bp[0],'start',8),Tx(bx+14,y0-32,bp[1],'start',8));
+    }
+    if(!isBD&&b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-26,y0-52,14,9),Tx(bx-19,y0-45,'ID','middle',6));
     if(src)g(id+'-src',true,Tx(x0+w-42,y0-64,src,'end',9));
-    if(fd){const sy2=bsys(T,s.cargas,d)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(R.main),par=fd.par>1?fd.par+'x':'',big=(KCM[fd.cal]||parseFloat(fd.cal))>=250||fd.par>1;
-      const A=(svc.nf+svc.n)*ao(fd.cal,'THW')*fd.par+ao(gn,'THW'),tb=tubeFor(A,(svc.nf+svc.n)*fd.par+1,'EMT'),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
-      g(id+'-fc',true,Tx(bx+8,fy+12,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+21,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',8),Tx(bx+8,fy+30,'Puesta a tierra: 1#'+gn+' AWG','start',8),Tx(bx+8,fy+39,(big?'Charola tipo escalerilla':'EMT '+tb[1]+' mm ('+tb[0]+' pulg)')+' · L = '+fd.len+' m','start',8),Tx(bx+8,fy+48,'dV = '+fmt(dr,2)+' % '+(dr<=3?'<= 3 %':'> 3 % (!)'),'start',8))}
+    if(fd){const sy2=bsys(T,s.cargas,d)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(protF),par=fd.par>1?fd.par+'x':'',fp=(ex.e.lines||{})[id]||{};
+      const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
+      g(id+'-fc',true,Tx(bx+8,fy+12,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',8),Tx(bx+8,fy+21,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',8),Tx(bx+8,fy+30,'Puesta a tierra: '+(fd.par>1?fd.par+'x':'')+'1#'+gn+' AWG','start',8),Tx(bx+8,fy+39,cn.txt+' · L = '+fd.len+' m','start',8),Tx(bx+8,fy+48,'dV = '+fmt(dr,2)+' % '+(dr<=2?'<= 2 %':'> 2 % (!)'),'start',8))}
     const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
     g(id+'-n',true,Tx(x0+4,y0-10,'Dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',10));
     if(sinT&&b.from==='main')g(id+'-cc',true,Tx(x0,y0-22,'Centro de carga '+polos+' polos · barras '+busA+' A','start',9));
@@ -1054,7 +1112,7 @@ function build(s,RS,TR){
     });
     const bb=Math.max(my,y0+78)+6;my=bb;
     const ctTxt=tabCatTxt(b,s);
-    g(id+'-box',false,Re(x0-6,y0-78,w-30,bb-(y0-78)),Tx(x0+4,y0-64,bn(T,id)+(ctTxt?' · '+ctTxt:''),'start',11));
+    g(id+'-box',false,Re(x0-6,y0-78,w-30,bb-(y0-78)),Tx(x0+4,y0-64,(isBD?'BLOCK DE DISTRIBUCION ('+id+')':bn(T,id))+(ctTxt&&!isBD?' · '+ctTxt:''),'start',11));
     let xc=x0+m.wo;
     xkids(id).forEach((o,ki)=>{
       const lx=x0+PI*(R.L.indexOf(o.l)+.5);
@@ -1249,10 +1307,27 @@ function cids(s){let c=0,m=0,t=0;const o={};s.cargas.forEach(l=>{if(l.tipo==='tr
 function feederSpec(e,bid,main,def,tempAmb=30){
   const fp=(e.lines||{})[bid]||{},len=+fp.len||def,ais=INS[fp.ais]?fp.ais:'THW-LS',col=INS[ais][0],tReq=+fp.tTerm||75,tLim=Math.min(col,tReq);
   const ix=col===60?1:col===75?2:3,ixLim=tLim===60?1:tLim===75?2:3,ft=ftc(tempAmb,col)||1,ampOf=q=>Math.min(q[ix]*ft,q[ixLim]),sm={'14':15,'12':20,'10':30};
+  const i10=CT.findIndex(q=>q[0]==='1/0');
   let cal=fp.cal,par=+fp.par||0;
-  if(!cal){const mxA=ampOf(CT[CT.length-1]);if(!par&&main>mxA)par=Math.ceil(main/mxA);const pUse=par||1;const r=CT.find(q=>ampOf(q)*pUse>=main-1e-9&&!(pUse===1&&sm[q[0]]&&main>sm[q[0]]))||CT[CT.length-1];cal=r[0]}
-  par=par||1;const row=CT.find(q=>q[0]===cal)||CT[CT.length-1];
-  return{R:row[7]*len/1000/par,X:(XL[cal]||.13)*len/1000/par,cal,par,len,ais,col,tReq,tLim,amp:ampOf(row)*par}
+  if(!cal){const mxA=ampOf(CT[CT.length-1]);if(!par&&main>mxA)par=Math.ceil(main/mxA);const pUse=par||1;const r=CT.find((q,idx)=>(pUse===1||idx>=i10)&&ampOf(q)*pUse>=main-1e-9&&!(pUse===1&&sm[q[0]]&&main>sm[q[0]]))||CT[CT.length-1];cal=r[0]}
+  par=par||1;const cIdx=CT.findIndex(q=>q[0]===cal),row=cIdx>=0?CT[cIdx]:CT[CT.length-1],parOk=par<=1||(cIdx>=i10);
+  return{R:row[7]*len/1000/par,X:(XL[cal]||.13)*len/1000/par,cal,par,parOk,len,ais,col,tReq,tLim,amp:ampOf(row)*par}
+}
+const CH_W=[6,9,12,18,24];
+function feederCanal(fp,fs,nf,nn,gn){
+  fp=fp||{};
+  const big=(KCM[fs.cal]||parseFloat(fs.cal))>=250,tipoAuto=big?'Charola':'EMT',tipo=fp.canal||tipoAuto;
+  const nCond1=nf+nn+1,A1=(nf+nn)*ao(fs.cal,fs.ais)+ao(gn,'THW');
+  if(tipo==='Charola'){
+    const Aall=A1*fs.par,wMin=Math.max(6,Math.ceil((Aall/1600)*1.25));
+    const wAuto=CH_W.find(w=>w>=wMin)||CH_W[CH_W.length-1],wSel=+fp.chW||wAuto;
+    return{tipo,tipoAuto,txt:'Charola escalerilla '+wSel+'"',short:'Charola '+wSel+'"',fill:0,lim:100,ok:wSel>=wAuto,wAuto,wSel,tb:null,tubAuto:null};
+  }
+  const tKey=tipo==='PVC'?'PVC':'EMT',ar=TUB[tKey].map(d=>Math.PI/4*d*d),lim=nCond1===1?.53:nCond1===2?.31:.4;
+  let mi=ar.findIndex(a=>A1<=a*lim);if(mi<0)mi=ar.length-1;
+  const ovI=fp.tub?DN.findIndex(d=>d[0]===fp.tub):-1,si=ovI>=0?ovI:mi,tb=DN[si];
+  const fill=A1/ar[si]*100,ok=fill<=lim*100+1e-9,pfx=fs.par>1?fs.par+'x ':'';
+  return{tipo,tipoAuto,txt:pfx+tipo+' '+tb[0]+'" ('+tb[1]+' mm)',short:pfx+tipo+' '+tb[0]+'"',fill,lim:lim*100,ok,tb,tubAuto:DN[mi],si,mi};
 }
 /* ---------- Estudios para proyectos de más de 100 kW: cortocircuito (IEEE 141) y malla de tierra (IEEE 80) ---------- */
 const AIC_STD=[10,14,18,22,25,35,42,50,65,85,100,150,200];
@@ -1262,13 +1337,13 @@ const Cz={add:(a,b)=>({r:a.r+b.r,i:a.i+b.i}),inv:a=>{const d=a.r*a.r+a.i*a.i;ret
 const SUELOS=[['50','Suelo húmedo o agrícola · 50 Ω·m'],['100','Arcilla o limo · 100 Ω·m'],['200','Arena húmeda · 200 Ω·m'],['500','Grava o roca · 500 Ω·m']];
 function estOn(s,RS){const m=MB(s,RS),inst=m.reduce((a,r)=>a+r.instKW,0),dem=m.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),auto=inst>100||dem>100;return{inst,dem,auto,on:auto||!!s.ex.e.inc}}
 function iccCalc(s,RS,TR,ex){
-  const e=ex.e,sy0=SIS[s.datos.tension];if(sy0.f!==3)return null;
-  const sys=bsys(s.tabs,s.cargas,s.datos),V0=sy0.ll,N=k=>+e[k];
+  const e=ex.e,sy0=SIS[s.datos.tension],f3=sy0.f===3;
+  const sys=bsys(s.tabs,s.cargas,s.datos),V0=sy0.ll,Vln0=sy0.ln,N=k=>+e[k];
   const mva=N('mva')||250,xrs=N('xrs')||8,zs=V0*V0/(mva*1e6),rs=zs/Math.sqrt(1+xrs*xrs);
   const kva=TR.sel,zt=(TR.Z/100)*V0*V0/(kva*1000),xrt=N('xrt')||xrAuto(kva),rt=zt/Math.sqrt(1+xrt*xrt),k0=N('k0')||3,z0t=N('z0t')||1;
   const Zs={r:rs,i:rs*xrs},Zt={r:rt,i:rt*xrt},el=[{n:'Acometida CFE ('+mva+' MVA, X/R '+xrs+')',R:rs,X:rs*xrs,Z0:null},{n:'Transformador '+kva+' kVA (Z '+TR.Z+' %, X/R '+xrt+')',R:rt,X:rt*xrt,Z0:z0t}];
   const mot=bid=>s.cargas.filter(l=>l.tab===bid&&isM(l.tipo)&&((l.unidad==='HP'&&+l.valor>50)||(l.unidad!=='HP'&&s.circ[l.id].kW>37.3))).reduce((a,l)=>a+s.circ[l.id].I,0);
-  const feeder=(bid,def)=>feederSpec(e,bid,RS[bid].main,def,+s.datos.temp||30);
+  const feeder=(bid,def)=>{const b=s.tabs.find(t=>t.id===bid);return feederSpec(e,bid,b?feederProt(s,RS,TR,b):RS[bid].main,def,+s.datos.temp||30)};
   const memo={},zb=b=>{if(memo[b.id])return memo[b.id];const f=b.from,sv=sys[b.id].ll;let Z1,Z0,fd;
     if(f==='main'){Z1=Cz.add(Zs,Zt);Z0=Cz.sc(Zt,z0t);fd=feeder(b.id,10)}
     else if(f[0]==='X'){const l=s.cargas.find(x=>x.id===+f.slice(2)),pb=s.tabs.find(t=>t.id===l.tab),P=zb(pb),a2=Math.pow(sv/sys[pb.id].ll,2),c=s.circ[l.id],kn=c.ts?c.ts.kn:15,zd=((+((l.ts||{}).z)||4)/100)*sv*sv/(kn*1000),xrd=xrAuto(kn),rd=zd/Math.sqrt(1+xrd*xrd),Zd={r:rd,i:rd*xrd};
@@ -1277,14 +1352,21 @@ function iccCalc(s,RS,TR,ex){
     Z1=Cz.add(Z1,{r:fd.R,i:fd.X});Z0=Cz.add(Z0,{r:fd.R*k0,i:fd.X*k0});
     el.push({n:'Alimentador a '+b.id+' ('+fd.len+' m, #'+fd.cal+(fd.par>1?' x'+fd.par:'')+')',R:fd.R,X:fd.X,Z0:k0});
     return memo[b.id]={Z1,Z0,fd}};
-  const fault=(Z1,Z0,V,im)=>{const Z2=Z1,i3=V/(Math.sqrt(3)*Cz.abs(Z1)),i1=Math.sqrt(3)*V/Cz.abs(Cz.add(Cz.add(Z1,Z2),Z0));
-    const Z20=Cz.inv(Cz.add(Cz.inv(Z2),Cz.inv(Z0))),Ia1=(V/Math.sqrt(3))/Cz.abs(Cz.add(Z1,Z20)),i2=3*Ia1*Cz.abs(Z2)/Cz.abs(Cz.add(Z2,Z0));
-    const xr=Z1.i/Z1.r,ipk=Math.SQRT2*(1.02+.98*Math.exp(-3/xr))*i3+Math.SQRT2*im;
-    return{z:Cz.abs(Z1)*1000,xr,i3,i3t:i3+im,i1,i2,ipk,im,imax:Math.max(i3+im,i1,i2)}};
+  const fault=(Z1,Z0,V,Vln,im,is3)=>{
+    if(is3){
+      const Z2=Z1,i3=V/(Math.sqrt(3)*Cz.abs(Z1)),i1=Math.sqrt(3)*V/Cz.abs(Cz.add(Cz.add(Z1,Z2),Z0));
+      const Z20=Cz.inv(Cz.add(Cz.inv(Z2),Cz.inv(Z0))),Ia1=(V/Math.sqrt(3))/Cz.abs(Cz.add(Z1,Z20)),i2=3*Ia1*Cz.abs(Z2)/Cz.abs(Cz.add(Z2,Z0));
+      const i2ll=V/(2*Cz.abs(Z1)),xr=Z1.i/Z1.r,ipk=Math.SQRT2*(1.02+.98*Math.exp(-3/xr))*i3+Math.SQRT2*im;
+      return{z:Cz.abs(Z1)*1000,z0:Cz.abs(Z0)*1000,xr,i3,i3t:i3+im,i1,i2,i2ll,ipk,im,imax:Math.max(i3+im,i1,i2,i2ll)};
+    }
+    const zLoop=Cz.add(Z1,Z0),i1=Vln/Cz.abs(zLoop),i2ll=V>Vln+1?V/(2*Cz.abs(Z1)):0,i2=V>Vln+1?V/Cz.abs(zLoop):0;
+    const xr=Z1.i/Z1.r,ib=Math.max(i1,i2ll,i2),ipk=Math.SQRT2*(1.02+.98*Math.exp(-3/xr))*ib+Math.SQRT2*im;
+    return{z:Cz.abs(Z1)*1000,z0:Cz.abs(Z0)*1000,xr,i3:0,i3t:0,i1,i2,i2ll,ipk,im,imax:Math.max(i1,i2,i2ll)+im};
+  };
   const mk=(id,n,V,F,pa,fd)=>{const aic=+((e.aic||{})[id])||aicDef(pa),req=up(AIC_STD,F.imax/1000);return{id,n,V,...F,aic,req,ok:aic>=F.imax/1000,fd}};
-  const nodes=[mk('N0','Nodo 0 · Secundario del transformador',V0,fault(Cz.add(Zs,Zt),Cz.sc(Zt,z0t),V0,0),TR.pS)];
-  s.tabs.forEach(b=>{const Z=zb(b),im=4*mot(b.id);nodes.push(mk(b.id,bn(s.tabs,b.id),sys[b.id].ll,fault(Z.Z1,Z.Z0,sys[b.id].ll,im),RS[b.id].main,Z.fd))});
-  return{el,nodes,Ig:nodes[0].i1,xr0:nodes[0].xr,xrt};
+  const nodes=[mk('N0','Nodo 0 · Secundario del transformador',V0,fault(Cz.add(Zs,Zt),Cz.sc(Zt,z0t),V0,Vln0,0,f3),TR.pS)];
+  s.tabs.forEach(b=>{const Z=zb(b),syB=sys[b.id],im=4*mot(b.id);nodes.push(mk(b.id,isBlockDist(s,b)?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id),syB.ll,fault(Z.Z1,Z.Z0,syB.ll,syB.ln,im,syB.f===3),feederProt(s,RS,TR,b),Z.fd))});
+  return{el,nodes,Ig:nodes[0].i1,xr0:nodes[0].xr,xrt,f3};
 }
 const KCM={'14':4.11,'12':6.53,'10':10.38,'8':16.51,'6':26.24,'4':41.74,'3':52.62,'2':66.36,'1/0':105.6,'2/0':133.1,'3/0':167.8,'4/0':211.6};
 const GC=[['2/0',67.4],['3/0',85.0],['4/0',107.2],['250',126.7],['300',152.0],['350',177.3],['400',202.7],['500',253.4]];
@@ -1380,7 +1462,9 @@ function mats(s,TR,ex,RS){
     add('i'+p+c.prot+(l.pr&&l.pr.catId?'-'+l.pr.catId:''),'ITM '+p+'P-'+c.prot+' A'+(l.pr&&l.pr.marca?' ('+l.pr.marca+')':''),'pza',1,it?it.precio:0);
     if(c.ts){add('ts'+c.ts.kn+c.ts.vs,'Transformador tipo seco '+c.ts.kn+' kVA, '+c.ts.vs.split(' ')[0],'pza',1);add('is'+l.fases+c.ts.isec,'ITM secundario '+(l.fases===3?3:2)+'P-'+c.ts.isec+' A','pza',1)}
     if(isM(l.tipo)&&l.arr!=='Tensión plena')add('a'+l.arr+l.valor+l.unidad,l.arr+' para '+l.valor+' '+l.unidad,'pza',1)});
-  s.tabs.forEach(bb=>{const t=bb.id,R=RS[t],p=R.f===3?3:2,ct=catTabById(bb.catTab,s),ctTxt=tabCatTxt(bb,s),it=catItmById(bb.pr&&bb.pr.catId,s);add('tb'+t,'Tablero '+bn(s.tabs,t)+(ctTxt?' ['+ctTxt+']':''),'pza',1,ct?ct.precio:0);add('pm'+p+R.main+(bb.pr&&bb.pr.marca?'-'+bb.pr.marca:''),'ITM principal '+p+'P-'+R.main+' A'+(bb.pr&&bb.pr.marca?' ('+bb.pr.marca+')':''),'pza',1,it?it.precio:0)});
+  s.tabs.forEach(bb=>{const t=bb.id,R=RS[t],p=R.f===3?3:2,isBD=isBlockDist(s,bb),ct=catTabById(bb.catTab,s),ctTxt=tabCatTxt(bb,s),it=catItmById(bb.pr&&bb.pr.catId,s);
+    if(isBD){add('tb'+t,'Block de distribución '+t+' (barras '+TR.pS+' A, sin ITM propio)','pza',1)}
+    else{add('tb'+t,'Tablero '+bn(s.tabs,t)+(ctTxt?' ['+ctTxt+']':''),'pza',1,ct?ct.precio:0);add('pm'+p+R.main+(bb.pr&&bb.pr.marca?'-'+bb.pr.marca:''),'ITM principal '+p+'P-'+R.main+' A'+(bb.pr&&bb.pr.marca?' ('+bb.pr.marca+')':''),'pza',1,it?it.precio:0)}});
   if(!isSinSub(s.datos)){
     add('trf','Transformador '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:'')+' ('+s.datos.kv+' kV)','pza',1);
     if(TR.mvOn)add('mv','Cable MT '+TR.mv.cls+' cal. '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns,'m',3*(+s.tr.mvL||0));
@@ -1467,7 +1551,7 @@ function Icc({s,RS,TR,ex,dp}){
       <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Nodo / tablero','Tensión (V)','Z eq (mΩ)','X/R','Icc 3F (kA)','Icc 1F-T (kA)','Icc 2F-T (kA)','I pico (kA)','Cap. interruptiva de los ITM (kA)','Req. (kA)','Dictamen'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
       <tbody>${ic.nodes.map(n=>html`<tr key=${n.id} className="border-t border-gray-100"><td className="px-3 py-1.5">${n.n}${n.im?html`<div className="text-xs text-gray-500">incluye motores: ${kA(n.im)} kA</div>`:''}</td>
         <td className="px-3 py-1.5 font-mono">${n.V}</td><td className="px-3 py-1.5 font-mono">${fmt(n.z,1)}</td><td className="px-3 py-1.5 font-mono">${fmt(n.xr,1)}</td>
-        <td className="px-3 py-1.5 font-mono">${kA(n.i3t)}</td><td className="px-3 py-1.5 font-mono">${kA(n.i1)}</td><td className="px-3 py-1.5 font-mono">${kA(n.i2)}</td><td className="px-3 py-1.5 font-mono">${kA(n.ipk)}</td>
+        <td className="px-3 py-1.5 font-mono">${ic.f3?kA(n.i3t):'N/A'}</td><td className="px-3 py-1.5 font-mono">${kA(n.i1)}</td><td className="px-3 py-1.5 font-mono">${n.i2>0?kA(n.i2):'N/A'}</td><td className="px-3 py-1.5 font-mono">${kA(n.ipk)}</td>
         <td className="px-3 py-1.5 w-28"><select className=${inp} value=${(e.aic||{})[n.id]||''} onChange=${ev=>setA(n.id,ev.target.value)}><option value="">Auto (${aicDef(n.id==='N0'?TR.pS:RS[n.id].main)})</option>${AIC_STD.map(k=>html`<option key=${k} value=${k}>${k} kA</option>`)}</select></td>
         <td className="px-3 py-1.5 font-mono">${n.req}</td>
         <td className=${cx('px-3 py-1.5 text-xs',n.ok?'text-green-800':'text-red-700 font-medium')}>${n.ok?'✓ CUMPLE':'⚠ ADVERTENCIA: aumentar capacidad interruptiva del ITM'}</td></tr>`)}</tbody></table></div>
@@ -1800,7 +1884,7 @@ function Mem({s,RS,TR,ex,dp,ov,trG}){
   return html`<div className="space-y-4 max-w-3xl">
     <div className=${cx(card,'p-5 space-y-3')}>
       <div className="text-sm font-semibold text-green-900">Memoria de cálculo en PDF</div>
-      <p className="text-sm text-gray-600">Incluye portada con logo, datos del cliente, del ingeniero y su cédula; cuadro de cargas; cálculo paso a paso de cada circuito con su artículo; canalizaciones; transformador y cable de media tensión; capacitores y, si los marcas, UPS, planta, fuentes 24 Vcd y fotovoltaico; y un anexo con las tablas de la NOM usadas. El presupuesto nunca se imprime aquí.</p>
+      <p className="text-sm text-gray-600">Estructurada y referenciada conforme al <strong>Numeral 7.2 del PEC-NOM-001-SEDE-2012</strong> (Fracciones I a VII): Diagrama unifilar (I), Cuadro de cargas (II), Plano eléctrico (III), Lista de materiales y equipos sin precios (IV), Croquis de localización (V), Memoria técnica paso a paso (VI) y Cálculos de cortocircuito trifásico, falla de fase a tierra monofásico y bifásico, puesta a tierra y caída de tensión (VII), más anexos de tablas NOM. El presupuesto nunca se imprime aquí.</p>
       <${Inc} ex=${ex} dp=${dp} k="u" l="Incluir UPS y planta de emergencia en la memoria y el presupuesto"/>
       <${Inc} ex=${ex} dp=${dp} k="d" l="Incluir Fuentes 24 Vcd en la memoria y el presupuesto"/>
       <${Inc} ex=${ex} dp=${dp} k="f" l="Incluir Sistema fotovoltaico en la memoria y el presupuesto"/>
@@ -1863,66 +1947,123 @@ function uniSheet(k,title,G){
   d.addPage('letter','p');k.sy(70);
 }
 function memoriaPdf(s,RS,TR,ex,ov,trial){
-  const py=s.proy,d=s.datos,sy=SIS[d.tension],BS=bsys(s.tabs,s.cargas,s.datos),CIDm=cids(s),k=pdfKit(py,1,trial),{P,T}=k,f=(x,n=2)=>fmt(x,n),v=x=>x||'-',r3=sy.f===3?'raiz(3) x ':'';let n=0;const sec=t=>(++n)+'. '+t;
-  k.cover('MEMORIA DE CALCULO','Instalacion electrica conforme a la NOM-001-SEDE-2012',[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Fecha',v(py.fecha)]]);
-  const sinSub=isSinSub(d);
-  T(sec('Datos generales'),['Concepto','Dato'],[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Contacto del cliente',v(py.contacto)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Contacto del ingeniero',v(py.icontacto)],['Fecha',v(py.fecha)],['Sistema en baja tension',d.tension],['Suministro / subestacion',sinSub?'Baja tension (sin subestacion propia)':d.kv+' kV / '+s.tr.sub],['Tipo de inmueble',d.inmueble],['Altitud / temperatura ambiente',d.alt+' m / '+d.temp+' C']],1);
-  T(sec('Normas y criterios aplicables'),['Referencia','Aplicacion'],[['NOM-001-SEDE-2012','Instalaciones electricas (utilizacion)'],['Art. 210 y 215','Circuitos derivados y alimentadores'],['Art. 220','Calculo de cargas y factores de demanda'],['Art. 240','Proteccion contra sobrecorriente'],['Art. 250','Puesta a tierra'],['Art. 310','Conductores para alambrado general'],['Art. 352 y 358','Tubo PVC y tubo EMT'],['Art. 430 y 440','Motores y equipo de aire acondicionado'],['Art. 450','Transformadores'],['Art. 460','Capacitores'],['Art. 690 y 705','Sistemas fotovoltaicos e interconexion'],['Art. 700, 701 y 702','Emergencia y reserva'],['NMX-J-098-ANCE-2014','Tensiones electricas normalizadas'],['NMX-J-351-1-ANCE-2021','Transformadores tipo seco de distribucion y potencia'],['IEEE 141 / IEEE Std 80','Cortocircuito y malla de tierra (proyectos de mas de 100 kW)']],1);
+  const py=s.proy,d=s.datos,sy=SIS[d.tension],BS=bsys(s.tabs,s.cargas,s.datos),CIDm=cids(s),k=pdfKit(py,1,trial),{P,T}=k,f=(x,n=2)=>fmt(x,n),v=x=>x||'-',r3=sy.f===3?'raiz(3) x ':'';
+  const ES=estOn(s,RS),IC=iccCalc(s,RS,TR,ex),kA=val=>f(val/1000,2),mo=x=>f(x*1000,2),sinSub=isSinSub(d);
+  k.cover('MEMORIA TECNICA Y DE CALCULO','Conforme a la NOM-001-SEDE-2012 y PEC-NOM-001-SEDE-2012 (Numeral 7.2)',[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Fecha',v(py.fecha)]]);
+  T('Datos generales y marco normativo (PEC-NOM-001-SEDE-2012, Numeral 7.2)',['Concepto','Dato'],[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Ciudad / localidad',v(d.ciudad)],['Contacto del cliente',v(py.contacto)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Contacto del ingeniero',v(py.icontacto)],['Fecha',v(py.fecha)],['Sistema en baja tension',d.tension],['Suministro / subestacion',sinSub?'Baja tension (sin subestacion propia)':d.kv+' kV / '+s.tr.sub],['Distribucion principal',(s.tr&&s.tr.distTipo==='BD')?'Block de distribucion (barras)':'Tablero general (TG)'],['Tipo de inmueble',d.inmueble],['Altitud / temperatura ambiente',d.alt+' m / '+d.temp+' C'],['Potencia instalada / demandada',f(ES.inst,1)+' kW / '+f(ES.dem,1)+' kW']],1);
+  T('Correspondencia con el Numeral 7.2 del PEC-NOM-001-SEDE-2012',['Numeral PEC 7.2','Requisito documental del PEC','Ubicacion en esta memoria'],[
+    ['7.2 Fraccion I','Diagrama unifilar','Seccion PEC 7.2-I (hoja horizontal)'],
+    ['7.2 Fraccion II','Cuadro de distribucion de cargas por circuito','Seccion PEC 7.2-II (cargas, tableros y desbalanceo)'],
+    ['7.2 Fraccion III','Plano electrico (distribucion y canalizaciones)','Seccion PEC 7.2-III (hoja horizontal)'],
+    ['7.2 Fraccion IV','Lista de materiales y equipos','Seccion PEC 7.2-IV (sin precios)'],
+    ['7.2 Fraccion V','Croquis de localizacion','Seccion PEC 7.2-V (ubicacion del inmueble)'],
+    ['7.2 Fraccion VI','Memoria tecnica (calculos de ingenieria)','Seccion PEC 7.2-VI (transformador, alimentadores, coordinacion y circuitos)'],
+    ['7.2 Fraccion VII','Calculos de cortocircuito 3F, falla fase-tierra (1F-T y 2F-T), tierra y caida de tension','Seccion PEC 7.2-VII (VII.1 a VII.4)']
+  ]);
+  T('Normas y criterios aplicables',['Referencia','Aplicacion'],[['NOM-001-SEDE-2012','Instalaciones electricas (utilizacion)'],['PEC-NOM-001-SEDE-2012 (7.2)','Procedimiento para la Evaluacion de la Conformidad (proyecto electrico)'],['Art. 110-9, 110-10, 110-14(c)','Capacidad interruptiva, impedancia y limites de temperatura en terminales'],['Art. 210 y 215','Circuitos derivados y alimentadores'],['Art. 220','Calculo de cargas y factores de demanda'],['Art. 240','Proteccion contra sobrecorriente y ampacidad de conductores'],['Art. 250','Puesta a tierra y union'],['Art. 310 y 310-10(h)','Conductores para alambrado general y conductores en paralelo (>= 1/0 AWG)'],['Art. 352, 358 y 392','Tubo PVC, tubo EMT y charolas portacables'],['Art. 430 y 440','Motores y equipo de aire acondicionado'],['Art. 450','Transformadores (proteccion secundaria <= 125 % Is)'],['Art. 460','Capacitores'],['Art. 690 y 705','Sistemas fotovoltaicos e interconexion'],['Art. 700, 701 y 702','Sistemas de emergencia y reserva'],['NMX-J-098-ANCE-2014','Tensiones electricas normalizadas'],['NMX-J-351-1-ANCE-2021','Transformadores tipo seco de distribucion y potencia'],['IEEE 141 / IEEE Std 80','Cortocircuito (3F, 1F-T, 2F-T) y malla de tierra']]);
+
+  /* ===== PEC 7.2 Fraccion I: Diagrama Unifilar ===== */
+  {const B=build(s,RS,TR);uniSheet(k,'PEC 7.2 Fraccion I - Diagrama Unifilar General',fin(B.G,ov||{o:{},extra:[]}))}
+
+  /* ===== PEC 7.2 Fraccion II: Cuadro de Distribucion de Cargas por Circuito ===== */
+  T('PEC 7.2 Fraccion II - Cuadro de distribucion de cargas: Cargas instaladas',['No.','Carga','Tab.','Tipo','Arranque','Fases','Valor','FP','kW','kVA','I (A)'],s.cargas.map(l=>{const c=s.circ[l.id];return[CIDm[l.id],l.nombre,l.tab,l.tipo,isM(l.tipo)?l.arr:'-',l.fases,l.valor+' '+l.unidad,l.fp,f(c.kW),f(c.kVA),f(c.I)]}),1);
+  T('PEC 7.2 Fraccion II - Estructura de tableros / distribucion',['Tablero / Equipo','Tipo','Alimentado desde','Sistema','Demanda (kVA)','I alimentador (A)','ITM proteccion (A)','Equipo comercial'],s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),ctTxt=tabCatTxt(b,s);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id),isBD?'Block de distribucion':b.tipo==='TG'?'Tablero general':'Distribucion',b.from==='main'?'Transformador / acometida':b.from[0]==='X'?'Transformador '+((s.cargas.find(l=>l.id===+b.from.slice(2))||{}).nombre||''):b.from,R.ll+'/'+R.ln+' V',f(R.dem),f(R.Ia,1),isBD?TR.pS+' (ITM gral.)':R.main+(b.pr&&b.pr.marca?' ('+b.pr.marca+')':''),isBD?'Block de distribucion '+TR.pS+' A':(ctTxt||'-')]}));
+  s.tabs.map(bb=>bb.id).forEach((t,j)=>{const R=RS[t],b=s.tabs.find(x=>x.id===t),isBD=isBlockDist(s,b),sm=q=>R.L.filter(l=>l.tipo===q).reduce((a,l)=>a+s.circ[l.id].kVA,0);
+    T('PEC 7.2-II.'+(j+1)+' Carga por fase - '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t))+' (Art. 220)',['Fase','kVA','Diferencia contra el promedio'],R.ph.map(q=>[q,f(R.P[q]),R.inst?f((R.P[q]/(R.inst/R.ph.length)-1)*100,1)+' %':'0.0 %']));
+    T('Resumen de '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t)),['Concepto','Resultado','Referencia'],[['Carga instalada',f(R.inst)+' kVA / '+f(R.instKW)+' kW','Art. 220-3'],['Alumbrado',f(sm('alumbrado'))+' kVA','Art. 220-12'],['Contactos',f(sm('contactos'))+' kVA','Art. 220-13'],['Motores y A/A (125 % del mayor)',f(R.L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+s.circ[l.id].kVA,0))+' kVA','Art. 430-24, 440-33'],['Otras cargas y transformadores secos',f(sm('otros')+sm('transformador seco'))+' kVA','Art. 220-14'],['Demanda maxima',f(R.dem)+' kVA','Art. 220'],['Corriente del alimentador',f(R.Ia,1)+' A','Art. 215-2'],['Interruptor de proteccion',isBD?'Protegido por ITM general '+TR.pS+' A':(R.f===3?'3P-':'2P-')+R.main+' A','Art. 215-3, 240-6'],['Desbalanceo entre fases',f(R.des,1)+' % ('+(R.des>5?'mayor a 5 %':'dentro de 5 %')+')','Criterio de diseno']])});
+
+  /* ===== PEC 7.2 Fraccion III: Plano Electrico ===== */
+  {const PP=planG(s,RS,TR,ex);uniSheet(k,'PEC 7.2 Fraccion III - Plano Electrico de Planta',PP.G)}
+
+  /* ===== PEC 7.2 Fraccion IV: Lista de Materiales y Equipos ===== */
+  const matList=mats(s,TR,ex,RS);
+  T('PEC 7.2 Fraccion IV - Lista de materiales y equipos (especificacion tecnica)',['No.','Descripcion del material o equipo','Unidad','Cantidad'],matList.map((m,idx)=>[String(idx+1),m.d,m.u,fmt(m.q,m.u==='m'?1:0)]),1);
+  P('Nota (PEC 7.2 Fraccion IV): Todos los materiales, conductores, canalizaciones, tableros y dispositivos de proteccion deberan contar con certificado de cumplimiento con las Normas Oficiales Mexicanas (NOM) y NMX aplicables. El presupuesto economico y la mano de obra se emiten en documentos independientes.');
+
+  /* ===== PEC 7.2 Fraccion V: Croquis de Localizacion ===== */
+  T('PEC 7.2 Fraccion V - Croquis de localizacion del inmueble',['Concepto','Dato'],[
+    ['Proyecto / obra',v(py.proyecto)],
+    ['Propietario / cliente',v(py.cliente)],
+    ['Domicilio de la instalacion',v(py.domicilio)],
+    ['Ciudad / localidad',v(d.ciudad)],
+    ['Tipo de inmueble',v(d.inmueble)],
+    ['Coordenadas geograficas (ref.)',(ex.f&&ex.f.lat&&ex.f.lon)?'Lat '+ex.f.lat+', Lon '+ex.f.lon:'Por indicar en plano de ubicacion'],
+    ['Superficie del predio / nave',d.sup?d.sup+' m2':(ex.pl.L+' m x '+ex.pl.A+' m (planta)')]
+  ],1);
+  P('Nota (PEC 7.2 Fraccion V): Adjuntar el croquis de localizacion vial (calles colindantes, referencias de acceso y ubicacion de la acometida CFE) del domicilio indicado para la verificacion documental ante la UVIE.');
+
+  /* ===== PEC 7.2 Fraccion VI: Memoria Tecnica (Calculos de Ingenieria) ===== */
+  k.H('PEC 7.2 Fraccion VI - Memoria Tecnica (Calculos de Ingenieria Electrica)',1);
   if(sinSub){
-    T(sec('Acometida y suministro en baja tension'),['Concepto','Calculo o criterio','Resultado'],[['Tipo de suministro','Suministro CFE en baja tension','Sin subestacion propia'],['Sistema','NMX-J-098-ANCE-2014',d.tension],['Demanda total','Suma de tableros (Art. 220)',f(TR.dem)+' kVA'],['ITM general de acometida','Coordinado con tableros principales',TR.pS+' A']],1);
+    T('VI.1 Acometida y suministro en baja tension',['Concepto','Calculo o criterio','Resultado'],[['Tipo de suministro','Suministro CFE en baja tension','Sin subestacion propia'],['Sistema','NMX-J-098-ANCE-2014',d.tension],['Demanda total','Suma de tableros (Art. 220)',f(TR.dem)+' kVA'],['ITM general de acometida','Coordinado con tableros principales (Art. 240-6)',TR.pS+' A']]);
   }else{
-    T(sec('Media tension y transformador'),['Concepto','Calculo o criterio','Resultado'],[['Tension primaria / subestacion',d.kv+' kV, tipo '+s.tr.sub,'Clase '+TR.mv.cls],['Sistema secundario','NMX-J-098-ANCE-2014',d.tension],['Demanda total','Suma de tableros (Art. 220)',f(TR.dem)+' kVA'],['Reserva y altitud','kVA x (1 + '+s.tr.res+' %) / (1 - '+f(TR.der*100)+' %); 0.3 % por cada 100 m sobre 1000 m',f(TR.req)+' kVA'],['Capacidad estandarizada','Lista '+(sy.f===3?'trifasica':'monofasica'),TR.sel+' kVA'],['Factor K','Ponderado por kVA (IEEE C57.110)','K calculado '+f(TR.Ks,1)+' (requiere K-'+TR.Kr+'); transformador elegido K-'+TR.Kt+(TR.Kt<TR.Kr?' - ADVERTENCIA: menor al requerido':'')],['Corriente primaria','kVA / ('+r3+d.kv+' kV)',f(TR.Ip,1)+' A'],['Proteccion primaria','Maximo 250 % (450-3(a))',f(TR.pP,1)+' A'],['Corriente secundaria','kVA x 1000 / ('+r3+sy.ll+' V)',f(TR.Is,0)+' A'],['ITM principal general','Al menos 125 % de Is (450-3) y no menor que el mayor ITM de tablero',TR.pS+' A'],['Cortocircuito en el secundario','Is / Z (Z = '+s.tr.z+' %)',f(TR.Isc/1000,1)+' kA']],1);
+    T('VI.1 Media tension y transformador (Art. 450)',['Concepto','Calculo o criterio','Resultado'],[['Tension primaria / subestacion',d.kv+' kV, tipo '+s.tr.sub,'Clase '+TR.mv.cls],['Sistema secundario','NMX-J-098-ANCE-2014',d.tension],['Demanda total','Suma de tableros (Art. 220)',f(TR.dem)+' kVA'],['Reserva y altitud','kVA x (1 + '+s.tr.res+' %) / (1 - '+f(TR.der*100)+' %); 0.3 % por cada 100 m sobre 1000 m',f(TR.req)+' kVA'],['Capacidad estandarizada','Lista '+(sy.f===3?'trifasica':'monofasica'),TR.sel+' kVA'],['Factor K','Ponderado por kVA (IEEE C57.110)','K calculado '+f(TR.Ks,1)+' (requiere K-'+TR.Kr+'); elegido K-'+TR.Kt+(TR.Kt<TR.Kr?' - ADVERTENCIA':'')],['Corriente primaria','kVA / ('+r3+d.kv+' kV)',f(TR.Ip,1)+' A'],['Proteccion primaria','Maximo 250 % (Art. 450-3(a))',f(TR.pP,1)+' A'],['Corriente secundaria (Is)','kVA x 1000 / ('+r3+sy.ll+' V)',f(TR.Is,1)+' A'],['ITM principal general','Art. 450-3(b): >= Is y <= 125 % Is (max. '+TR.p125+' A)',TR.pS+' A ('+f(TR.pS/TR.Is*100,1)+' % de Is)'],['Cortocircuito teorico en secundario','Is / Z (Z = '+s.tr.z+' %)',f(TR.Isc/1000,2)+' kA']]);
     if(TR.mvOn)T('Cable de media tension',['Concepto','Dato'],[['Clase de aislamiento',TR.mv.cls],['Material y aislamiento',s.tr.mvMat+' '+s.tr.mvIns+', nivel '+s.tr.mvNiv],['Corriente minima (125 % de Ip)',f(TR.mv.Im,1)+' A'],['Calibre',TR.mv.cal+' (ampacidad '+TR.mv.amp+' A)'],['Longitud',s.tr.mvL+' m']]);
     else P('La subestacion tipo '+s.tr.sub+' no lleva cable de media tension en tuberia.');
   }
-  T(sec('Cargas instaladas'),['No.','Carga','Tab.','Tipo','Arranque','Fases','Valor','FP','kW','kVA','I (A)'],s.cargas.map(l=>{const c=s.circ[l.id];return[CIDm[l.id],l.nombre,l.tab,l.tipo,isM(l.tipo)?l.arr:'-',l.fases,l.valor+' '+l.unidad,l.fp,f(c.kW),f(c.kVA),f(c.I)]}),1);
-  T(sec('Estructura de tableros'),['Tablero','Tipo','Alimentado desde','Sistema','Demanda (kVA)','I alimentador (A)','ITM principal (A)','Equipo comercial'],s.tabs.map(b=>{const R=RS[b.id],ctTxt=tabCatTxt(b,s);return[bn(s.tabs,b.id),b.tipo==='TG'?'General':'Distribucion',b.from==='main'?'Transformador / acometida':b.from[0]==='X'?'Transformador '+((s.cargas.find(l=>l.id===+b.from.slice(2))||{}).nombre||''):b.from,R.ll+'/'+R.ln+' V',f(R.dem),f(R.Ia,1),R.main+(b.pr&&b.pr.marca?' ('+b.pr.marca+')':''),ctTxt||'-']}),1);
-  T(sec('Coordinacion de interruptores principales'),['Nivel','ITM principal (A)','Corriente del alimentador (A)','Mayor ITM aguas abajo (A)','Resultado'],[['ITM general (acometida)',TR.pS,f(TR.Is,0)+' (Is)',TR.mxB,TR.pS>=TR.mxB?'Coordinado':'ADVERTENCIA: menor que un tablero']].concat(s.tabs.map(b=>{const R=RS[b.id];return[bn(s.tabs,b.id)+(R.ov?' (manual)':''),R.main,f(R.Ia,1),Math.max(R.mc,R.mk),R.coordOk&&R.ampOk?'Coordinado':'ADVERTENCIA: menor que un ITM aguas abajo o que su corriente']})),1);
-  s.tabs.map(bb=>bb.id).forEach((t,j)=>{const R=RS[t],sm=q=>R.L.filter(l=>l.tipo===q).reduce((a,l)=>a+s.circ[l.id].kVA,0);
-    T((j?'':sec('Cuadro de cargas')+': ')+'carga por fase - '+bn(s.tabs,t)+' (Art. 220)',['Fase','kVA','Diferencia contra el promedio'],R.ph.map(q=>[q,f(R.P[q]),R.inst?f((R.P[q]/(R.inst/R.ph.length)-1)*100,1)+' %':'0.0 %']),j?0:1);
-    T('Resumen de '+bn(s.tabs,t),['Concepto','Resultado','Referencia'],[['Carga instalada',f(R.inst)+' kVA / '+f(R.instKW)+' kW','220-3'],['Alumbrado',f(sm('alumbrado'))+' kVA','220-12'],['Contactos',f(sm('contactos'))+' kVA','220-13'],['Motores y A/A (125 % del mayor)',f(R.L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+s.circ[l.id].kVA,0))+' kVA','430-24, 440-33'],['Otras cargas y transformadores secos',f(sm('otros')+sm('transformador seco'))+' kVA','220-14'],['Demanda maxima',f(R.dem)+' kVA','220'],['Corriente del alimentador',f(R.Ia,1)+' A','215-2'],['Interruptor principal',(R.f===3?'3P-':'2P-')+R.main+' A','215-3, 240-6'],['Desbalance',f(R.des,1)+' % ('+(R.des>5?'mayor a 5 %':'dentro de 5 %')+')','Criterio de diseno']])});
-  k.H(sec('Calculo de circuitos'),1);const nc=n;P('Cada circuito se calcula con la corriente nominal, el factor de carga continua o de motor, la correccion por temperatura, la caida de tension, la proteccion y la canalizacion. Los calibres, protecciones y canalizaciones pueden haber sido ajustados a mano por el ingeniero responsable.');
-  s.cargas.forEach((l,i)=>{const sy=BS[l.tab],c=s.circ[l.id],kc=canal(l,c,gA(s,l)),m=isM(l.tipo),ar=ARR[l.arr]||ARR['Tensión plena'],V=c.tri||c.ll?sy.ll:sy.ln;
+  const fdRows=s.tabs.map(b=>{
+    const R=RS[b.id],syB=BS[b.id],defL=b.from==='main'||b.from[0]==='X'?10:20,protF=feederProt(s,RS,TR,b),fs=feederSpec(ex.e,b.id,protF,defL,+d.temp||30);
+    const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gn=gnd(protF),nf=syB.f===3?3:(R.ph.length===1?1:2),nn=1,fp=(ex.e.lines||{})[b.id]||{};
+    const cn=feederCanal(fp,fs,nf,nn,gn);
+    const eA=(syB.f===3?Math.sqrt(3):2)*R.Ia*(row[7]*.9+(XL[fs.cal]||.13)*.436)*fs.len/1000/fs.par/syB.ll*100;
+    const eC=Math.max(0,...R.L.map(l=>s.circ[l.id]?s.circ[l.id].e:0)),eTot=eA+eC;
+    const ok=eA<=2&&eTot<=5&&fs.amp>=protF-1e-9&&fs.amp>=R.Ia-1e-9&&fs.parOk&&cn.ok;
+    const fromL=b.from==='main'?'Acometida':(isBlockDist(s,s.tabs.find(x=>x.id===b.from))?'Block dist. ('+b.from+')':b.from);
+    const toL=isBlockDist(s,b)?'Block dist. ('+b.id+')':b.id;
+    return[fromL+' -> '+toL,f(R.Ia,1),String(protF),fs.len+' m',(fs.par>1?fs.par+'x ':'')+'#'+fs.cal+' Cu '+fs.ais,f(fs.amp,0)+' A @ '+fs.tLim+'C',(fs.par>1?fs.par+'x ':'')+'#'+gn,cn.txt,f(eA,2)+' %',f(eTot,2)+' %',ok?'CUMPLE':!fs.parOk?'ERROR: paralelo < 1/0':fs.amp<protF-1e-9?'ERROR: ITM > ampacidad':!cn.ok?'ERROR: canalizacion':'REVISAR CAIDA'];
+  });
+  T('VI.2 Alimentadores de tableros (Art. 215-2, 110-14(c) y 310-10(h))',['Alimentador','I alim. (A)','ITM prot. (A)','Long.','Conductor Cu','Ampacidad corr.','Tierra','Canalizacion','Caida alim.','Caida total','Estado'],fdRows);
+  const mainTabs=s.tabs.filter(b=>b.from==='main'),mainFds=mainTabs.map(b=>feederSpec(ex.e,b.id,feederProt(s,RS,TR,b),10,+d.temp||30));
+  const mainAmp=mainFds.length?Math.min(...mainFds.map(q=>q.amp)):Infinity;
+  const gAmpOk=mainTabs.length===1||mainTabs.some(b=>isBlockDist(s,b))?(TR.pS<=mainAmp+1e-9):true;
+  const gTrOk=sinSub?true:(TR.pS>=TR.Is-1e-9&&TR.pS<=TR.p125);
+  const gOk=TR.pS>=TR.mxB&&gAmpOk&&gTrOk;
+  T('VI.3 Coordinacion de interruptores principales y ampacidad de conductores (Art. 240-4 y 450-3)',['Nivel','ITM principal (A)','Corriente (A)','Conductor alimentador','Ampacidad corr. (A)','Mayor ITM aguas abajo (A)','Dictamen'],[['ITM general (acometida)',String(TR.pS),f(TR.Is,1)+' (Is)',mainFds.length===1?(mainFds[0].par>1?mainFds[0].par+'x ':'')+'#'+mainFds[0].cal+' Cu':'Varios',Number.isFinite(mainAmp)?f(mainAmp,0):'-',String(TR.mxB),gOk?'Coordinado y protegido':!gAmpOk?'ADVERTENCIA: ITM > ampacidad cable':TR.pS>TR.p125?'ADVERTENCIA: > 125 % Is':'ADVERTENCIA: revisar coordinacion']].concat(s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(ex.e,b.id,protF,defL,+d.temp||30),effItm=isBD?TR.pS:R.main,condOk=effItm<=fs.amp+1e-9&&fs.parOk,coordOk=isBD?(TR.pS>=R.mc&&TR.pS>=R.mk):(R.coordOk&&R.ampOk);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id)+(R.ov?' (manual)':''),isBD?'Barras (ITM gral. '+TR.pS+' A)':String(R.main),f(R.Ia,1),(fs.par>1?fs.par+'x ':'')+'#'+fs.cal+' Cu',f(fs.amp,0),String(Math.max(R.mc,R.mk)),coordOk&&condOk?'Coordinado y protegido':!condOk?'ADVERTENCIA: ITM > ampacidad cable (Art. 240-4)':'ADVERTENCIA: revisar coordinacion']})));
+  k.H('VI.4 Calculo detallado de circuitos derivados (Art. 210, 240, 310 y 430)',0);P('Cada circuito se calcula con la corriente nominal, el factor de carga continua o de motor, la correccion por temperatura y agrupamiento, la caida de tension, la proteccion contra sobrecorriente (ITM <= ampacidad corregida) y la canalizacion.');
+  s.cargas.forEach((l,i)=>{const syB=BS[l.tab],c=s.circ[l.id],kc=canal(l,c,gA(s,l)),m=isM(l.tipo),ar=ARR[l.arr]||ARR['Tensión plena'],V=c.tri||c.ll?syB.ll:syB.ln;
     const rows=[['Carga',l.valor+' '+l.unidad+', '+l.fases+'F, FP '+l.fp,f(c.kW)+' kW / '+f(c.kVA)+' kVA','-'],
-      ['Corriente nominal',l.unidad==='HP'&&c.tri?'FLC de Tabla 430-250 escalada a '+sy.ll+' V':c.tri?'I = kVA x 1000 / (raiz(3) x '+sy.ll+' V)':'I = kVA x 1000 / '+V+' V',f(c.I)+' A',m?'430-6(a), 430-250':'210-19'],
+      ['Corriente nominal',l.unidad==='HP'&&c.tri?'FLC de Tabla 430-250 escalada a '+syB.ll+' V':c.tri?'I = kVA x 1000 / (raiz(3) x '+syB.ll+' V)':'I = kVA x 1000 / '+V+' V',f(c.I)+' A',m?'430-6(a), 430-250':'210-19'],
       ['Corriente de diseno',(m||l.tipo==='alumbrado'?'125 %':'100 %')+' x I',f(c.Id)+' A',m?'430-22, 440-32':'210-19(a), 215-2'],
       ['Temperatura','Aislamiento '+c.ais+' ('+c.col+' C), ambiente '+d.temp+' C','Factor '+f(c.ft),'310-15(b)(2)(a)'],
       ['Agrupamiento',c.ncc+' conductores portadores en la misma canalizacion','Factor '+f(c.fa,2),'310-15(b)(3)(a)'],
       ['Conductor','Tabla 310-15(b)(16), limite de terminales '+(c.tLim||75)+' C','#'+c.cal+' '+c.mat+' '+c.ais+' ('+c.col+' C) - '+f(c.amp,1)+' A corregidos','310-15, 110-14(c)'],
       ['Caida de tension','e% = '+(c.tri?'raiz(3)':'2')+' x I x (R cos + X sen) x L / (1000 x V) x 100, L = '+l.long+' m',f(c.e)+' % (maximo 3 %)','210-19 Nota'],
-      ['Proteccion',m?'ITM = '+f(ar[1])+' x I (maximo 250 %)':'ITM >= I de diseno',(c.tri?3:c.ll?2:1)+'P-'+c.prot+' A','240-6, 430-52']];
+      ['Proteccion',m?'ITM = '+f(ar[1])+' x I (maximo 250 %, <= ampacidad)':'ITM >= I de diseno (<= ampacidad)',(c.tri?3:c.ll?2:1)+'P-'+c.prot+' A','240-4, 240-6, 430-52']];
     if(m)rows.push(['Arranque',l.arr,'I de arranque '+f(c.Ia,0)+' A','430-52, 430-83'],['Sobrecarga del motor','125 % de FLC (factor de servicio 1.15 o mayor)',f(c.ol)+' A','430-32(a)(1)']);
     rows.push(['Conductor de tierra','Segun el ITM','#'+c.gn+' Cu','250-122'],['Canalizacion',l.tTipo+' '+DN[kc.si][0]+' pulg ('+DN[kc.si][1]+' mm)',f(kc.fill,1)+' % / '+f(kc.lim*100,0)+' %','Cap. 9 Tablas 1, 4 y 5']);
     if(c.w.length)rows.push(['Advertencias',c.w.join('; '),'','']);
-    T(nc+'.'+(i+1)+' Circuito '+CIDm[l.id]+': '+l.nombre+' ('+l.tab+')',['Concepto','Calculo o criterio','Resultado','Referencia'],rows)});
-  T(sec('Resumen de circuitos y canalizaciones'),['Carga','I diseno','Conductor','Ampacidad corr.','Caida %','ITM','Tierra','Tubo','Ocupacion'],s.cargas.map(l=>{const c=s.circ[l.id],kc=canal(l,c,gA(s,l));return[CIDm[l.id]+' '+l.nombre,f(c.Id),'#'+c.cal+' '+c.mat+' '+c.ais,f(c.amp,1),f(c.e),c.prot+' A','#'+c.gn,l.tTipo+' '+DN[kc.si][0]+' pulg / '+DN[kc.si][1]+' mm',f(kc.fill,1)+' % / '+f(kc.lim*100,0)+' %']}),1);
+    T('VI.4.'+(i+1)+' Circuito '+CIDm[l.id]+': '+l.nombre+' ('+l.tab+')',['Concepto','Calculo o criterio','Resultado','Referencia'],rows)});
+  T('VI.5 Resumen de circuitos y canalizaciones',['Carga','I diseno','Conductor','Ampacidad corr.','Caida %','ITM','Tierra','Tubo','Ocupacion'],s.cargas.map(l=>{const c=s.circ[l.id],kc=canal(l,c,gA(s,l));return[CIDm[l.id]+' '+l.nombre,f(c.Id),'#'+c.cal+' '+c.mat+' '+c.ais,f(c.amp,1),f(c.e),c.prot+' A','#'+c.gn,l.tTipo+' '+DN[kc.si][0]+' pulg / '+DN[kc.si][1]+' mm',f(kc.fill,1)+' % / '+f(kc.lim*100,0)+' %']}));
   const TSL=s.cargas.filter(l=>l.tipo==='transformador seco');
-  if(TSL.length)T(sec('Transformadores tipo seco (NMX-J-351-1-ANCE-2021)'),['Concepto','Calculo o criterio','Resultado'],TSL.flatMap(l=>{const c=s.circ[l.id],t=c.ts,bs=BS[l.tab],vp=c.tri||c.ll?bs.ll:bs.ln,rt=l.fases===3?'raiz(3) x ':'';return[[l.nombre+' ('+l.tab+')','Carga conectada al secundario',l.valor+' kVA'],['Capacidad','kVA x (1 + reserva); valor estandarizado',f(t.req)+' kVA -> '+t.kn+' kVA'],['Tension primaria / secundaria','Primario = tension del tablero',vp+' V / '+t.Vsll+' V'],['Corriente primaria','kVA x 1000 / ('+(c.tri?'raiz(3) x ':'')+vp+' V)',f(t.Ip,1)+' A'],['Proteccion primaria',(t.pri===1.25?'125 %':'167 %')+' de Ip, maximo 250 % con proteccion secundaria (450-3(b))',(c.tri?3:c.ll?2:1)+'P-'+c.prot+' A'],['Corriente secundaria','kVA x 1000 / ('+rt+t.Vsll+' V)',f(t.Is,1)+' A'],['Proteccion secundaria','125 % de Is (450-3(b))',t.isec+' A'],['Conductor secundario','125 % de Is, Tabla 310-15(b)(16)','#'+t.calS+' Cu + T #'+t.gnS],['Cortocircuito secundario','Is / Z (Z = '+t.z+' %)',f(t.isc/1000,1)+' kA'],['Eficiencia','Dato del fabricante',f(t.eta*100,1)+' %']]}),1);
-  const C=capCalc(RS,s,ex);T(sec('Correccion del factor de potencia (Art. 460)'),['Concepto','Resultado'],[['Demanda activa',f(C.kw)+' kW'],['FP actual / objetivo',f(C.fp)+' / '+f(C.F)],['kVAR a compensar',f(C.q)+' kVAR'],['Banco comercial',C.bank?C.bank+' kVAR':'No requerido'],['Corriente del banco / conductor 135 %',C.bank?f(C.Ic,1)+' A / '+f(C.Ic*1.35,1)+' A':'-']],1);
-  const ES=estOn(s,RS);
-  if(ES.on){
-    const IC=iccCalc(s,RS,TR,ex),G=gridCalc(s,RS,TR,ex),kA=v=>f(v/1000,2),mo=x=>f(x*1000,2);
-    const t9='Estudio de Corriente de Cortocircuito por Nodo (Art. 110-9, 110-10 NOM-001-SEDE-2012 / IEEE 141)';
-    if(IC){
-      T(sec(t9),['Elemento','R (mohm)','X (mohm)','Z (mohm)','X/R','Z0 / Z1'],IC.el.map(x=>[x.n,mo(x.R),mo(x.X),mo(Math.hypot(x.R,x.X)),f(x.X/x.R,1),x.Z0==null?'-':f(x.Z0,1)]),1);
-      P('Metodo: impedancias de secuencia positiva, negativa (Z2 = Z1) y cero referidas a cada barra. Icc 3F = V / (raiz(3) x Z1); Icc 1F-T = raiz(3) x V / (Z1 + Z2 + Z0); Icc 2F-T = 3 x Ia0, con Z2 en paralelo con Z0. I pico = raiz(2) x k x Icc 3F, con k = 1.02 + 0.98 e^(-3/(X/R)). Los motores de mas de 50 HP aportan 4 x I a plena carga en su propio tablero. R y X de alimentadores: Cap. 9 Tabla 9 (valores referenciales); Z0 de alimentadores = factor x Z1.');
-      T('Resultados por nodo o barra',['Nodo / Tablero','Tensión (V)','Z eq (mohm)','X/R','Icc 3F (kA)','Icc 1F-T (kA)','Icc 2F-T (kA)','Cap. Interruptiva Req. (kA)','Dictamen'],IC.nodes.map(n=>[n.n,n.V,f(n.z,1),f(n.xr,1),kA(n.i3t),kA(n.i1),kA(n.i2),n.req,n.ok?'CUMPLE':'ADVERTENCIA: Aumentar capacidad interruptiva del ITM']));
-      T('Corriente asimetrica pico y verificacion de interruptores',['Nodo / Tablero','I pico (kA)','Aporte de motores (kA)','Icc maxima (kA)','Cap. interruptiva del ITM (kA)','Dictamen'],IC.nodes.map(n=>[n.n,kA(n.ipk),kA(n.im),kA(n.imax),n.aic,n.ok?'CUMPLE':'ADVERTENCIA']));
-    }else{k.H(sec(t9),1);P('El estudio de cortocircuito se calcula para sistemas trifasicos.')}
-    T(sec('Sistema de Puesta a Tierra y Malla (Art. 250 NOM-001-SEDE-2012 / IEEE Std 80)'),['Parametro','Valor'],[['Resistividad aparente del terreno',G.rho+' ohm-m'],['Capa superficial (grava)','rho s = '+G.rhos+' ohm-m, espesor '+G.hs+' m'],['Geometria de la malla',G.Lx+' m x '+G.Ly+' m = '+f(G.A,0)+' m2, enterrada a '+G.h+' m'],['Espaciamiento entre conductores',G.D+' m ('+G.nPX+' conductores en X y '+G.nPY+' en Y)'],['Tiempo de despeje de la falla',G.tf+' s'],['Corriente de falla a tierra Ig',f(G.Iff,2)+' kA (Icc 1F-T del nodo 0 o valor capturado)'],['Factor de division Sf / factor de decremento Df',G.Sf+' / '+f(G.Df,3)],['Corriente en la malla IG',f(G.IG/1000,2)+' kA']],1);
-    T('Seleccion de conductor y electrodos',['Concepto','Calculo o criterio','Resultado'],[['Area minima por falla','Onderdonk, cobre recocido, Tm 1083 C, Ta 40 C',f(G.Amm,1)+' mm2'],['Minimo normativo','Tabla 250-66 segun el conductor del servicio','#'+G.t66[0]+' Cu ('+G.t66[1]+' mm2)'],['Conductor seleccionado','Maximo de lo anterior y 2/0 AWG como minimo mecanico',G.cs[0]+' Cu desnudo ('+G.cs[1]+' mm2)'],['Longitud de conductores de la malla','nX x Lx + nY x Ly',f(G.Lc,0)+' m'],['Bajantes a equipos',G.nbj+' x 3 m',f(G.Lbj,0)+' m'],['Longitud total de cable a suministrar','Malla x 1.05 + bajantes',f(G.cuTot,0)+' m'],['Varillas Copperweld',G.nr+' piezas de '+ex.g.rd+' pulg x '+G.rl+' m','Longitud enterrada '+f(G.LR,0)+' m'],['Longitud total enterrada LT','Lc + Lr',f(G.LT,0)+' m'],['Resistencia de la malla Rg','Sverak: rho [1/LT + 1/raiz(20A) (1 + 1/(1 + h raiz(20/A)))]',f(G.Rg,2)+' ohm (limite '+G.rlim+' ohm): '+(G.okR?'CUMPLE':'ALERTA, ampliar la malla o agregar varillas')],['Soldaduras exotermicas','Cruces + varillas + bajantes',G.welds+' pzas'],['Grava de capa superficial','A x hs x 1.1',f(G.gravel,1)+' m3']]);
-    T('Tensiones de paso y contacto: calculada contra tolerable',['Concepto','Calculada (V)','Tolerable 50 kg (V)','Tolerable 70 kg (V)','Dictamen'],[['Tension de contacto (Em)',f(G.Em,0),f(G.Et50,0),f(G.Et70,0),G.okT?'CUMPLE':'NO CUMPLE'],['Tension de paso (Es)',f(G.Es,0),f(G.Ep50,0),f(G.Ep70,0),G.okP?'CUMPLE':'NO CUMPLE'],['Elevacion de potencial de tierra (GPR)',f(G.GPR,0),'-','-',G.GPR<G.Et70?'GPR menor que la tension de contacto tolerable':'Verificar Em y Es'],['Factor Cs de la capa superficial',f(G.Cs,3),'-','-','-']]);
-    P('Tolerables segun IEEE 80: Econtacto = (1000 + 1.5 Cs rho s) x 0.116 / raiz(ts) para 50 kg y x 0.157 / raiz(ts) para 70 kg; Epaso = (1000 + 6 Cs rho s) con los mismos factores. Em = rho Km Ki IG / Lm y Es = rho Ks Ki IG / Ls. Dictamen general: '+(G.ok?'la malla cumple resistencia, tension de contacto y tension de paso.':'la malla NO cumple todo lo requerido; ampliar la malla, reducir el espaciamiento, agregar varillas o mejorar la capa superficial.'));
-  }
-  {const B=build(s,RS,TR);uniSheet(k,sec('Diagrama unifilar general'),fin(B.G,ov||{o:{},extra:[]}))}
-  {const PP=planG(s,RS,TR,ex);uniSheet(k,sec('Plano de planta'),PP.G)}
-  if(ex.u.inc){const U=upsCalc(ex,s,RS);T(sec('UPS y planta de emergencia (Art. '+ex.u.sys+')'),['Concepto','Resultado'],[['Sistema',SYS[ex.u.sys]],['UPS requerido / comercial',f(U.kva)+' kVA / '+U.ups+' kVA'],['Corriente DC',f(U.I,1)+' A'],['Banco de baterias',f(U.ah,0)+' Ah, '+U.nb+' baterias de 12 V, autonomia '+ex.u.min+' min'],['Planta requerida / comercial',f(U.req)+' kVA / '+U.kg+' kVA ('+f(U.kw,0)+' kW)'],['Corriente de la planta',f(U.Ig,0)+' A']],1)}
-  if(ex.d.inc){const D=dcCalc(ex,s);T(sec('Fuente de '+D.V+' Vcd (Art. 725, 480 y '+ex.d.sys+')'),['Concepto','Calculo o criterio','Resultado'],[['Corriente total de las cargas','Suma de valor x cantidad (W / '+D.V+' V si esta en W)',f(D.itot,2)+' A'],['Con simultaneidad y reserva',ex.d.sim+' % y +'+ex.d.res+' %',f(D.ireq,2)+' A'],['Fuente comercial','Incluye carga de baterias (C/10)',D.sel+' A, '+D.V+' Vcd'+(D.units===2?' x 2 (1+1)':'')],['Entrada de CA',ex.d.vac+' V, FP '+ex.d.fp+', eficiencia '+ex.d.eta+' %','I nominal '+f(D.iacR,2)+' A, ITM '+D.itmAC+' A, conductor #'+D.cac+' Cu'],['Salida de CD','Proteccion 125 % de la carga; caida maxima 3 %','ITM CD '+D.pdc+' A, conductor #'+D.cdc+' Cu, caida '+f(D.drop,2)+' %'],['Baterias',D.bat?'Ah = I x t / profundidad x factor de envejecimiento':'Sin baterias',D.bat?f(D.ah,1)+' Ah -> '+D.ahS*D.ns+' Ah, '+D.nb+' x 12 V en serie':'-'],['Sistema',SYS[ex.d.sys],'Art. '+ex.d.sys]],1)}
+  if(TSL.length)T('VI.6 Transformadores tipo seco (NMX-J-351-1-ANCE-2021)',['Concepto','Calculo o criterio','Resultado'],TSL.flatMap(l=>{const c=s.circ[l.id],t=c.ts,bs=BS[l.tab],vp=c.tri||c.ll?bs.ll:bs.ln,rt=l.fases===3?'raiz(3) x ':'';return[[l.nombre+' ('+l.tab+')','Carga conectada al secundario',l.valor+' kVA'],['Capacidad','kVA x (1 + reserva); valor estandarizado',f(t.req)+' kVA -> '+t.kn+' kVA'],['Tension primaria / secundaria','Primario = tension del tablero',vp+' V / '+t.Vsll+' V'],['Corriente primaria','kVA x 1000 / ('+(c.tri?'raiz(3) x ':'')+vp+' V)',f(t.Ip,1)+' A'],['Proteccion primaria',(t.pri===1.25?'125 %':'167 %')+' de Ip, maximo 250 % con proteccion secundaria (450-3(b))',(c.tri?3:c.ll?2:1)+'P-'+c.prot+' A'],['Corriente secundaria','kVA x 1000 / ('+rt+t.Vsll+' V)',f(t.Is,1)+' A'],['Proteccion secundaria','Art. 450-3(b) (<= 125 % Is y <= ampacidad)',t.isec+' A'],['Conductor secundario','Tabla 310-15(b)(16) (>= ITM secundario)','#'+t.calS+' Cu ('+f(t.ampS,1)+' A) + T #'+t.gnS],['Cortocircuito secundario','Is / Z (Z = '+t.z+' %)',f(t.isc/1000,1)+' kA'],['Eficiencia','Dato del fabricante',f(t.eta*100,1)+' %']]}));
+  const C=capCalc(RS,s,ex);T('VI.7 Correccion del factor de potencia (Art. 460)',['Concepto','Resultado'],[['Demanda activa',f(C.kw)+' kW'],['FP actual / objetivo',f(C.fp)+' / '+f(C.F)],['kVAR a compensar',f(C.q)+' kVAR'],['Banco comercial',C.bank?C.bank+' kVAR':'No requerido'],['Corriente del banco / conductor 135 %',C.bank?f(C.Ic,1)+' A / '+f(C.Ic*1.35,1)+' A':'-']]);
+  if(ex.u.inc){const U=upsCalc(ex,s,RS);T('VI.8 UPS y planta de emergencia (Art. '+ex.u.sys+')',['Concepto','Resultado'],[['Sistema',SYS[ex.u.sys]],['UPS requerido / comercial',f(U.kva)+' kVA / '+U.ups+' kVA'],['Corriente DC',f(U.I,1)+' A'],['Banco de baterias',f(U.ah,0)+' Ah, '+U.nb+' baterias de 12 V, autonomia '+ex.u.min+' min'],['Planta requerida / comercial',f(U.req)+' kVA / '+U.kg+' kVA ('+f(U.kw,0)+' kW)'],['Corriente de la planta',f(U.Ig,0)+' A']])}
+  if(ex.d.inc){const D=dcCalc(ex,s);T('VI.9 Fuente de '+D.V+' Vcd (Art. 725, 480 y '+ex.d.sys+')',['Concepto','Calculo o criterio','Resultado'],[['Corriente total de las cargas','Suma de valor x cantidad (W / '+D.V+' V si esta en W)',f(D.itot,2)+' A'],['Con simultaneidad y reserva',ex.d.sim+' % y +'+ex.d.res+' %',f(D.ireq,2)+' A'],['Fuente comercial','Incluye carga de baterias (C/10)',D.sel+' A, '+D.V+' Vcd'+(D.units===2?' x 2 (1+1)':'')],['Entrada de CA',ex.d.vac+' V, FP '+ex.d.fp+', eficiencia '+ex.d.eta+' %','I nominal '+f(D.iacR,2)+' A, ITM '+D.itmAC+' A, conductor #'+D.cac+' Cu'],['Salida de CD','Proteccion 125 % de la carga; caida maxima 3 %','ITM CD '+D.pdc+' A, conductor #'+D.cdc+' Cu, caida '+f(D.drop,2)+' %'],['Baterias',D.bat?'Ah = I x t / profundidad x factor de envejecimiento':'Sin baterias',D.bat?f(D.ah,1)+' Ah -> '+D.ahS*D.ns+' Ah, '+D.nb+' x 12 V en serie':'-'],['Sistema',SYS[ex.d.sys],'Art. '+ex.d.sys]])}
   if(ex.f.inc){const F=fvCalc(ex,s),FI=fvInfo(s,RS,TR),ff=ex.f,loc=localSol(d.ciudad),hm=ff.hspm&&ff.hspm.length===12?ff.hspm:loc.hspm,tn=ff.tminm&&ff.tminm.length===12?ff.tminm:loc.tmin,tx=ff.tmaxm&&ff.tmaxm.length===12?ff.tmaxm:loc.tmax,fu=ff.fuente||'Base Referencial Local';
-    T(sec('Sistema fotovoltaico (Art. 690 y 705)'),['Concepto','Resultado'],[['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp'],['Inversor / corriente CA',F.inv+' kW / '+f(F.iac,1)+' A'],['ITM de salida (125 %, Art. 690-8(B))',F.iacP+' A'],['Proteccion y conductor CD (156 % de Isc)',F.ifd+' A / '+f(F.idc,1)+' A'],['Generacion estimada',f(F.gen,0)+' kWh/mes'],['Superficie y estructura',F.lsup+' x '+F.asup+' m, pretil '+f(F.pretil,2)+' m, inclinacion '+f(F.incl,0)+' grados'],['Distancia entre filas (21 dic)',f(F.dFilas,2)+' m (paso '+f(F.pitch,2)+' m)'],['Modulos que caben / requeridos',F.nMax+' / '+F.pan+(F.okArea?' (cabe)':' (NO CABE: reducir modulos o ampliar area)')],['Interconexion CFE (Art. 705-12)',FI.bd.id+' - regla 120 %: '+FI.sum+' A '+(FI.ok120?'<=':'>')+' '+f(FI.lim,0)+' A']],1);
+    T('VI.10 Sistema fotovoltaico (Art. 690 y 705)',['Concepto','Resultado'],[['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp'],['Inversor / corriente CA',F.inv+' kW / '+f(F.iac,1)+' A'],['ITM de salida (125 %, Art. 690-8(B))',F.iacP+' A'],['Proteccion y conductor CD (156 % de Isc)',F.ifd+' A / '+f(F.idc,1)+' A'],['Generacion estimada',f(F.gen,0)+' kWh/mes'],['Superficie y estructura',F.lsup+' x '+F.asup+' m, pretil '+f(F.pretil,2)+' m, inclinacion '+f(F.incl,0)+' grados'],['Distancia entre filas (21 dic)',f(F.dFilas,2)+' m (paso '+f(F.pitch,2)+' m)'],['Modulos que caben / requeridos',F.nMax+' / '+F.pan+(F.okArea?' (cabe)':' (NO CABE: reducir modulos o ampliar area)')],['Interconexion CFE (Art. 705-12)',FI.bd.id+' - regla 120 %: '+FI.sum+' A '+(FI.ok120?'<=':'>')+' '+f(FI.lim,0)+' A']]);
     T('Datos solares mensuales ('+fu+')',['Dato'].concat(MESES),[['HSP kWh/m2/dia'].concat(hm.map(x=>f(x,2))),['T min (C)'].concat(tn.map(x=>f(x,0))),['T max (C)'].concat(tx.map(x=>f(x,0)))]);
     if(ff.renderImg){k.nl(210);const yy=k.gy();k.doc.addImage(ff.renderImg,'PNG',40,yy,340,180);k.sy(yy+192);P('Figura: distribucion 3D de paneles fotovoltaicos en la superficie, con separacion anti-sombras.')}
     const fg=[],ad=(kk,ed,...pp)=>fg.push({k:kk,ed,prims:pp});fvUni(ad,FI,s,20,20);uniSheet(k,'Diagrama unifilar fotovoltaico (Art. 690 y 705)',fg)}
+
+  /* ===== PEC 7.2 Fraccion VII: Cortocircuito 3F, Falla Fase-Tierra (1F-T y 2F-T), Tierra y Caida de Tension ===== */
+  k.H('PEC 7.2 Fraccion VII - Calculos de Cortocircuito, Falla a Tierra, Puesta a Tierra y Caida de Tension',1);
+  if(IC){
+    T('VII.1 Impedancias de secuencia y cortocircuito trifasico (PEC 7.2-VII.1 / Art. 110-9, 110-10 / IEEE 141)',['Elemento','R (mohm)','X (mohm)','Z (mohm)','X/R','Z0 / Z1'],IC.el.map(x=>[x.n,mo(x.R),mo(x.X),mo(Math.hypot(x.R,x.X)),f(x.X/x.R,1),x.Z0==null?'-':f(x.Z0,1)]));
+    P(IC.f3?'Metodo de componentes simetricas (IEEE 141): impedancias de secuencia positiva (Z1), negativa (Z2 = Z1) y cero (Z0) referidas a cada barra. Cortocircuito trifasico: Icc 3F = V / (raiz(3) x |Z1|). Corriente asimetrica pico: I pico = raiz(2) x k x Icc 3F, con k = 1.02 + 0.98 e^(-3/(X/R)). Motores > 50 HP aportan 4 x FLC en su tablero.':'Sistema monofasico / bifasico: impedancia de lazo de falla referida a cada barra desde la fuente y los alimentadores (Cap. 9 Tabla 9).');
+    T('VII.1 Resultados de cortocircuito trifasico y verificacion de capacidad interruptiva (AIC)',['Nodo / Tablero','Tension (V)','Z1 eq (mohm)','X/R','Icc 3F (kA)','Aporte mot. (kA)','I pico (kA)','ITM AIC (kA)','Req. (kA)','Dictamen'],IC.nodes.map(n=>[n.n,n.V,f(n.z,1),f(n.xr,1),IC.f3?kA(n.i3t):'N/A',kA(n.im),kA(n.ipk),n.aic,n.req,n.ok?'CUMPLE':'ADVERTENCIA: subir AIC']));
+    T('VII.2 Calculos de corriente de falla de fase a tierra: monofasico y bifasico (PEC 7.2-VII.2)',['Nodo / Tablero','Tension (V)','Z1 (mohm)','Z0 (mohm)','Icc 1F-T monofasico (kA)','Icc 2F-T bifasico a tierra (kA)','Icc 2F entre fases (kA)','I falla max. (kA)','Dictamen AIC'],IC.nodes.map(n=>[n.n,n.V,f(n.z,1),f(n.z0,1),kA(n.i1),n.i2>0?kA(n.i2):'N/A',n.i2ll>0?kA(n.i2ll):'N/A',kA(n.imax),n.ok?'CUMPLE ('+n.aic+' >= '+n.req+' kA)':'ADVERTENCIA: subir AIC']));
+    P(IC.f3?'Formulas aplicadas (PEC 7.2 Numeral VII - Falla de fase a tierra monofasico y bifasico): Falla monofasica fase a tierra Icc 1F-T = 3 x Vln / |Z1 + Z2 + Z0| = raiz(3) x Vll / |2 Z1 + Z0|. Falla bifasica a tierra (doble linea a tierra) Icc 2F-T = 3 x |Ia0|, donde Ia1 = Vln / (Z1 + (Z2 || Z0)) e Ia0 = -Ia1 x Z2 / (Z2 + Z0). Falla bifasica entre fases Icc 2F = Vll / (2 x |Z1|) = (raiz(3)/2) x Icc 3F.':'Formulas aplicadas (PEC 7.2 Numeral VII - Sistema 1F/2F): Falla monofasica fase a tierra Icc 1F-T = Vln / |Z1 + Z0|. Falla bifasica a tierra Icc 2F-T = Vll / |Z1 + Z0|. Falla bifasica entre fases Icc 2F = Vll / (2 x |Z1|).');
+  }
+  if(ES.on){
+    const G=gridCalc(s,RS,TR,ex);
+    T('VII.3 Sistema de puesta a tierra y malla de tierra (PEC 7.2-VII.3 / Art. 250 / IEEE Std 80)',['Parametro','Valor'],[['Resistividad aparente del terreno',G.rho+' ohm-m'],['Capa superficial (grava)','rho s = '+G.rhos+' ohm-m, espesor '+G.hs+' m'],['Geometria de la malla',G.Lx+' m x '+G.Ly+' m = '+f(G.A,0)+' m2, enterrada a '+G.h+' m'],['Espaciamiento entre conductores',G.D+' m ('+G.nPX+' conductores en X y '+G.nPY+' en Y)'],['Tiempo de despeje de la falla',G.tf+' s'],['Corriente de falla a tierra Ig',f(G.Iff,2)+' kA (Icc 1F-T del nodo 0 o valor capturado)'],['Factor de division Sf / factor de decremento Df',G.Sf+' / '+f(G.Df,3)],['Corriente en la malla IG',f(G.IG/1000,2)+' kA']]);
+    T('Seleccion de conductor y electrodos de malla',['Concepto','Calculo o criterio','Resultado'],[['Area minima por falla','Onderdonk, cobre recocido, Tm 1083 C, Ta 40 C',f(G.Amm,1)+' mm2'],['Minimo normativo','Tabla 250-66 segun el conductor del servicio','#'+G.t66[0]+' Cu ('+G.t66[1]+' mm2)'],['Conductor seleccionado','Maximo de lo anterior y 2/0 AWG como minimo mecanico',G.cs[0]+' Cu desnudo ('+G.cs[1]+' mm2)'],['Longitud de conductores de la malla','nX x Lx + nY x Ly',f(G.Lc,0)+' m'],['Bajantes a equipos',G.nbj+' x 3 m',f(G.Lbj,0)+' m'],['Longitud total de cable a suministrar','Malla x 1.05 + bajantes',f(G.cuTot,0)+' m'],['Varillas Copperweld',G.nr+' piezas de '+ex.g.rd+' pulg x '+G.rl+' m','Longitud enterrada '+f(G.LR,0)+' m'],['Longitud total enterrada LT','Lc + Lr',f(G.LT,0)+' m'],['Resistencia de la malla Rg','Sverak: rho [1/LT + 1/raiz(20A) (1 + 1/(1 + h raiz(20/A)))]',f(G.Rg,2)+' ohm (limite '+G.rlim+' ohm): '+(G.okR?'CUMPLE':'ALERTA, ampliar la malla o agregar varillas')],['Soldaduras exotermicas','Cruces + varillas + bajantes',G.welds+' pzas'],['Grava de capa superficial','A x hs x 1.1',f(G.gravel,1)+' m3']]);
+    T('Tensiones de paso y contacto: calculada contra tolerable',['Concepto','Calculada (V)','Tolerable 50 kg (V)','Tolerable 70 kg (V)','Dictamen'],[['Tension de contacto (Em)',f(G.Em,0),f(G.Et50,0),f(G.Et70,0),G.okT?'CUMPLE':'NO CUMPLE'],['Tension de paso (Es)',f(G.Es,0),f(G.Ep50,0),f(G.Ep70,0),G.okP?'CUMPLE':'NO CUMPLE'],['Elevacion de potencial de tierra (GPR)',f(G.GPR,0),'-','-',G.GPR<G.Et70?'GPR menor que la tension de contacto tolerable':'Verificar Em y Es'],['Factor Cs de la capa superficial',f(G.Cs,3),'-','-','-']]);
+    P('Tolerables segun IEEE 80: Econtacto = (1000 + 1.5 Cs rho s) x 0.116 / raiz(ts) para 50 kg y x 0.157 / raiz(ts) para 70 kg; Epaso = (1000 + 6 Cs rho s) con los mismos factores. Dictamen general: '+(G.ok?'la malla cumple resistencia, tension de contacto y tension de paso.':'la malla NO cumple todo lo requerido; ampliar la malla, reducir el espaciamiento, agregar varillas o mejorar la capa superficial.'));
+  }else{
+    P('VII.3 Puesta a tierra (PEC 7.2-VII.3 / Art. 250): Proyecto con potencia instalada de '+f(ES.inst,1)+' kW (<= 100 kW). Se aplican conductores de puesta a tierra de equipos conforme a la Tabla 250-122 indicados en las tablas VI.2 y VI.5, y electrodo de puesta a tierra conforme al Art. 250-50 y Tabla 250-66. Para incluir estudio de malla IEEE 80, active estudios avanzados en la pestana Datos.');
+  }
+  T('VII.4 Verificacion de caida de tension acumulada (PEC 7.2-VII.4 / Art. 210-19 y 215-2)',['Alimentador','Conductor','Caida alim. (<= 2 %)','Mayor deriv. (<= 3 %)','Caida total (<= 5 %)','Dictamen'],fdRows.map(r=>[r[0],r[4],r[8],f(Math.max(0,parseFloat(r[9].replace(',','.'))-parseFloat(r[8].replace(',','.'))),2)+' %',r[9],parseFloat(r[8].replace(',','.'))<=2&&parseFloat(r[9].replace(',','.'))<=5?'CUMPLE':'REVISAR']));
   const dash=x=>x?x:'-',ar=q=>Math.PI/4*q*q;
   T('Anexo A. Tabla 310-15(b)(16) - Ampacidad de conductores (A)',['AWG/kcmil','Cu 60 C','Cu 75 C','Cu 90 C','Al 60 C','Al 75 C','Al 90 C','R Cu (ohm/km)'],CT.map(r=>r.map(dash)),1);
   T('Anexo B. Tabla 310-15(b)(2)(a) - Factores de correccion por temperatura',['Ambiente (C)','60 C','75 C','90 C'],['<=10','11-15','16-20','21-25','26-30','31-35','36-40','41-45','46-50','51-55','56-60','61-70','71-80'].map((b,i)=>[b,dash(FT2[60][i]),dash(FT2[75][i]),dash(FT2[90][i])]),1);
@@ -2046,7 +2187,7 @@ function planG(s,RS,TR,ex,tmp){
     const pr=[Re(px-32,py-13,64,26),Tx(px,py+4,t.id,'middle',11)].concat(tg?[Tx(px,py-24,t.nombre.slice(0,26),'middle',9),Tx(px,py+27,'ITM '+RS[t.id].main+' A · '+nc+' circ.','middle',8)]:[Tx(px+40,py-1,t.nombre.slice(0,26),'start',9),Tx(px+40,py+10,'ITM '+RS[t.id].main+' A · '+nc+' circ.','start',8)]);
     if(tg)pr.push(Re(px-36,py-17,72,34));g('pl-tab-'+t.id,...pr);hs.push({id:t.id,x:px-36,y:py-17,w:72,h:34})});
   T.forEach(t=>{const f=t.from,par=f==='main'?null:f.startsWith('X:')?(s.cargas.find(l=>'X:'+l.id===f)||{}).tab:f;if(f!=='main'&&!pos[par])return;
-    const R=RS[t.id],fs=feederSpec(ex.e,t.id,R.main,10,+s.datos.temp||30),[bx,by]=pos[t.id],cx=X(bx),cy=Y(by),pp=par?pos[par]:ac,ppx=X(pp[0]),ppy=Y(pp[1]),hw=par?36:14,hh=par?17:14;
+    const R=RS[t.id],protF=feederProt(s,RS,TR,t),fs=feederSpec(ex.e,t.id,protF,10,+s.datos.temp||30),[bx,by]=pos[t.id],cx=X(bx),cy=Y(by),pp=par?pos[par]:ac,ppx=X(pp[0]),ppy=Y(pp[1]),hw=par?36:14,hh=par?17:14;
     const sib=T.filter(x=>x.from===f),si=sib.indexOf(t),yo=(si-(sib.length-1)/2)*14,rt=cx>=ppx,dn=cy>=ppy;let pts;
     if(Math.abs(cx-ppx)<40)pts=[[ppx,ppy+(dn?hh:-hh)],[ppx,cy+(dn?-17:17)]];
     else if(Math.abs(cy-ppy)<16)pts=[[ppx+(rt?hw:-hw),ppy],[cx+(rt?-36:36),ppy]];
