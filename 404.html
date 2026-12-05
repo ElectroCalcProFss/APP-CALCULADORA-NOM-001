@@ -1143,10 +1143,9 @@ function build(s,RS,TR){
   const ABR=[[null,'ITM 3P-60 A / 18 kA: polos - In / cap. interruptiva (AIC)'],difAny&&[null,'ID: diferencial (sensibilidad, clase y retardo)'],[null,'Fase / Neutro / Tierra: conductores y calibre AWG'],[null,'Cu / Al: material; °C = temp. de aislamiento'],[null,'EMT / PVC: tubería en mm (pulg.); L = longitud'],[null,'dV: caída de tensión en % (límite 3 % deriv.)'],[null,'Dem.: demanda del tablero en kVA'],ic&&[null,'Icc 3F: cortocircuito trifásico en kA'],hasM&&[null,'ARR. / VFD: tipo de arrancador'+(hasVfd?' o variador':'')],[null,'M-n / C-n'+(hasTT?' / T-n':'')+': clave de motor / carga'+(hasTT?' / t. seco':'')]].filter(Boolean);
   const rows=[['PROYECTO',s.proy.proyecto||'-'],['CLIENTE',s.proy.cliente||'-'],['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],['SUPERFICIE UTIL',sup?sup+' m2 · '+fmt(kwC*1000/sup,1)+' W/m2':'-'],['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'],['CARGA DEMANDADA',fmt(kwD)+' kW / '+fmt(kvaD)+' kVA'],['SISTEMA',d.tension],['FECHA / NORMA',(s.proy.fecha||'-')+' · NOM-001-SEDE-2012']];
   const w1=560,w2=460,w3=480,stripW=w1+16+w2+16+w3,simRows=Math.ceil(SIM.length/2),h1=28+simRows*34,h2=28+ABR.length*23,h3=28+rows.length*25,stripH=Math.max(h1,h2,h3);
-  const diagR=Math.max(xs-80,820),cx=Math.max((x00+diagR)/2,fvOn?660:460),topRight=(diagR-(cx+290))>=stripW;
-  let fy0=216+dyM,Y0=(fvOn?420:380)+dyM;
-  if(topRight){if(tops.length>1)fy0=Math.max(fy0,26+stripH+16);Y0=Math.max(Y0,26+stripH+106,fy0+168)}
-  const W=topRight?diagR+36:Math.max(diagR+36,60+stripW+36),nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
+  const diagR=Math.max(xs-80,820),cx=Math.max((x00+diagR)/2,fvOn?660:460);
+  const fy0=216+dyM,Y0=(fvOn?420:380)+dyM;
+  const W=Math.max(diagR+36,60+stripW+36),nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
   g('ttl',true,Tx(60,30,'DIAGRAMA UNIFILAR'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',18));
   g('src',false,Ci(cx,50,13),Tx(cx,54,'CFE','middle',10),Ln(cx,63,cx,sinT?96:hasMedMT?78:86));
   g('l-src',true,Tx(cx+22,54,'Acometida CFE','start',12),Tx(cx-22,54,'Servicio '+sv.txt+' · '+nom,'end',11.5));
@@ -1222,25 +1221,27 @@ function build(s,RS,TR){
   pos.forEach(p=>{bxs.push(p.x0+meas[p.t.id].w/2);maxY=Math.max(maxY,draw(p.t.id,p.x0,Y0,fy0,''))});
   if(bxs.length)g('dist',false,Ln(Math.min(bxs[0],cx),fy0,Math.max(bxs[bxs.length-1],cx),fy0,2));
   if(fvOn){const F=fvInfo(s,RS,TR);fvUni(g,F,s,40,Y0-340);const bp=pos.find(q=>q.t.id===F.bd.id)||pos[0];g('fv-bus',false,Ln(80,Y0,(bp?bp.x0:x00),Y0,4))}
-  /* Bloques de Simbología (2 cols), Nomenclatura y Datos Generales: arriba a la derecha si cabe sin ensanchar, o abajo en franja horizontal */
-  const ty0=topRight?26:maxY+30,lx1=topRight?diagR-stripW:60,lx2=lx1+w1+16,lx3=lx2+w2+16;
-  const spr=[Re(lx1,ty0,w1,h1),Ln(lx1,ty0+28,lx1+w1,ty0+28),Ln(lx1+w1/2,ty0+28,lx1+w1/2,ty0+h1),Ln(lx1+56,ty0+28,lx1+56,ty0+h1),Ln(lx1+w1/2+56,ty0+28,lx1+w1/2+56,ty0+h1)];
+  /* Pie de plano abajo a la derecha: Simbología (2 cols), Nomenclatura y Datos Generales (alineados a la misma altura) */
+  const ty0=maxY+36,lx1=Math.max(60,diagR-stripW),lx2=lx1+w1+16,lx3=lx2+w2+16;
+  const spr=[Re(lx1,ty0,w1,stripH),Ln(lx1,ty0+28,lx1+w1,ty0+28),Ln(lx1+w1/2,ty0+28,lx1+w1/2,ty0+stripH),Ln(lx1+56,ty0+28,lx1+56,ty0+stripH),Ln(lx1+w1/2+56,ty0+28,lx1+w1/2+56,ty0+stripH)];
   for(let r=1;r<simRows;r++)spr.push(Ln(lx1,ty0+28+r*34,lx1+w1,ty0+28+r*34));
   SIM.forEach((it,idx)=>{const col=idx>=simRows?1:0,row=idx%simRows,bx=lx1+col*(w1/2),by=ty0+28+row*34;
     g('lgs1_'+idx+'_0',false,...it[0](bx+28,by+17));g('lgt1_'+idx+'_0',true,Tx(bx+64,by+21,it[1],'start',11))});
   g('caj-lgb1',false,...spr);g('lgh',true,Tx(lx1+10,ty0+19,'SIMBOLOGÍA (NMX-J-136-ANCE / NOM-001)','start',12.5));
-  const apr=[Re(lx2,ty0,w2,h2),Ln(lx2,ty0+28,lx2+w2,ty0+28)];
+  const apr=[Re(lx2,ty0,w2,stripH),Ln(lx2,ty0+28,lx2+w2,ty0+28)];
   ABR.forEach((it,ri)=>{if(ri<ABR.length-1)apr.push(Ln(lx2,ty0+28+(ri+1)*23,lx2+w2,ty0+28+(ri+1)*23));
     g('lgt2_'+ri+'_0',true,Tx(lx2+10,ty0+28+ri*23+15.5,it[1],'start',10.5))});
   g('caj-lgb2',false,...apr);g('lgh2',true,Tx(lx2+10,ty0+19,'NOMENCLATURA Y ABREVIATURAS','start',12.5));
-  g('caj-box',false,Re(lx3,ty0,w3,h3),Ln(lx3,ty0+28,lx3+w3,ty0+28),Ln(lx3+148,ty0+28,lx3+148,ty0+h3));
+  g('caj-box',false,Re(lx3,ty0,w3,stripH),Ln(lx3,ty0+28,lx3+w3,ty0+28),Ln(lx3+148,ty0+28,lx3+148,ty0+stripH));
   g('caj-h',true,Tx(lx3+10,ty0+19,'DATOS GENERALES DEL PROYECTO','start',12.5));
   rows.forEach((r,i)=>{g('caj-r'+i,false,Ln(lx3,ty0+28+(i+1)*25,lx3+w3,ty0+28+(i+1)*25));g('caj-t'+i,true,Tx(lx3+10,ty0+28+i*25+16.5,r[0],'start',10),Tx(lx3+156,ty0+28+i*25+16.5,String(r[1]).slice(0,52),'start',11))});
-  const H=Math.max(maxY+44,ty0+stripH+40);
+  const blks=[{id:'blk-sim',n:'Simbología',x:lx1,y:ty0,w:w1,h:stripH},{id:'blk-abr',n:'Nomenclatura',x:lx2,y:ty0,w:w2,h:stripH},{id:'blk-dat',n:'Datos generales',x:lx3,y:ty0,w:w3,h:stripH}];
+  const H=ty0+stripH+36;
   g('firma',true,Tx(60,H-14,'Ing. '+(s.proy.ing||'________')+' · Cédula prof. '+(s.proy.ced||'________')+' · Cliente: '+(s.proy.cliente||'________'),'start',13));
-  return{G,W,H};
+  return{G,W,H,blks};
 }
-const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},dx=o.dx||0,dy=o.dy||0;
+const blkOf=k=>k==='caj-lgb1'||k==='lgh'||/^lg[st]1_/.test(k)?'blk-sim':k==='caj-lgb2'||k==='lgh2'||/^lgt2_/.test(k)?'blk-abr':k==='caj-box'||k==='caj-h'||/^caj-[rt]\d+$/.test(k)?'blk-dat':null;
+const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},bk=blkOf(g.k),bo=(bk&&ov.o[bk])||{},dx=(o.dx||0)+(bo.dx||0),dy=(o.dy||0)+(bo.dy||0);
   return{...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='t'&&o.txt!=null)q[3]=o.txt;if(q[0]==='l'){q[1]+=dx;q[3]+=dx;q[2]+=dy;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}});
 const asc=t=>String(t).replace(/[\u00b7\u2022]/g,'-').replace(/\u00b0/g,'%%d').replace(/\u00b1/g,'%%p').replace(/\u2264/g,'<=').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\s{2,}/g,' ').trim();
 /* Capas: símbolos, circuitos, barras y tableros por separado, y un texto por categoría (se pueden congelar/apagar en AutoCAD) */
@@ -1327,12 +1328,18 @@ function PrTable({s,dp}){
       <td className="px-3 py-1.5">${sel(r,'ret',[['Instantáneo','Instantáneo'],['Selectivo 40 ms','Selectivo 40 ms'],['Selectivo 100 ms','Selectivo 100 ms']],'Instantáneo')}</td></tr>`)}</tbody></table></div>`;
 }
 function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
-  const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),box=useRef(null),pan=useRef(null);
-  const B=build(s,RS,TR),FG=fin(B.G,ov),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
+  const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),[bd,setBd]=useState(null),box=useRef(null),pan=useRef(null);
+  const ovL=bd?{...ov,o:{...ov.o,[bd.id]:{...(ov.o[bd.id]||{}),dx:bd.dx,dy:bd.dy}}}:ov;
+  const B=build(s,RS,TR),FG=fin(B.G,ovL),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
   const set=p=>setOv(v=>({...v,o:{...v.o,[sel]:{...(v.o[sel]||{}),...p}}}));
   const nud=(x,y)=>set({dx:(o.dx||0)+x,dy:(o.dy||0)+y});
   const cz=z=>Math.max(.3,Math.min(4,z));
   const fit=()=>{const el=box.current;if(el)setZm(cz((el.clientWidth-28)/B.W))};
+  const bDown=b=>e=>{e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);const curO=ov.o[b.id]||{};setBd({id:b.id,sx:e.clientX,sy:e.clientY,dx0:curO.dx||0,dy0:curO.dy||0,dx:curO.dx||0,dy:curO.dy||0})};
+  const bMove=e=>{if(!bd)return;setBd(d=>d?{...d,dx:Math.round(d.dx0+(e.clientX-d.sx)/zm),dy:Math.round(d.dy0+(e.clientY-d.sy)/zm)}:null)};
+  const bUp=()=>{if(!bd)return;const{id,dx,dy}=bd;setBd(null);setOv(v=>({...v,o:{...v.o,[id]:{...(v.o[id]||{}),dx,dy}}}))};
+  const bReset=id=>setOv(v=>{const nxt={...v.o};delete nxt[id];return{...v,o:nxt}});
+  let vbW=B.W,vbH=B.H;(B.blks||[]).forEach(b=>{const bo=ovL.o[b.id]||{};vbW=Math.max(vbW,b.x+(bo.dx||0)+b.w+40);vbH=Math.max(vbH,b.y+(bo.dy||0)+b.h+40)});
   useEffect(()=>{const el=box.current;if(!el)return;const h=e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();setZm(z=>cz(z*(e.deltaY<0?1.1:1/1.1)))};el.addEventListener('wheel',h,{passive:false});return()=>el.removeEventListener('wheel',h)},[]);
   useEffect(()=>{if(!full)return;const h=e=>{if(e.key==='Escape')setFull(false)},prev=document.body.style.overflow;window.addEventListener('keydown',h);document.body.style.overflow='hidden';return()=>{window.removeEventListener('keydown',h);document.body.style.overflow=prev}},[full]);
   const pd=e=>{if(e.pointerType!=='mouse'||e.button!==0||!e.target.closest('svg')||e.target.closest('[data-ed]'))return;const el=box.current;pan.current={x:e.clientX,y:e.clientY,l:el.scrollLeft,t:el.scrollTop}};
@@ -1345,7 +1352,7 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
   }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   const add=()=>{const k='n'+((ov.extra||[]).length+1);setOv(v=>({...v,extra:[...(v.extra||[]),{k,x:60,y:B.H-70,txt:'Nota'}]}));setSel(k)};
   return html`<div className=${full?'fixed inset-0 z-50 bg-white flex flex-col gap-2 px-3 pb-3 overflow-hidden':'space-y-3'} style=${full?{paddingTop:'calc(env(safe-area-inset-top,0px) + 12px)'}:undefined}>
-    ${!full&&html`<p className="text-sm text-gray-600">Diagrama generado desde las cargas y tableros; si cambias una carga, se actualiza. Haz clic en una etiqueta para editar su texto, moverla u ocultarla. Ctrl + rueda del mouse hace zoom y arrastrando el fondo te desplazas. Los símbolos son convencionales (NMX-J-136-ANCE): valídalos con el verificador.</p>`}
+    ${!full&&html`<p className="text-sm text-gray-600">Diagrama generado desde las cargas y tableros; si cambias una carga, se actualiza. Arrastra la barra superior de <strong>Simbología</strong>, <strong>Nomenclatura</strong> o <strong>Datos Generales</strong> para mover cada cuadro libremente (doble clic para restablecer) y se guarda también en el PDF y DXF. Haz clic en una etiqueta para editarla; Ctrl + rueda hace zoom y arrastrando el fondo te desplazas.</p>`}
     <div className="flex flex-wrap items-center gap-2">
       <${Btn} c=${1} onClick=${exp}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar a AutoCAD (.dxf)</span><//>
       <${Btn} onClick=${add}>+ Nota de texto<//>
@@ -1363,8 +1370,9 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
       <div className="flex gap-1"><${Btn} onClick=${()=>nud(-10,0)}>←<//><${Btn} onClick=${()=>nud(10,0)}>→<//><${Btn} onClick=${()=>nud(0,-10)}>↑<//><${Btn} onClick=${()=>nud(0,10)}>↓<//></div>
       <${Btn} onClick=${()=>{set({h:true});setSel(null)}}>Ocultar<//><${Btn} onClick=${()=>setSel(null)}>Cerrar<//></div>`}
     <div ref=${box} className=${cx(card,'p-3 overflow-auto')} style=${full?{flex:'1 1 0',minHeight:0,cursor:'grab'}:{height:'max(78vh,620px)',minHeight:320,resize:'vertical',cursor:'grab'}} onPointerDown=${pd} onPointerMove=${pm} onPointerUp=${pu} onPointerLeave=${pu}>
-      <svg viewBox=${'0 0 '+B.W+' '+B.H} width=${B.W*zm} height=${B.H*zm} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',display:'block',userSelect:'none'}}>
-        ${FG.map(g=>html`<g key=${g.k} data-ed=${g.ed?'1':undefined} onClick=${g.ed?()=>setSel(g.k):null} style=${{cursor:g.ed?'pointer':'default',color:g.k===sel?'var(--a700)':undefined}}>${g.prims.map(Pr)}</g>`)}</svg></div>
+      <svg viewBox=${'0 0 '+vbW+' '+vbH} width=${vbW*zm} height=${vbH*zm} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',display:'block',userSelect:'none'}}>
+        ${FG.map(g=>html`<g key=${g.k} data-ed=${g.ed?'1':undefined} onClick=${g.ed?()=>setSel(g.k):null} style=${{cursor:g.ed?'pointer':'default',color:g.k===sel?'var(--a700)':undefined}}>${g.prims.map(Pr)}</g>`)}
+        ${(B.blks||[]).map(b=>{const bo=ovL.o[b.id]||{};return html`<rect key=${b.id} data-ed="1" x=${b.x+(bo.dx||0)} y=${b.y+(bo.dy||0)} width=${b.w} height="28" fill="rgba(34,120,60,.12)" stroke="rgba(34,120,60,.45)" strokeDasharray="4 2" strokeWidth="1" style=${{cursor:'move'}} onPointerDown=${bDown(b)} onPointerMove=${bMove} onPointerUp=${bUp} onPointerCancel=${bUp} onDoubleClick=${()=>bReset(b.id)}><title>Arrastra esta barra para mover «${b.n}» (doble clic para restablecer)</title></rect>`})}</svg></div>
     ${!full&&html`<${PrTable} s=${s} dp=${dp}/>`}</div>`;
 }
 
