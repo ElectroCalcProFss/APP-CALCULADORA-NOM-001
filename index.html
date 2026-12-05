@@ -377,7 +377,7 @@ const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',medBT:'none',itmOv:'',res:'25',
 const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
   f:{inc:false,lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',renderImg:''},
   c:{fo:'0.95',fm:''},
-  pl:{L:'30',A:'20',pos:{},ac:null},
+  pl:{L:'30',A:'20',pos:{},ac:null,lbl:{}},
   e:{inc:false,mva:'250',xrs:'8',xrt:'',z0t:'1',k0:'3',lines:{},aic:{}},
   g:{suelo:'100',rho:'100',rhos:'3000',hs:'0.15',lx:'30',ly:'20',h:'0.6',D:'5',tf:'0.5',sf:'0.6',ig:'',nr:'',rl:'3',rd:'5/8',rlim:'5',baj:'6'},
   d:{inc:false,enUPS:false,sys:'700',v:'24',sim:'100',res:'25',eta:'90',vac:'127',fp:'0.9',red:'no',min:'60',dod:'0.8',kf:'1.25',len:'15',
@@ -2278,8 +2278,12 @@ function planG(s,RS,TR,ex,tmp){
     else if(Math.abs(cy-ppy)<16)pts=[[ppx+(rt?hw:-hw),ppy],[cx+(rt?-36:36),ppy]];
     else pts=[[ppx+(rt?hw:-hw),ppy+yo],[cx,ppy+yo],[cx,cy+(dn?-17:17)]];
     const segs=[],ps=[];for(let i=0;i<pts.length-1;i++){segs.push(Ln(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],2));ps.push(Math.abs(pts[i+1][0]-pts[i][0])+Math.abs(pts[i+1][1]-pts[i][1]))}
-    const lp=ps.reduce((a,v)=>a+v,0)/PU,k=ps.indexOf(Math.max(...ps)),a=pts[k],b=pts[k+1],hz=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]),frac=sib.length>1?.28+.44*(si/(sib.length-1)):.5,mx=a[0]+(b[0]-a[0])*frac,my=a[1]+(b[1]-a[1])*frac,y0=hz?(si%2?my+12:my-30):my-10,x0=hz?mx:mx+8,an=hz?'middle':'start';
-    g('pl-fd-'+t.id,...segs,Tx(x0,y0,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A','start'===an?'start':'middle',8),Tx(x0,y0+9,(fs.par>1?fs.par+'x ':'')+sv.nf+'#'+fs.cal+(sv.n?'+1#'+fs.cal+'(N)':'')+'+1#'+gnd(R.main)+'(T) AWG',an,8),Tx(x0,y0+18,'L plano = '+fmt(lp,1)+' m (calc. '+fs.len+' m)',an,8));
+    const lp=ps.reduce((a,v)=>a+v,0)/PU,k=ps.indexOf(Math.max(...ps)),a=pts[k],b=pts[k+1],hz=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]),frac=sib.length>1?.28+.44*(si/(sib.length-1)):.5,mx=a[0]+(b[0]-a[0])*frac,my=a[1]+(b[1]-a[1])*frac,defY=hz?(si%2?my+12:my-30):my-10,defX=hz?mx:mx+8,an=hz?'middle':'start';
+    const lKey='lbl:'+t.id,lPos=ovr(lKey,(pl.lbl||{})[t.id]||null),x0=lPos?X(lPos[0]):defX,y0=lPos?Y(lPos[1]):defY;
+    const t1='ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A',t2=(fs.par>1?fs.par+'x ':'')+sv.nf+'#'+fs.cal+(sv.n?'+1#'+fs.cal+'(N)':'')+'+1#'+gnd(R.main)+'(T) AWG',t3='L plano = '+fmt(lp,1)+' m (calc. '+fs.len+' m)';
+    const bw=Math.max(84,Math.ceil(Math.max(t1.length,t2.length,t3.length)*4.8)+10),bh=30,bx0=an==='middle'?x0-bw/2:x0-4,by0=y0-9;
+    g('pl-fd-'+t.id,...segs,Tx(x0,y0,t1,'start'===an?'start':'middle',8),Tx(x0,y0+9,t2,an,8),Tx(x0,y0+18,t3,an,8));
+    hs.push({id:lKey,kind:'lbl',x:bx0,y:by0,w:bw,h:bh,ax:(x0-ox)/PU,ay:(y0-oy)/PU});
     fd.push({id:t.id,from:par||'Acometida',lp,lc:fs.len,ok:lp<=fs.len+1e-9})});
   const cx0=X(L)-250,cy0=Y(A)+62;
   g('caj-pl',Re(cx0,cy0,250,64),Tx(cx0+8,cy0+16,'Proyecto: '+(s.proy.proyecto||'-'),'start',9),Tx(cx0+8,cy0+30,'Cliente: '+(s.proy.cliente||'-'),'start',9),Tx(cx0+8,cy0+44,'Superficie: '+fmt(L*A,0)+' m2 · '+fmt(L,1)+' x '+fmt(A,1)+' m','start',9),Tx(cx0+8,cy0+58,'Plano de planta · NOM-001-SEDE-2012','start',8));
@@ -2287,26 +2291,34 @@ function planG(s,RS,TR,ex,tmp){
 }
 function PlanoPlanta({s,RS,TR,ex,dp,trG}){
   const pl=ex.pl,[tmp,setTmp]=useState(null),[msg,setMsg]=useState(''),ref=useRef(null),P=planG(s,RS,TR,ex,tmp),setPl=p=>dp({t:'ex',k:'pl',p});
-  const toM=e=>{const r=ref.current.getBoundingClientRect(),k=P.W/r.width;return[Math.round(((e.clientX-r.left)*k-P.ox)/PU*2)/2,Math.round(((e.clientY-r.top)*k-P.oy)/PU*2)/2]};
-  const down=id=>e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const m=toM(e);setTmp({id,x:m[0],y:m[1]})};
-  const move=e=>{if(tmp){const m=toM(e);setTmp({id:tmp.id,x:m[0],y:m[1]})}};
-  const up=()=>{if(!tmp)return;const{id,x,y}=tmp;setTmp(null);if(id==='ac')setPl({ac:[x,y]});else setPl({pos:{...(pl.pos||{}),[id]:[x,y]}})};
+  const toRawM=e=>{const r=ref.current.getBoundingClientRect(),k=P.W/r.width;return[((e.clientX-r.left)*k-P.ox)/PU,((e.clientY-r.top)*k-P.oy)/PU]};
+  const down=h=>e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const m=toRawM(e);
+    if(h.kind==='lbl')setTmp({id:h.id,kind:'lbl',dx:h.ax-m[0],dy:h.ay-m[1],x:h.ax,y:h.ay});
+    else setTmp({id:h.id,kind:'node',dx:0,dy:0,x:Math.round(m[0]*2)/2,y:Math.round(m[1]*2)/2})};
+  const move=e=>{if(!tmp)return;const m=toRawM(e);
+    if(tmp.kind==='lbl')setTmp({...tmp,x:Math.round((m[0]+tmp.dx)*20)/20,y:Math.round((m[1]+tmp.dy)*20)/20});
+    else setTmp({...tmp,x:Math.round(m[0]*2)/2,y:Math.round(m[1]*2)/2})};
+  const up=()=>{if(!tmp)return;const{id,kind,x,y}=tmp;setTmp(null);
+    if(kind==='lbl')setPl({lbl:{...(pl.lbl||{}),[id.slice(4)]:[x,y]}});
+    else if(id==='ac')setPl({ac:[x,y]});
+    else setPl({pos:{...(pl.pos||{}),[id]:[x,y]}})};
+  const resetLbl=id=>{const nxt={...(pl.lbl||{})};delete nxt[id];setPl({lbl:nxt})};
   const usePlan=()=>{const lines={...(ex.e.lines||{})};P.fd.forEach(f=>{lines[f.id]={...(lines[f.id]||{}),len:String(Math.ceil(f.lp))}});dp({t:'ex',k:'e',p:{lines}});setMsg('Listo: los alimentadores usan ahora la longitud del plano (se refleja en el unifilar y en el cortocircuito).')};
   const exp=async()=>{if(!chkExp(trG,setMsg))return;try{await saveFile({filename:'plano-planta-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('plano-planta.dxf',dxf(P.G))});logEv('dxf');trG&&trG.bump();setMsg('Listo: descomprime el .zip y abre el .dxf en AutoCAD.')}catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   return html`<div className="space-y-3">
-    <p className="text-sm text-gray-600">Escribe las medidas del predio y arrastra la acometida y los tableros a su lugar. Las líneas muestran cada alimentador con su protección, conductores y longitud medida en el plano.</p>
+    <p className="text-sm text-gray-600">Escribe las medidas del predio y arrastra la acometida, los tableros y los datos de los conductores a su lugar (doble clic en un dato de conductor para volverlo a su posición automática).</p>
     <div className="flex flex-wrap items-end gap-3">
       <${Fld} l="Largo (m)"><input type="number" className=${cx(inp,'!w-28')} value=${pl.L} onChange=${e=>setPl({L:e.target.value})}/><//>
       <${Fld} l="Ancho (m)"><input type="number" className=${cx(inp,'!w-28')} value=${pl.A} onChange=${e=>setPl({A:e.target.value})}/><//>
-      <${Btn} onClick=${()=>setPl({pos:{},ac:null})}>Acomodar automáticamente<//>
+      <${Btn} onClick=${()=>setPl({pos:{},ac:null,lbl:{}})}>Acomodar automáticamente<//>
       <${Btn} onClick=${usePlan}>Usar longitudes del plano<//>
       <${Btn} c=${1} onClick=${exp}>Exportar plano (.dxf)<//>
     </div>
     ${msg?html`<${Msg} ok=${true}>${msg}<//>`:''}
     <div className=${cx(card,'overflow-x-auto p-2')}>
-      <svg ref=${ref} viewBox=${'0 0 '+P.W+' '+P.H} width=${P.W} height=${P.H} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',touchAction:'none'}} onPointerMove=${move} onPointerUp=${up}>
+      <svg ref=${ref} viewBox=${'0 0 '+P.W+' '+P.H} width=${P.W} height=${P.H} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',touchAction:'none'}} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
         ${P.G.map(g=>html`<g key=${g.k}>${g.prims.map(Pr)}</g>`)}
-        ${P.hs.map(h=>html`<rect key=${h.id} x=${h.x} y=${h.y} width=${h.w} height=${h.h} fill="rgba(34,120,60,.10)" stroke="none" style=${{cursor:'move'}} onPointerDown=${down(h.id)}/>`)}
+        ${P.hs.map(h=>html`<rect key=${h.id} x=${h.x} y=${h.y} width=${h.w} height=${h.h} fill=${h.kind==='lbl'?'rgba(34,120,60,.07)':'rgba(34,120,60,.10)'} stroke=${h.kind==='lbl'?'rgba(34,120,60,.35)':'none'} strokeDasharray=${h.kind==='lbl'?'3 2':null} strokeWidth=${h.kind==='lbl'?'0.8':null} style=${{cursor:'move'}} onPointerDown=${down(h)} onDoubleClick=${h.kind==='lbl'?()=>resetLbl(h.id.slice(4)):null}><title>${h.kind==='lbl'?'Arrastra para mover los datos del conductor (doble clic para restablecer)':'Arrastra para mover'}</title></rect>`)}
       </svg></div>
     <div className=${cx(card,'overflow-x-auto')}><table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Alimentador','Longitud en plano','Longitud calculada','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
       <tbody>${P.fd.map(f=>html`<tr key=${f.id} className="border-t border-gray-100"><td className="px-3 py-1.5">${f.from} → ${f.id}</td><td className="px-3 py-1.5">${fmt(f.lp,1)} m</td><td className="px-3 py-1.5">${f.lc} m</td><td className=${cx('px-3 py-1.5 text-xs',f.ok?'text-green-800':'text-red-700 font-medium')}>${f.ok?'✓ La longitud calculada cubre el plano':'⚠ El plano es más largo: usa «Usar longitudes del plano»'}</td></tr>`)}</tbody></table>
