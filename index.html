@@ -2059,28 +2059,17 @@ function uniSheet(k,title,G){
   const pr=[];G.forEach(g=>g.prims.forEach(p=>pr.push(p)));if(!pr.length)return;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const bb=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
   pr.forEach(p=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else{const w=String(p[3]).length*p[5]*.55,x=p[1];bb(p[4]==='start'?x:p[4]==='end'?x-w:x-w/2,p[2]-p[5]);bb(p[4]==='start'?x+w:p[4]==='end'?x:x+w/2,p[2]+3)}});
-  const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),d=k.doc,aw=792-60,ah=612-144,stepX=aw-30;
-  const sc1=Math.min((aw-12)/bw,ah/bh,1.2);
-  let sc=sc1,cols=1;
-  if(sc1<.48){sc=Math.min(Math.max(ah/bh,sc1),.65);cols=Math.min(8,Math.max(1,Math.ceil((bw*sc-18)/stepX)));if(cols===8)sc=Math.min(sc,(cols*stepX+18)/bw)}
-  const oy=94+Math.max(0,(ah-bh*sc)/2)-y0*sc;
-  for(let ci=0;ci<cols;ci++){
-    d.addPage('letter','l');k.sy(66);
-    const tPage=cols>1?title+' (Hoja '+(ci+1)+' de '+cols+')':title;
-    if(ci===0)k.H(tPage,1);
-    else{d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(...k.th.navy);d.text(S(tPage),40,66);d.setDrawColor(...k.th.acc);d.setLineWidth(1.2);d.line(40,70,752,70)}
-    const ox=cols===1?30+(aw-bw*sc)/2-x0*sc:36-x0*sc-ci*stepX;
-    d.setDrawColor(...k.th.line);d.setLineWidth(.5);d.rect(30,88,aw,ah+8);
-    d.saveGraphicsState();d.rect(30,88,aw,ah+8,null);d.clip();d.discardPath();
-    d.setDrawColor(...k.th.navy);d.setTextColor(...k.th.navy);
-    pr.forEach(p=>{
-      if(p[0]==='l'){const xa=ox+p[1]*sc,xb=ox+p[3]*sc;if(Math.max(xa,xb)<20||Math.min(xa,xb)>30+aw+10)return;d.setLineWidth(Math.max(.25,(p[5]||1.5)*sc*.7));d.line(xa,oy+p[2]*sc,xb,oy+p[4]*sc)}
-      else if(p[0]==='c'){const cx=ox+p[1]*sc,r=p[3]*sc;if(cx+r<20||cx-r>30+aw+10)return;d.setLineWidth(Math.max(.25,1.1*sc));d.circle(cx,oy+p[2]*sc,r)}
-      else if(p[0]==='r'){const rx=ox+p[1]*sc,rw=p[3]*sc;if(rx+rw<20||rx>30+aw+10)return;d.setLineWidth(Math.max(.25,1.1*sc));d.rect(rx,oy+p[2]*sc,rw,p[4]*sc)}
-      else{const txt=S(asc(p[3]));if(!txt)return;const fs=Math.max(.5,p[5]*sc*.84),tx=ox+p[1]*sc,tw=txt.length*fs*.6;if(tx+tw<10||tx-tw>30+aw+20)return;d.setFont('helvetica','normal');d.setFontSize(fs);d.text(txt,tx,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}
-    });
-    d.restoreGraphicsState();
-  }
+  const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),d=k.doc,aw=792-60,ah=612-144;
+  const sc=Math.min((aw-12)/bw,(ah-8)/bh,1.2),ox=30+(aw-bw*sc)/2-x0*sc,oy=94+Math.max(0,(ah-bh*sc)/2)-y0*sc;
+  d.addPage('letter','l');k.sy(66);k.H(title,1);
+  d.setDrawColor(...k.th.line);d.setLineWidth(.5);d.rect(30,88,aw,ah+8);
+  d.setDrawColor(...k.th.navy);d.setTextColor(...k.th.navy);
+  pr.forEach(p=>{
+    if(p[0]==='l'){d.setLineWidth(Math.max(.2,(p[5]||1.5)*sc*.7));d.line(ox+p[1]*sc,oy+p[2]*sc,ox+p[3]*sc,oy+p[4]*sc)}
+    else if(p[0]==='c'){d.setLineWidth(Math.max(.2,1.1*sc));d.circle(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc)}
+    else if(p[0]==='r'){d.setLineWidth(Math.max(.2,1.1*sc));d.rect(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc,p[4]*sc)}
+    else{const txt=S(asc(p[3]));if(!txt)return;d.setFont('helvetica','normal');d.setFontSize(Math.max(.5,p[5]*sc*.84));d.text(txt,ox+p[1]*sc,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}
+  });
   d.addPage('letter','p');k.sy(70);
 }
 function memoriaPdf(s,RS,TR,ex,ov,trial){
