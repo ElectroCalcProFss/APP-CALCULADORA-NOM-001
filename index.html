@@ -2038,12 +2038,13 @@ function pdfKit(py,memo,trial,mCfg){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('jsPDF no cargó');
   const th=pdfTheme(mCfg),C_N=th.navy,C_S=th.steel,C_P=th.paper,C_L=th.line,C_Z=th.zebra,C_A=th.acc;
   const doc=new J({unit:'pt',format:'letter'}),Ph=doc.internal.pageSize.getHeight(),W=doc.internal.pageSize.getWidth(),toc=[];let y=70;
-  const paintBg=()=>{const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();doc.saveGraphicsState();doc.setFillColor(...C_P);doc.rect(0,0,pw,ph,'F');doc.restoreGraphicsState()};
+  const curW=()=>doc.internal.pageSize.getWidth(),curH=()=>doc.internal.pageSize.getHeight();
+  const paintBg=()=>{const pw=curW(),ph=curH();doc.saveGraphicsState();doc.setFillColor(...C_P);doc.rect(0,0,pw,ph,'F');doc.restoreGraphicsState()};
   paintBg();const _addP=doc.addPage.bind(doc);doc.addPage=(...a)=>{const r=_addP(...a);paintBg();return r};
-  const nl=n=>{if(y>Ph-n){doc.addPage();y=70}};
-  const H=(t,top)=>{nl(120);if(top)toc.push([S(t),doc.internal.getCurrentPageInfo().pageNumber]);doc.setFont('helvetica','bold');doc.setFontSize(top?12:10);doc.setTextColor(...C_N);doc.text(S(t),40,y);if(top){doc.setDrawColor(...C_A);doc.setLineWidth(1.2);doc.line(40,y+4,W-40,y+4);y+=14}else y+=8};
-  const P=t=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...C_S);doc.splitTextToSize(S(t),W-80).forEach(x=>{nl(60);doc.text(x,40,y);y+=11});y+=6};
-  const T=(t,head,body,top)=>{H(t,top);doc.autoTable({startY:y,head:[head.map(S)],body:body.map(r=>r.map(S)),theme:'grid',styles:{fontSize:7.5,cellPadding:3,lineColor:C_L,lineWidth:.4,textColor:[40,48,60],fillColor:C_P},headStyles:{fillColor:C_N,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:C_Z},margin:{left:40,right:40,top:70}});y=doc.lastAutoTable.finalY+16};
+  const nl=n=>{if(y>curH()-n){doc.addPage();y=70}};
+  const H=(t,top)=>{nl(120);if(top)toc.push([S(t),doc.internal.getCurrentPageInfo().pageNumber]);doc.setFont('helvetica','bold');doc.setFontSize(top?12:10);doc.setTextColor(...C_N);doc.text(S(t),40,y);if(top){doc.setDrawColor(...C_A);doc.setLineWidth(1.2);doc.line(40,y+4,curW()-40,y+4);y+=14}else y+=8};
+  const P=t=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...C_S);doc.splitTextToSize(S(t),curW()-80).forEach(x=>{nl(60);doc.text(x,40,y);y+=11});y+=6};
+  const T=(t,head,body,top,opt)=>{H(t,top);doc.autoTable({startY:y,head:[head.map(S)],body:body.map(r=>r.map(S)),theme:'grid',styles:{fontSize:(opt&&opt.fs)||7.5,cellPadding:(opt&&opt.pad)||3,lineColor:C_L,lineWidth:.4,textColor:[40,48,60],fillColor:C_P},headStyles:{fillColor:C_N,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:C_Z},didParseCell:opt&&opt.boldLast?d=>{if(d.section==='body'&&d.row.index===body.length-1){d.cell.styles.fontStyle='bold';d.cell.styles.fillColor=C_Z}}:undefined,margin:{left:opt&&opt.mx||40,right:opt&&opt.mx||40,top:70}});y=doc.lastAutoTable.finalY+16};
   const cover=(title,sub,rows)=>{
     doc.setFillColor(...C_N);doc.rect(0,0,W,12,'F');doc.rect(0,Ph-12,W,12,'F');
     if(py.logo){const[w,h]=fitLogo(py.logo,180,80);doc.addImage(py.logo.d,'PNG',40,44,w,h)}
@@ -2066,7 +2067,7 @@ function pdfKit(py,memo,trial,mCfg){
   return{doc,th,H,P,T,cover,fin,sy:v=>{y=v},gy:()=>y,nl};
 }
 
-function uniSheet(k,title,G){
+function uniSheet(k,title,G,keepL){
   const pr=[];G.forEach(g=>g.prims.forEach(p=>pr.push(p)));if(!pr.length)return;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const bb=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
   pr.forEach(p=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else{const w=String(p[3]).length*p[5]*.55,x=p[1];bb(p[4]==='start'?x:p[4]==='end'?x-w:x-w/2,p[2]-p[5]);bb(p[4]==='start'?x+w:p[4]==='end'?x:x+w/2,p[2]+3)}});
@@ -2081,7 +2082,7 @@ function uniSheet(k,title,G){
     else if(p[0]==='r'){d.setLineWidth(Math.max(.2,1.1*sc));d.rect(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc,p[4]*sc)}
     else{const txt=S(asc(p[3]).replace(/%%d/g,'°').replace(/%%p/g,'+/-'));if(!txt)return;d.setFont('helvetica','normal');d.setFontSize(Math.max(.5,p[5]*sc*.90));d.text(txt,ox+p[1]*sc,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}
   });
-  d.addPage('letter','p');k.sy(70);
+  d.addPage('letter',keepL?'l':'p');k.sy(70);
 }
 function memoriaPdf(s,RS,TR,ex,ov,trial){
   const py=s.proy,d=s.datos,sy=SIS[d.tension],BS=bsys(s.tabs,s.cargas,s.datos),CIDm=cids(s),k=pdfKit(py,1,trial,ex.m),{P,T}=k,f=(x,n=2)=>fmt(x,n),v=x=>x||'-',r3=sy.f===3?'raiz(3) x ':'';
@@ -2100,10 +2101,25 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   T('Normas y criterios aplicables',['Referencia','Aplicacion'],[['NOM-001-SEDE-2012','Instalaciones electricas (utilizacion)'],['PEC-NOM-001-SEDE-2012 (7.2)','Procedimiento para la Evaluacion de la Conformidad (proyecto electrico)'],['Art. 110-9, 110-10, 110-14(c)','Capacidad interruptiva, impedancia y limites de temperatura en terminales'],['Art. 210 y 215','Circuitos derivados y alimentadores'],['Art. 220','Calculo de cargas y factores de demanda'],['Art. 240','Proteccion contra sobrecorriente y ampacidad de conductores'],['Art. 250','Puesta a tierra y union'],['Art. 310 y 310-10(h)','Conductores para alambrado general y conductores en paralelo (>= 1/0 AWG)'],['Art. 352, 358 y 392','Tubo PVC, tubo EMT y charolas portacables'],['Art. 430 y 440','Motores y equipo de aire acondicionado'],['Art. 450','Transformadores (proteccion secundaria <= 125 % Is)'],['Art. 460','Capacitores'],['Art. 690 y 705','Sistemas fotovoltaicos e interconexion'],['Art. 700, 701 y 702','Sistemas de emergencia y reserva'],['NMX-J-098-ANCE-2014','Tensiones electricas normalizadas'],['NMX-J-351-1-ANCE-2021','Transformadores tipo seco de distribucion y potencia'],['IEEE 141 / IEEE Std 80','Cortocircuito (3F, 1F-T, 2F-T) y malla de tierra']]);
 
   /* ===== PEC 7.2 Fraccion I: Diagrama Unifilar ===== */
-  {const B=build(s,RS,TR);uniSheet(k,'PEC 7.2 Fraccion I - Diagrama Unifilar General',fin(B.G,ov||{o:{},extra:[]}))}
+  {const B=build(s,RS,TR);uniSheet(k,'PEC 7.2 Fraccion I - Diagrama Unifilar General',fin(B.G,ov||{o:{},extra:[]}),true)}
 
-  /* ===== PEC 7.2 Fraccion II: Cuadro de Distribucion de Cargas por Circuito ===== */
-  T('PEC 7.2 Fraccion II - Cuadro de distribucion de cargas: Cargas instaladas',['No.','Carga','Tab.','Tipo','Arranque','Fases','Valor','FP','kW','kVA','I (A)'],s.cargas.map(l=>{const c=s.circ[l.id];return[CIDm[l.id],l.nombre,l.tab,l.tipo,isM(l.tipo)?l.arr:'-',l.fases,l.valor+' '+l.unidad,l.fp,f(c.kW),f(c.kVA),f(c.I)]}),1);
+  /* ===== PEC 7.2 Fraccion II: Cuadro General de Cargas Instaladas (NOM-001-SEDE-2012, hoja horizontal) ===== */
+  {const ph0=sy.f===3?['A','B','C']:sy.one?['A']:['A','B'];
+    const icN=id=>IC?IC.nodes.find(n=>n.id===id):null,aicC=(tab,a)=>{const n=icN(tab);return n?n.aic:((ex.e.aic||{})[tab]||aicDef(a))};
+    let totKW=0,totKVA=0;const totP=Object.fromEntries(ph0.map(q=>[q,0]));
+    const ccHead=['Cto.','Tab.','Descripcion / Tipo','V / F','Pot.','FP',...ph0.map(q=>'F'+q+' (kVA)'),'kW / kVA','I / Id (A)','ITM (A / kA)','Conductores (F+N+T / Aisl.)','Amp. (A)','Canalizacion','L (m)','dV (%)'];
+    const ccRows=s.cargas.map(l=>{
+      const c=s.circ[l.id],R0=RS[l.tab],V0=c.tri||c.ll?R0.ll:R0.ln,cn=canal(l,c,gA(s,l)),pol=c.tri?3:c.ll?2:1,prt=Object.fromEntries(part(l,c,ph0));
+      totKW+=c.kW;totKVA+=c.kVA;ph0.forEach(q=>{totP[q]+=(prt[q]||0)});
+      const cond=cn.nf+'#'+c.cal+(c.tri||c.ll||cn.nn===0?'':'+1#'+c.cal+'N')+'+1#'+c.gn+'T '+c.mat+' '+c.ais+' '+c.col+'C';
+      const tub=l.tTipo+' '+DN[cn.si][1]+'mm ('+DN[cn.si][0]+'")';
+      return[CIDm[l.id],l.tab,l.nombre+' ('+l.tipo+')',V0+'V / '+l.fases+'F',l.valor+' '+l.unidad,l.fp,...ph0.map(q=>prt[q]?f(prt[q]):'-'),f(c.kW)+' / '+f(c.kVA),f(c.I,1)+' / '+f(c.Id,1),pol+'P-'+c.prot+'A / '+aicC(l.tab,R0.main)+'kA',cond,f(c.amp,1),tub,String(l.long),f(c.e)+'%'];
+    });
+    const avgP=totKVA/ph0.length,desG=avgP?Math.max(...ph0.map(q=>Math.abs(totP[q]-avgP)/avgP))*100:0,fdG=totKVA?TR.dem/totKVA*100:0;
+    ccRows.push(['TOTAL',s.cargas.length+' ctos.','TOTAL INSTALADO / DEMANDA: '+f(TR.dem)+' kVA (FD '+f(fdG,0)+'%)','','','',...ph0.map(q=>f(totP[q])),f(totKW)+' / '+f(totKVA),'','Desb. '+f(desG,1)+'%',desG<=5?'Cumple <= 5%':'Revisar > 5%','','','','']);
+    T('PEC 7.2 Fraccion II - Cuadro General de Cargas Instaladas (NOM-001-SEDE-2012)',ccHead,ccRows,1,{fs:5.8,pad:2,mx:18,boldLast:true});
+    P('Referencia normativa (PEC 7.2 Fraccion II): Art. 110-9 (capacidad interruptiva AIC), Art. 110-14(c) (terminales), Art. 210-19 (caida de tension <= 3 %), Art. 220 (carga conectada, demanda y balanceo entre fases <= 5 %), Art. 240-4 y 240-6 (proteccion ITM), Art. 250-122 (puesta a tierra), Art. 310-15 (ampacidad corregida) y Capitulo 9 (canalizacion).');
+    k.doc.addPage('letter','p');k.sy(70);}
   T('PEC 7.2 Fraccion II - Estructura de tableros / distribucion',['Tablero / Equipo','Tipo','Alimentado desde','Sistema','Demanda (kVA)','I alimentador (A)','ITM proteccion (A)','Equipo comercial'],s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),ctTxt=tabCatTxt(b,s);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id),isBD?'Block de distribucion':b.tipo==='TG'?'Tablero general':'Distribucion'+(b.directoBarras?' (directo a barras)':''),b.from==='main'?'Transformador / acometida':b.from[0]==='X'?'Transformador '+((s.cargas.find(l=>l.id===+b.from.slice(2))||{}).nombre||''):b.from,R.ll+'/'+R.ln+' V',f(R.dem),f(R.Ia,1),isDir?protF+' (directo a barras)':R.main+(b.pr&&b.pr.marca?' ('+b.pr.marca+')':''),isBD?'Block de distribucion '+TR.pS+' A':(ctTxt||'-')]}));
   s.tabs.map(bb=>bb.id).forEach((t,j)=>{const R=RS[t],b=s.tabs.find(x=>x.id===t),isBD=isBlockDist(s,b),sm=q=>R.L.filter(l=>l.tipo===q).reduce((a,l)=>a+s.circ[l.id].kVA,0);
     T('PEC 7.2-II.'+(j+1)+' Carga por fase - '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t))+' (Art. 220)',['Fase','kVA','Diferencia contra el promedio'],R.ph.map(q=>[q,f(R.P[q]),R.inst?f((R.P[q]/(R.inst/R.ph.length)-1)*100,1)+' %':'0.0 %']));
