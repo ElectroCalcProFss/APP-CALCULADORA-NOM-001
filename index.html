@@ -384,7 +384,7 @@ const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',e
   d:{inc:false,enUPS:false,sys:'700',v:'24',sim:'100',res:'25',eta:'90',vac:'127',fp:'0.9',red:'no',min:'60',dod:'0.8',kf:'1.25',len:'15',
     cargas:[{id:1,n:'CPU del PLC',val:'0.5',u:'A',cant:'1'},{id:2,n:'Módulos de E/S',val:'0.3',u:'A',cant:'4'},{id:3,n:'Relevadores auxiliares',val:'0.04',u:'A',cant:'12'},{id:4,n:'Sensores y transmisores',val:'0.1',u:'A',cant:'10'},{id:5,n:'Electroválvulas',val:'0.5',u:'A',cant:'4'},{id:6,n:'Pilotos y señalización',val:'0.02',u:'A',cant:'8'}]},
   p:{pr:{},nof:'1',sal:'450',ay:'300',dof:'20',nay:'2',agu:'15',vac:'12',pvac:'25',dom:'52',fest:'7',inc:'3',imss:'21',inf:'5',sar:'2',isn:'3',imo:'2.5',isr:'6',ind:'10',ut:'10'},
-  cat:{tabs:[],itms:[]},m:{theme:'marfil',bg:''}};
+  cat:{tabs:[],itms:[]},m:{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1}};
 let lg0=null;try{lg0=JSON.parse(localStorage.getItem('nomLogo'))}catch(e){}
 const proy0={proyecto:'',cliente:'',domicilio:'',contacto:'',ing:'',ced:'',icontacto:'',fecha:'',logo:lg0};
 const init={tabs:tabs0,ex:ex0,tr:tr0,proy:proy0,datos:datos0,cargas:cargas0,circ:mk(cargas0,datos0,tabs0),rev:{},log:null};
@@ -1117,7 +1117,7 @@ const PH={Canalizaciones:'Ocupación de tubo conduit y charola: Cap. 9 (Tablas 4
 
 /* ---------- Diagrama unifilar (simbología convencional NMX-J-136-ANCE / NOM-001-SEDE-2012) ---------- */
 const NR={'Tensión plena':'ARR. PLENO','Tensión reducida':'ARR. REDUC.','Arrancador suave':'ARR. SUAVE','Variador de frecuencia':'VFD'};
-const Ln=(a,b,c,d,w)=>['l',a,b,c,d,w],Tx=(x,y,t,an,z)=>['t',x,y,t,an||'middle',z||10],Ci=(x,y,r)=>['c',x,y,r],Re=(x,y,w,h)=>['r',x,y,w,h];
+const Ln=(a,b,c,d,w)=>['l',a,b,c,d,w],Tx=(x,y,t,an,z)=>['t',x,y,t,an||'middle',z||10],Ci=(x,y,r)=>['c',x,y,r],Re=(x,y,w,h)=>['r',x,y,w,h],Im=(x,y,w,h,u)=>['i',x,y,w,h,u];
 const brk=(x,y)=>[Ln(x,y,x,y+6),Ln(x,y+6,x+9,y+17),Ln(x,y+20,x,y+26),Ln(x-5,y+20,x+5,y+20)];
 function build(s,RS,TR){
   const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=190,GAP=80,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
@@ -1236,11 +1236,21 @@ function build(s,RS,TR){
   g('caj-h',true,Tx(lx3+10,ty0+19,'DATOS GENERALES DEL PROYECTO','start',12.5));
   rows.forEach((r,i)=>{g('caj-r'+i,false,Ln(lx3,ty0+28+(i+1)*25,lx3+w3,ty0+28+(i+1)*25));g('caj-t'+i,true,Tx(lx3+10,ty0+28+i*25+16.5,r[0],'start',10),Tx(lx3+156,ty0+28+i*25+16.5,String(r[1]).slice(0,52),'start',11))});
   const blks=[{id:'blk-sim',n:'Simbología',x:lx1,y:ty0,w:w1,h:stripH},{id:'blk-abr',n:'Nomenclatura',x:lx2,y:ty0,w:w2,h:stripH},{id:'blk-dat',n:'Datos generales',x:lx3,y:ty0,w:w3,h:stripH}];
-  const H=ty0+stripH+36;
+  let H=ty0+stripH+36;
+  if(ex.m&&ex.m.locImg){
+    const lsz=+(ex.m.locSz||1),wLoc=Math.round(380*lsz),hLoc=Math.round(stripH*lsz);
+    const lxLoc=lx1>=wLoc+76?lx1-wLoc-16:60,tyLoc=lx1>=wLoc+76?ty0:52;
+    const [iw,ih]=fitLogo({w:ex.m.locW||16,h:ex.m.locH||10},wLoc-10,hLoc-36);
+    g('caj-loc',false,Re(lxLoc,tyLoc,wLoc,hLoc),Ln(lxLoc,tyLoc+28,lxLoc+wLoc,tyLoc+28));
+    g('loc-h',true,Tx(lxLoc+10,tyLoc+19,'CROQUIS DE LOCALIZACIÓN','start',12.5));
+    g('loc-img',false,Im(lxLoc+(wLoc-iw)/2,tyLoc+32+(hLoc-36-ih)/2,iw,ih,ex.m.locImg));
+    blks.push({id:'blk-loc',n:'Croquis de localización',x:lxLoc,y:tyLoc,w:wLoc,h:hLoc});
+    H=Math.max(H,tyLoc+hLoc+36);
+  }
   g('firma',true,Tx(60,H-14,'Ing. '+(s.proy.ing||'________')+' · Cédula prof. '+(s.proy.ced||'________')+' · Cliente: '+(s.proy.cliente||'________'),'start',13));
   return{G,W,H,blks};
 }
-const blkOf=k=>k==='caj-lgb1'||k==='lgh'||/^lg[st]1_/.test(k)?'blk-sim':k==='caj-lgb2'||k==='lgh2'||/^lgt2_/.test(k)?'blk-abr':k==='caj-box'||k==='caj-h'||/^caj-[rt]\d+$/.test(k)?'blk-dat':null;
+const blkOf=k=>k==='caj-lgb1'||k==='lgh'||/^lg[st]1_/.test(k)?'blk-sim':k==='caj-lgb2'||k==='lgh2'||/^lgt2_/.test(k)?'blk-abr':k==='caj-box'||k==='caj-h'||/^caj-[rt]\d+$/.test(k)?'blk-dat':k==='caj-loc'||k==='loc-h'||k==='loc-img'?'blk-loc':null;
 const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},bk=blkOf(g.k),bo=(bk&&ov.o[bk])||{},dx=(o.dx||0)+(bo.dx||0),dy=(o.dy||0)+(bo.dy||0);
   return{...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='t'&&o.txt!=null)q[3]=o.txt;if(q[0]==='l'){q[1]+=dx;q[3]+=dx;q[2]+=dy;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}});
 const asc=t=>String(t).replace(/[\u00b7\u2022]/g,'-').replace(/\u00b0/g,'%%d').replace(/\u00b1/g,'%%p').replace(/\u2264/g,'<=').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\s{2,}/g,' ').trim();
@@ -1287,7 +1297,7 @@ function dxf(FG){
   let wf=.9,hh=hits(wf);for(const w2 of [.8,.7]){if(!hh)break;wf=w2;hh=hits(wf)}
   dxf.warn=hh;
   let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;const bb=(x,y)=>{x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,y);y2=Math.max(y2,y)};
-  P.forEach(([L,p])=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else{const t={p,n:asc(p[3]).length,h:thf(p[5])},q=box(t,wf);bb(q[0],p[2]);bb(q[2],p[2]-t.h)}});
+  P.forEach(([L,p])=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='r'||p[0]==='i'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else{const t={p,n:asc(p[3]).length,h:thf(p[5])},q=box(t,wf);bb(q[0],p[2]);bb(q[2],p[2]-t.h)}});
   if(x1>x2){x1=y1=0;x2=y2=1}
   const f=v=>+(+v).toFixed(3),o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$EXTMIN','10',f(x1),'20',f(-y2),'30','0','9','$EXTMAX','10',f(x2),'20',f(-y1),'30','0','9','$TEXTSTYLE','7','UNIFILAR','9','$TEXTSIZE','40','5','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(DXL.length)],n=(...a)=>o.push(...a.map(String));
   DXL.forEach(l=>n(0,'LAYER',2,l[0],70,0,62,l[1],6,'CONTINUOUS'));
@@ -1296,6 +1306,7 @@ function dxf(FG){
     if(p[0]==='l')ln(p[1],p[2],p[3],p[4]);
     else if(p[0]==='r'){const[,x,y,w,h]=p;ln(x,y,x+w,y);ln(x+w,y,x+w,y+h);ln(x+w,y+h,x,y+h);ln(x,y+h,x,y)}
     else if(p[0]==='c')n(0,'CIRCLE',8,L,10,f(p[1]),20,f(-p[2]),30,0,40,f(p[3]));
+    else if(p[0]==='i'){}
     else{const h=thf(p[5]),X=f(p[1]),Y=f(-p[2]),j=p[4]==='start'?0:p[4]==='end'?2:1;
       n(0,'TEXT',8,L,10,X,20,Y,30,0,40,h,1,asc(p[3]),41,wf,7,'UNIFILAR');if(j)n(72,j,11,X,21,Y,31,0)}});
   n(0,'ENDSEC',0,'EOF');return o.join('\r\n')+'\r\n';
@@ -1310,7 +1321,7 @@ function zipOne(name,text){
   const eo=[0x50,0x4b,5,6,...a(0),...a(0),...a(1),...a(1),...b(ch.length+nm.length),...b(lh.length+nm.length+d.length),...a(0)];
   return new Uint8Array([...lh,...nm,...d,...ch,...nm,...eo]);
 }
-const Pr=(p,i)=>p[0]==='l'?html`<line key=${i} x1=${p[1]} y1=${p[2]} x2=${p[3]} y2=${p[4]} strokeWidth=${p[5]||1.5}/>`:p[0]==='c'?html`<circle key=${i} cx=${p[1]} cy=${p[2]} r=${p[3]} strokeWidth="1.5"/>`:p[0]==='r'?html`<rect key=${i} x=${p[1]} y=${p[2]} width=${p[3]} height=${p[4]} strokeWidth="1.5"/>`:html`<text key=${i} x=${p[1]} y=${p[2]} textAnchor=${p[4]} fontSize=${p[5]} fill="currentColor" stroke="none">${p[3]}</text>`;
+const Pr=(p,i)=>p[0]==='l'?html`<line key=${i} x1=${p[1]} y1=${p[2]} x2=${p[3]} y2=${p[4]} strokeWidth=${p[5]||1.5}/>`:p[0]==='c'?html`<circle key=${i} cx=${p[1]} cy=${p[2]} r=${p[3]} strokeWidth="1.5"/>`:p[0]==='r'?html`<rect key=${i} x=${p[1]} y=${p[2]} width=${p[3]} height=${p[4]} strokeWidth="1.5"/>`:p[0]==='i'?html`<image key=${i} x=${p[1]} y=${p[2]} width=${p[3]} height=${p[4]} href=${p[5]} preserveAspectRatio="xMidYMid meet"/>`:html`<text key=${i} x=${p[1]} y=${p[2]} textAnchor=${p[4]} fontSize=${p[5]} fill="currentColor" stroke="none">${p[3]}</text>`;
 const Btn=({c,...r})=>html`<button className=${cx('px-3 py-1.5 rounded-md text-sm border border-green-800',c?'bg-green-800 text-white':'text-green-900 hover:bg-green-50')} ...${r}/>`;
 
 function PrTable({s,dp}){
@@ -1328,7 +1339,13 @@ function PrTable({s,dp}){
       <td className="px-3 py-1.5">${sel(r,'ret',[['Instantáneo','Instantáneo'],['Selectivo 40 ms','Selectivo 40 ms'],['Selectivo 100 ms','Selectivo 100 ms']],'Instantáneo')}</td></tr>`)}</tbody></table></div>`;
 }
 function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
-  const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),[bd,setBd]=useState(null),box=useRef(null),pan=useRef(null);
+  const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),[bd,setBd]=useState(null),[showLoc,setShowLoc]=useState(false),box=useRef(null),pan=useRef(null);
+  const locM=s.ex.m||{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1};
+  const setLoc=p=>dp({t:'ex',k:'m',p});
+  const loadLocBlob=blob=>{if(!blob)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=1000,sc=Math.min(1,mx/Math.max(img.width,img.height)),cw=Math.max(1,Math.round(img.width*sc)),ch=Math.max(1,Math.round(img.height*sc)),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;cv.getContext('2d').drawImage(img,0,0,cw,ch);setLoc({locImg:cv.toDataURL('image/jpeg',.88),locW:cw,locH:ch});setMsg('✓ Croquis de ubicación agregado al Unifilar (arrastra su barra superior para acomodarlo).')};img.src=r.result};r.readAsDataURL(blob)};
+  const pasteClip=async()=>{try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t){loadLocBlob(await it.getType(t));return}}setMsg('No hay una imagen en el portapapeles. Toma un screenshot (Win+Shift+S) y presiona Ctrl+V.')}catch(e){setMsg('Presiona Ctrl + V directamente en esta pantalla para pegar tu captura de pantalla.')}};
+  useEffect(()=>{const onP=e=>{const its=(e.clipboardData&&e.clipboardData.items)||[];for(const it of its){if(it.type&&it.type.startsWith('image/')){e.preventDefault();loadLocBlob(it.getAsFile());return}}};window.addEventListener('paste',onP);return()=>window.removeEventListener('paste',onP)},[]);
+  const mapQ=encodeURIComponent([s.proy.domicilio,s.datos.ciudad].filter(Boolean).join(', ')||((s.ex.f&&s.ex.f.lat&&s.ex.f.lon)?s.ex.f.lat+','+s.ex.f.lon:'Mexico'));
   const ovL=bd?{...ov,o:{...ov.o,[bd.id]:{...(ov.o[bd.id]||{}),dx:bd.dx,dy:bd.dy}}}:ov;
   const B=build(s,RS,TR),FG=fin(B.G,ovL),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
   const set=p=>setOv(v=>({...v,o:{...v.o,[sel]:{...(v.o[sel]||{}),...p}}}));
@@ -1356,6 +1373,7 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
     <div className="flex flex-wrap items-center gap-2">
       <${Btn} c=${1} onClick=${exp}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar a AutoCAD (.dxf)</span><//>
       <${Btn} onClick=${add}>+ Nota de texto<//>
+      <${Btn} c=${locM.locImg?1:0} onClick=${()=>setShowLoc(v=>!v)}>${locM.locImg?'✓ Ubicación / Mapa':'+ Ubicación / Mapa'}<//>
       <${Btn} onClick=${()=>{setOv({o:{},extra:[]});setSel(null)}}>Restablecer ediciones<//>
       <span className="flex items-center gap-1 ml-auto">
         <${Btn} onClick=${()=>setZm(z=>cz(z/1.2))} title="Alejar">−<//>
@@ -1365,6 +1383,16 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
         <${Btn} onClick=${fit}>Ajustar al ancho<//>
         <${Btn} c=${full?1:0} onClick=${()=>setFull(f=>!f)}>${full?'Salir de pantalla completa (Esc)':'Pantalla completa'}<//></span>
       ${msg&&html`<span className="text-xs text-gray-500 basis-full">${msg}</span>`}</div>
+    ${showLoc&&html`<div className=${cx(card,'p-3 flex flex-wrap items-center gap-2.5 bg-green-50/40')}>
+      <div className="text-xs font-semibold text-green-900 basis-full">Croquis de ubicación en el Unifilar y Memoria PDF (PEC 7.2-V)</div>
+      <a href=${'https://www.google.com/maps/search/?api=1&query='+mapQ} target="_blank" rel="noopener" className="px-3 py-1.5 rounded-md text-xs font-medium border border-green-800 text-green-900 hover:bg-green-100">Abrir Google Maps</a>
+      <${Btn} onClick=${pasteClip}>Pegar captura (Ctrl+V)<//>
+      <label className="px-3 py-1.5 rounded-md text-sm border border-green-800 text-green-900 hover:bg-green-50 cursor-pointer">Subir imagen<input type="file" accept="image/*" className="hidden" onChange=${e=>{if(e.target.files&&e.target.files[0])loadLocBlob(e.target.files[0]);e.target.value=''}}/></label>
+      ${locM.locImg?html`<span className="flex items-center gap-1 text-xs text-gray-600 ml-auto">Tamaño:
+        ${[['Chico',.8],['Mediano',1],['Grande',1.35],['Extra',1.7]].map(([lb,sz])=>html`<button type="button" key=${lb} onClick=${()=>setLoc({locSz:sz})} className=${cx('px-2 py-1 rounded border text-xs',(+(locM.locSz||1))===sz?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300')}>${lb}</button>`)}
+        <button type="button" onClick=${()=>setLoc({locImg:'',locW:0,locH:0})} className="ml-2 text-red-700 hover:underline">Quitar</button></span>`:''}
+      <div className="text-xs text-gray-500 basis-full">Tip: abre Google Maps, toma un screenshot (Win + Shift + S) y presiona <strong>Ctrl + V</strong> en cualquier parte de esta pestaña. Después arrastra la barra superior de <strong>CROQUIS DE LOCALIZACIÓN</strong> para acomodarlo donde prefieras.</div>
+    </div>`}
     ${cur&&html`<div className=${cx(card,'p-3 flex flex-wrap items-end gap-3')}>
       ${tp&&html`<div className="flex-1 min-w-[14rem]"><${Fld} l="Texto de la etiqueta"><input className=${inp} value=${tp[3]} onChange=${e=>set({txt:e.target.value})}/><//></div>`}
       <div className="flex gap-1"><${Btn} onClick=${()=>nud(-10,0)}>←<//><${Btn} onClick=${()=>nud(10,0)}>→<//><${Btn} onClick=${()=>nud(0,-10)}>↑<//><${Btn} onClick=${()=>nud(0,10)}>↓<//></div>
@@ -2070,7 +2098,7 @@ function pdfKit(py,memo,trial,mCfg){
 function uniSheet(k,title,G,keepL){
   const pr=[];G.forEach(g=>g.prims.forEach(p=>pr.push(p)));if(!pr.length)return;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const bb=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
-  pr.forEach(p=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else{const w=String(p[3]).length*p[5]*.55,x=p[1];bb(p[4]==='start'?x:p[4]==='end'?x-w:x-w/2,p[2]-p[5]);bb(p[4]==='start'?x+w:p[4]==='end'?x:x+w/2,p[2]+3)}});
+  pr.forEach(p=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else if(p[0]==='r'||p[0]==='i'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else{const w=String(p[3]).length*p[5]*.55,x=p[1];bb(p[4]==='start'?x:p[4]==='end'?x-w:x-w/2,p[2]-p[5]);bb(p[4]==='start'?x+w:p[4]==='end'?x:x+w/2,p[2]+3)}});
   const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),d=k.doc,aw=792-36,ah=612-122;
   const sc=Math.min((aw-8)/bw,(ah-6)/bh,1.2),ox=18+(aw-bw*sc)/2-x0*sc,oy=84+Math.max(0,(ah-bh*sc)/2)-y0*sc;
   d.addPage('letter','l');k.sy(64);k.H(title,1);
@@ -2080,6 +2108,7 @@ function uniSheet(k,title,G,keepL){
     if(p[0]==='l'){d.setLineWidth(Math.max(.2,(p[5]||1.5)*sc*.75));d.line(ox+p[1]*sc,oy+p[2]*sc,ox+p[3]*sc,oy+p[4]*sc)}
     else if(p[0]==='c'){d.setLineWidth(Math.max(.2,1.1*sc));d.circle(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc)}
     else if(p[0]==='r'){d.setLineWidth(Math.max(.2,1.1*sc));d.rect(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc,p[4]*sc)}
+    else if(p[0]==='i'){try{d.addImage(p[5],p[5].indexOf('image/png')>=0?'PNG':'JPEG',ox+p[1]*sc,oy+p[2]*sc,p[3]*sc,p[4]*sc)}catch(e){}}
     else{const txt=S(asc(p[3]).replace(/%%d/g,'°').replace(/%%p/g,'+/-'));if(!txt)return;d.setFont('helvetica','normal');d.setFontSize(Math.max(.5,p[5]*sc*.90));d.text(txt,ox+p[1]*sc,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}
   });
   d.addPage('letter',keepL?'l':'p');k.sy(70);
@@ -2143,6 +2172,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
     ['Coordenadas geograficas (ref.)',(ex.f&&ex.f.lat&&ex.f.lon)?'Lat '+ex.f.lat+', Lon '+ex.f.lon:'Por indicar en plano de ubicacion'],
     ['Superficie del predio / nave',d.sup?d.sup+' m2':(ex.pl.L+' m x '+ex.pl.A+' m (planta)')]
   ],1);
+  if(ex.m&&ex.m.locImg){const [lw,lh]=fitLogo({w:ex.m.locW||16,h:ex.m.locH||10},532,260);k.nl(lh+24);try{k.doc.addImage(ex.m.locImg,ex.m.locImg.indexOf('image/png')>=0?'PNG':'JPEG',40+(532-lw)/2,k.gy(),lw,lh);k.doc.setDrawColor(...k.th.line);k.doc.setLineWidth(.5);k.doc.rect(40+(532-lw)/2,k.gy(),lw,lh);k.sy(k.gy()+lh+14)}catch(e){}}
   P('Nota (PEC 7.2 Fraccion V): Adjuntar el croquis de localizacion vial (calles colindantes, referencias de acceso y ubicacion de la acometida CFE) del domicilio indicado para la verificacion documental ante la UVIE.');
 
   /* ===== PEC 7.2 Fraccion VI: Memoria Tecnica (Calculos de Ingenieria) ===== */
