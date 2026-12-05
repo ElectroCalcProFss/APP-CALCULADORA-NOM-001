@@ -377,13 +377,13 @@ const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',medBT:'none',itmOv:'',res:'25',
 const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
   f:{inc:false,lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',renderImg:''},
   c:{fo:'0.95',fm:''},
-  pl:{L:'30',A:'20',pos:{},ac:null,lbl:{}},
+  pl:{L:'30',A:'20',pos:{},ac:null,lbl:{},loads:{}},
   e:{inc:false,mva:'250',xrs:'8',xrt:'',z0t:'1',k0:'3',lines:{},aic:{}},
   g:{suelo:'100',rho:'100',rhos:'3000',hs:'0.15',lx:'30',ly:'20',h:'0.6',D:'5',tf:'0.5',sf:'0.6',ig:'',nr:'',rl:'3',rd:'5/8',rlim:'5',baj:'6'},
   d:{inc:false,enUPS:false,sys:'700',v:'24',sim:'100',res:'25',eta:'90',vac:'127',fp:'0.9',red:'no',min:'60',dod:'0.8',kf:'1.25',len:'15',
     cargas:[{id:1,n:'CPU del PLC',val:'0.5',u:'A',cant:'1'},{id:2,n:'Módulos de E/S',val:'0.3',u:'A',cant:'4'},{id:3,n:'Relevadores auxiliares',val:'0.04',u:'A',cant:'12'},{id:4,n:'Sensores y transmisores',val:'0.1',u:'A',cant:'10'},{id:5,n:'Electroválvulas',val:'0.5',u:'A',cant:'4'},{id:6,n:'Pilotos y señalización',val:'0.02',u:'A',cant:'8'}]},
   p:{pr:{},nof:'1',sal:'450',ay:'300',dof:'20',nay:'2',agu:'15',vac:'12',pvac:'25',dom:'52',fest:'7',inc:'3',imss:'21',inf:'5',sar:'2',isn:'3',imo:'2.5',isr:'6',ind:'10',ut:'10'},
-  cat:{tabs:[],itms:[]}};
+  cat:{tabs:[],itms:[]},m:{theme:'marfil',bg:''}};
 let lg0=null;try{lg0=JSON.parse(localStorage.getItem('nomLogo'))}catch(e){}
 const proy0={proyecto:'',cliente:'',domicilio:'',contacto:'',ing:'',ced:'',icontacto:'',fecha:'',logo:lg0};
 const init={tabs:tabs0,ex:ex0,tr:tr0,proy:proy0,datos:datos0,cargas:cargas0,circ:mk(cargas0,datos0,tabs0),rev:{},log:null};
@@ -1241,11 +1241,13 @@ const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e
   return{...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='t'&&o.txt!=null)q[3]=o.txt;if(q[0]==='l'){q[1]+=dx;q[3]+=dx;q[2]+=dy;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}});
 const asc=t=>String(t).replace(/[\u00b7\u2022]/g,'-').replace(/\u00b0/g,'%%d').replace(/\u00b1/g,'%%p').replace(/\u2264/g,'<=').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\s{2,}/g,' ').trim();
 /* Capas: símbolos, circuitos, barras y tableros por separado, y un texto por categoría (se pueden congelar/apagar en AutoCAD) */
-const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-CIRCUITOS',7],['UNIFILAR-BARRAS',1],['UNIFILAR-TABLEROS',4],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8],['UNIFILAR-TEXTOS',2],['TEXTO-TITULOS',2],['TEXTO-ACOMETIDA',5],['TEXTO-TABLEROS',3],['TEXTO-PROTECCIONES',1],['TEXTO-CONDUCTORES',6],['TEXTO-CARGAS',7],['TEXTO-SIMBOLOGIA',8],['TEXTO-NOTAS',2],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',2]];
+const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-CIRCUITOS',7],['UNIFILAR-BARRAS',1],['UNIFILAR-TABLEROS',4],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8],['UNIFILAR-TEXTOS',2],['TEXTO-TITULOS',2],['TEXTO-ACOMETIDA',5],['TEXTO-TABLEROS',3],['TEXTO-PROTECCIONES',1],['TEXTO-CONDUCTORES',6],['TEXTO-CARGAS',7],['TEXTO-SIMBOLOGIA',8],['TEXTO-NOTAS',2],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-CIRCUITOS',6],['PLANTA-CARGAS',4],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',2]];
 const layerOf=(g,p)=>{const k=g.k,t=p[0]==='t';
   if(/^pl-(muro|cota|esc|norte)/.test(k))return 'PLANTA-MUROS';
   if(/^pl-tab/.test(k))return 'PLANTA-TABLEROS';
   if(/^pl-fd/.test(k))return 'PLANTA-ALIMENTADORES';
+  if(/^pl-cc/.test(k))return 'PLANTA-CIRCUITOS';
+  if(/^pl-ld/.test(k))return 'PLANTA-CARGAS';
   if(/^pl-ac/.test(k))return 'PLANTA-ACOMETIDA';
   if(/^pl-tit/.test(k))return 'PLANTA-TEXTOS';
   if(/^caj-/.test(k))return 'UNIFILAR-CAJETIN';
@@ -1965,11 +1967,31 @@ function Pres({s,RS,TR,ex,dp,trG}){
     ${trG&&trG.on&&html`<div className="text-xs text-amber-800">Versión de prueba: te quedan ${Math.max(0,trG.max-trG.used)} de ${trG.max} exportaciones (PDF/DXF/Excel). Los PDFs incluyen marca de agua hasta suscribirte.</div>`}</div>`;
 }
 function Mem({s,RS,TR,ex,dp,ov,trG}){
-  const [msg,setMsg]=useState('');
+  const [msg,setMsg]=useState(''),mm=ex.m||{theme:'marfil',bg:''},th=pdfTheme(mm),setM=p=>dp({t:'ex',k:'m',p});
   return html`<div className="space-y-4 max-w-3xl">
     <div className=${cx(card,'p-5 space-y-3')}>
       <div className="text-sm font-semibold text-green-900">Memoria de cálculo en PDF</div>
       <p className="text-sm text-gray-600">Estructurada y referenciada conforme al <strong>Numeral 7.2 del PEC-NOM-001-SEDE-2012</strong> (Fracciones I a VII): Diagrama unifilar (I), Cuadro de cargas (II), Plano eléctrico (III), Lista de materiales y equipos sin precios (IV), Croquis de localización (V), Memoria técnica paso a paso (VI) y Cálculos de cortocircuito trifásico, falla de fase a tierra monofásico y bifásico, puesta a tierra y caída de tensión (VII), más anexos de tablas NOM. El presupuesto nunca se imprime aquí.</p>
+      <div className="border border-gray-200 rounded-lg p-3 bg-gray-50/70 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-gray-700">Paleta de colores del PDF (fondo y encabezados)</div>
+          <label className="flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer">
+            <span>Fondo personalizado:</span>
+            <input type="color" value=${rgbHex(th.paper)} onChange=${e=>setM({bg:e.target.value})} className="w-6 h-6 rounded border border-gray-300 cursor-pointer p-0 bg-transparent"/>
+            ${mm.bg?html`<button type="button" className="text-green-800 hover:underline ml-1" onClick=${()=>setM({bg:''})}>Restablecer</button>`:''}
+          </label>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          ${Object.entries(PDF_THEMES).map(([id,t])=>{const act=!mm.bg&&(mm.theme||'marfil')===id;
+            return html`<button type="button" key=${id} onClick=${()=>setM({theme:id,bg:''})} className=${cx('flex items-center gap-2.5 p-2 rounded-lg border text-left transition-all',act?'border-green-800 ring-2 ring-green-800/20 bg-white':'border-gray-200 bg-white/80 hover:border-gray-400')}>
+              <span className="w-8 h-8 rounded-md border border-gray-300 shrink-0 overflow-hidden flex flex-col" style=${{background:rgbHex(t.paper)}}>
+                <span className="h-2.5 w-full" style=${{background:rgbHex(t.navy)}}></span>
+                <span className="h-0.5 w-full" style=${{background:rgbHex(t.acc)}}></span>
+              </span>
+              <span className="text-xs font-medium text-gray-800 leading-tight">${t.n}</span>
+            </button>`})}
+        </div>
+      </div>
       <${Inc} ex=${ex} dp=${dp} k="u" l="Incluir UPS y planta de emergencia en la memoria y el presupuesto"/>
       <${Inc} ex=${ex} dp=${dp} k="d" l="Incluir Fuentes 24 Vcd en la memoria y el presupuesto"/>
       <${Inc} ex=${ex} dp=${dp} k="f" l="Incluir Sistema fotovoltaico en la memoria y el presupuesto"/>
@@ -1987,52 +2009,82 @@ async function savePdf(name,build,setMsg,trG){
 
 /* ---------- PDF (jsPDF + autoTable) ---------- */
 const S=t=>String(t).replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[−–—]/g,'-').replace(/φ/g,'fi').replace(/[₀-₉]/g,'').replace(/[^\x00-\xff]/g,'');
-const NAVY=[25,40,83],STEEL=[75,86,112],LINE=[203,215,224],ZEBRA=[236,244,247],ACC=[255,90,10];
+const NAVY=[25,40,83],STEEL=[75,86,112],PAPER=[248,246,240],LINE=[208,204,194],ZEBRA=[240,237,228],ACC=[255,90,10];
+const PDF_THEMES={
+  marfil:{n:'Marfil cálido',paper:[248,246,240],zebra:[240,237,228],line:[208,204,194],navy:[25,40,83],steel:[75,86,112],acc:[255,90,10]},
+  crema:{n:'Crema sepia',paper:[245,239,226],zebra:[235,227,210],line:[198,188,170],navy:[54,43,34],steel:[95,82,70],acc:[194,95,38]},
+  salvia:{n:'Verde salvia',paper:[242,247,243],zebra:[230,239,232],line:[193,210,198],navy:[22,74,48],steel:[64,92,76],acc:[34,139,84]},
+  azul:{n:'Azul hielo',paper:[242,246,251],zebra:[230,238,247],line:[195,210,226],navy:[23,49,92],steel:[70,88,115],acc:[37,99,235]},
+  gris:{n:'Gris perla',paper:[244,245,247],zebra:[233,236,240],line:[203,209,217],navy:[36,46,60],steel:[82,94,109],acc:[217,119,6]},
+  blanco:{n:'Blanco clásico',paper:[255,255,255],zebra:[236,244,247],line:[203,215,224],navy:[25,40,83],steel:[75,86,112],acc:[255,90,10]}
+};
+const hexRgb=h=>{const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h||'');return m?[parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)]:null};
+const rgbHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const pdfTheme=m=>{const base=PDF_THEMES[(m&&m.theme)||'marfil']||PDF_THEMES.marfil;const bg=hexRgb(m&&m.bg);if(!bg)return base;
+  return{...base,paper:bg,zebra:bg.map(v=>Math.max(0,v-10)),line:bg.map(v=>Math.max(0,v-38))}};
 const fitLogo=(lg,bw,bh)=>{const r=Math.min(bw/lg.w,bh/lg.h);return[lg.w*r,lg.h*r]};
-function pdfKit(py,memo,trial){
+function pdfKit(py,memo,trial,mCfg){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)throw new Error('jsPDF no cargó');
+  const th=pdfTheme(mCfg),C_N=th.navy,C_S=th.steel,C_P=th.paper,C_L=th.line,C_Z=th.zebra,C_A=th.acc;
   const doc=new J({unit:'pt',format:'letter'}),Ph=doc.internal.pageSize.getHeight(),W=doc.internal.pageSize.getWidth(),toc=[];let y=70;
+  const paintBg=()=>{const pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();doc.saveGraphicsState();doc.setFillColor(...C_P);doc.rect(0,0,pw,ph,'F');doc.restoreGraphicsState()};
+  paintBg();const _addP=doc.addPage.bind(doc);doc.addPage=(...a)=>{const r=_addP(...a);paintBg();return r};
   const nl=n=>{if(y>Ph-n){doc.addPage();y=70}};
-  const H=(t,top)=>{nl(120);if(top)toc.push([S(t),doc.internal.getCurrentPageInfo().pageNumber]);doc.setFont('helvetica','bold');doc.setFontSize(top?12:10);doc.setTextColor(...NAVY);doc.text(S(t),40,y);if(top){doc.setDrawColor(...ACC);doc.setLineWidth(1.2);doc.line(40,y+4,W-40,y+4);y+=14}else y+=8};
-  const P=t=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...STEEL);doc.splitTextToSize(S(t),W-80).forEach(x=>{nl(60);doc.text(x,40,y);y+=11});y+=6};
-  const T=(t,head,body,top)=>{H(t,top);doc.autoTable({startY:y,head:[head.map(S)],body:body.map(r=>r.map(S)),theme:'grid',styles:{fontSize:7.5,cellPadding:3,lineColor:LINE,lineWidth:.4,textColor:[40,48,60]},headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:ZEBRA},margin:{left:40,right:40,top:70}});y=doc.lastAutoTable.finalY+16};
+  const H=(t,top)=>{nl(120);if(top)toc.push([S(t),doc.internal.getCurrentPageInfo().pageNumber]);doc.setFont('helvetica','bold');doc.setFontSize(top?12:10);doc.setTextColor(...C_N);doc.text(S(t),40,y);if(top){doc.setDrawColor(...C_A);doc.setLineWidth(1.2);doc.line(40,y+4,W-40,y+4);y+=14}else y+=8};
+  const P=t=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...C_S);doc.splitTextToSize(S(t),W-80).forEach(x=>{nl(60);doc.text(x,40,y);y+=11});y+=6};
+  const T=(t,head,body,top)=>{H(t,top);doc.autoTable({startY:y,head:[head.map(S)],body:body.map(r=>r.map(S)),theme:'grid',styles:{fontSize:7.5,cellPadding:3,lineColor:C_L,lineWidth:.4,textColor:[40,48,60],fillColor:C_P},headStyles:{fillColor:C_N,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:C_Z},margin:{left:40,right:40,top:70}});y=doc.lastAutoTable.finalY+16};
   const cover=(title,sub,rows)=>{
-    doc.setFillColor(...NAVY);doc.rect(0,0,W,12,'F');doc.rect(0,Ph-12,W,12,'F');
+    doc.setFillColor(...C_N);doc.rect(0,0,W,12,'F');doc.rect(0,Ph-12,W,12,'F');
     if(py.logo){const[w,h]=fitLogo(py.logo,180,80);doc.addImage(py.logo.d,'PNG',40,44,w,h)}
-    doc.setFont('helvetica','bold');doc.setFontSize(28);doc.setTextColor(...NAVY);doc.text(S(title),40,215);
-    doc.setDrawColor(...ACC);doc.setLineWidth(2);doc.line(40,228,170,228);
-    doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(...STEEL);doc.text(S(sub),40,250);
-    rows.forEach((r,i)=>{const yy=300+i*44;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...STEEL);doc.text(S(r[0]).toUpperCase(),40,yy);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...NAVY);doc.text(S(r[1]),40,yy+15)});
+    doc.setFont('helvetica','bold');doc.setFontSize(28);doc.setTextColor(...C_N);doc.text(S(title),40,215);
+    doc.setDrawColor(...C_A);doc.setLineWidth(2);doc.line(40,228,170,228);
+    doc.setFont('helvetica','normal');doc.setFontSize(12);doc.setTextColor(...C_S);doc.text(S(sub),40,250);
+    rows.forEach((r,i)=>{const yy=300+i*44;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...C_S);doc.text(S(r[0]).toUpperCase(),40,yy);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(...C_N);doc.text(S(r[1]),40,yy+15)});
     doc.addPage();doc.addPage();y=70;
   };
   const fin=(ttl,first)=>{const n=doc.getNumberOfPages();
     for(let i=first;i<=n;i++){doc.setPage(i);const W=doc.internal.pageSize.getWidth(),Ph=doc.internal.pageSize.getHeight();
       if(py.logo){const[w,h]=fitLogo(py.logo,90,24);doc.addImage(py.logo.d,'PNG',40,22,w,h)}
-      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...STEEL);doc.text(S(py.proyecto||'Proyecto'),W-40,34,{align:'right'});
-      doc.setDrawColor(...LINE);doc.setLineWidth(.6);doc.line(40,52,W-40,52);doc.line(40,Ph-38,W-40,Ph-38);
+      doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...C_S);doc.text(S(py.proyecto||'Proyecto'),W-40,34,{align:'right'});
+      doc.setDrawColor(...C_L);doc.setLineWidth(.6);doc.line(40,52,W-40,52);doc.line(40,Ph-38,W-40,Ph-38);
       doc.text(S(ttl+(py.ing?' - Ing. '+py.ing:'')+(py.ced?' - Ced. prof. '+py.ced:'')),40,Ph-26);doc.text('Pagina '+i+' de '+n,W-40,Ph-26,{align:'right'})}
-    if(memo){doc.setPage(2);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...NAVY);doc.text('Indice',40,86);let yy=112;doc.setFontSize(9.5);doc.setFont('helvetica','normal');
-      toc.forEach(([t,pg])=>{if(yy>Ph-60)return;doc.setTextColor(...NAVY);doc.text(t,40,yy);doc.setTextColor(...STEEL);doc.text(String(pg),W-40,yy,{align:'right'});doc.setDrawColor(...LINE);doc.line(40,yy+4,W-40,yy+4);yy+=18})}
+    if(memo){doc.setPage(2);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(...C_N);doc.text('Indice',40,86);let yy=112;doc.setFontSize(9.5);doc.setFont('helvetica','normal');
+      toc.forEach(([t,pg])=>{if(yy>Ph-60)return;doc.setTextColor(...C_N);doc.text(t,40,yy);doc.setTextColor(...C_S);doc.text(String(pg),W-40,yy,{align:'right'});doc.setDrawColor(...C_L);doc.line(40,yy+4,W-40,yy+4);yy+=18})}
     if(trial){for(let i=1;i<=n;i++){doc.setPage(i);const W=doc.internal.pageSize.getWidth(),Ph=doc.internal.pageSize.getHeight();doc.setFont('helvetica','bold');doc.setFontSize(42);doc.setTextColor(216,222,230);doc.text('VERSION DE PRUEBA',W/2,Ph/2,{align:'center',angle:35});doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(170,70,60);doc.text('Version de prueba - suscríbete para exportar sin marca de agua',W/2,Ph-13,{align:'center'})}}
     return doc.output('arraybuffer')};
-  return{doc,H,P,T,cover,fin,sy:v=>{y=v},gy:()=>y,nl};
+  return{doc,th,H,P,T,cover,fin,sy:v=>{y=v},gy:()=>y,nl};
 }
 
 function uniSheet(k,title,G){
   const pr=[];G.forEach(g=>g.prims.forEach(p=>pr.push(p)));if(!pr.length)return;
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const bb=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)};
-  pr.forEach(p=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else{const w=String(p[3]).length*p[5]*.5,x=p[1];bb(p[4]==='start'?x:p[4]==='end'?x-w:x-w/2,p[2]-p[5]);bb(p[4]==='start'?x+w:p[4]==='end'?x:x+w/2,p[2]+3)}});
-  const d=k.doc;d.addPage('letter','l');k.sy(66);k.H(title,1);
-  const aw=792-60,ah=612-150,sc=Math.min(aw/(x1-x0),ah/(y1-y0),1.2),ox=30+(aw-(x1-x0)*sc)/2-x0*sc,oy=96-y0*sc;
-  d.setDrawColor(25,40,83);d.setTextColor(25,40,83);
-  pr.forEach(p=>{if(p[0]==='l'){d.setLineWidth(Math.max(.3,(p[5]||1.5)*sc*.6));d.line(ox+p[1]*sc,oy+p[2]*sc,ox+p[3]*sc,oy+p[4]*sc)}
-    else if(p[0]==='c'){d.setLineWidth(.6);d.circle(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc)}
-    else if(p[0]==='r'){d.setLineWidth(.6);d.rect(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc,p[4]*sc)}
-    else{d.setFont('helvetica','normal');d.setFontSize(Math.max(3,p[5]*sc));d.text(S(asc(p[3])),ox+p[1]*sc,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}});
+  pr.forEach(p=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else if(p[0]==='r'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else{const w=String(p[3]).length*p[5]*.55,x=p[1];bb(p[4]==='start'?x:p[4]==='end'?x-w:x-w/2,p[2]-p[5]);bb(p[4]==='start'?x+w:p[4]==='end'?x:x+w/2,p[2]+3)}});
+  const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),d=k.doc,aw=792-60,ah=612-144,stepX=aw-30;
+  const sc1=Math.min((aw-12)/bw,ah/bh,1.2);
+  let sc=sc1,cols=1;
+  if(sc1<.48){sc=Math.min(Math.max(ah/bh,sc1),.65);cols=Math.min(8,Math.max(1,Math.ceil((bw*sc-18)/stepX)));if(cols===8)sc=Math.min(sc,(cols*stepX+18)/bw)}
+  const oy=94+Math.max(0,(ah-bh*sc)/2)-y0*sc;
+  for(let ci=0;ci<cols;ci++){
+    d.addPage('letter','l');k.sy(66);
+    const tPage=cols>1?title+' (Hoja '+(ci+1)+' de '+cols+')':title;
+    if(ci===0)k.H(tPage,1);
+    else{d.setFont('helvetica','bold');d.setFontSize(12);d.setTextColor(...k.th.navy);d.text(S(tPage),40,66);d.setDrawColor(...k.th.acc);d.setLineWidth(1.2);d.line(40,70,752,70)}
+    const ox=cols===1?30+(aw-bw*sc)/2-x0*sc:36-x0*sc-ci*stepX;
+    d.setDrawColor(...k.th.line);d.setLineWidth(.5);d.rect(30,88,aw,ah+8);
+    d.saveGraphicsState();d.rect(30,88,aw,ah+8,null);d.clip();d.discardPath();
+    d.setDrawColor(...k.th.navy);d.setTextColor(...k.th.navy);
+    pr.forEach(p=>{
+      if(p[0]==='l'){const xa=ox+p[1]*sc,xb=ox+p[3]*sc;if(Math.max(xa,xb)<20||Math.min(xa,xb)>30+aw+10)return;d.setLineWidth(Math.max(.25,(p[5]||1.5)*sc*.7));d.line(xa,oy+p[2]*sc,xb,oy+p[4]*sc)}
+      else if(p[0]==='c'){const cx=ox+p[1]*sc,r=p[3]*sc;if(cx+r<20||cx-r>30+aw+10)return;d.setLineWidth(Math.max(.25,1.1*sc));d.circle(cx,oy+p[2]*sc,r)}
+      else if(p[0]==='r'){const rx=ox+p[1]*sc,rw=p[3]*sc;if(rx+rw<20||rx>30+aw+10)return;d.setLineWidth(Math.max(.25,1.1*sc));d.rect(rx,oy+p[2]*sc,rw,p[4]*sc)}
+      else{const txt=S(asc(p[3]));if(!txt)return;const fs=Math.max(.5,p[5]*sc*.84),tx=ox+p[1]*sc,tw=txt.length*fs*.6;if(tx+tw<10||tx-tw>30+aw+20)return;d.setFont('helvetica','normal');d.setFontSize(fs);d.text(txt,tx,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}
+    });
+    d.restoreGraphicsState();
+  }
   d.addPage('letter','p');k.sy(70);
 }
 function memoriaPdf(s,RS,TR,ex,ov,trial){
-  const py=s.proy,d=s.datos,sy=SIS[d.tension],BS=bsys(s.tabs,s.cargas,s.datos),CIDm=cids(s),k=pdfKit(py,1,trial),{P,T}=k,f=(x,n=2)=>fmt(x,n),v=x=>x||'-',r3=sy.f===3?'raiz(3) x ':'';
+  const py=s.proy,d=s.datos,sy=SIS[d.tension],BS=bsys(s.tabs,s.cargas,s.datos),CIDm=cids(s),k=pdfKit(py,1,trial,ex.m),{P,T}=k,f=(x,n=2)=>fmt(x,n),v=x=>x||'-',r3=sy.f===3?'raiz(3) x ':'';
   const ES=estOn(s,RS),IC=iccCalc(s,RS,TR,ex),kA=val=>f(val/1000,2),mo=x=>f(x*1000,2),sinSub=isSinSub(d);
   k.cover('MEMORIA TECNICA Y DE CALCULO','Conforme a la NOM-001-SEDE-2012 y PEC-NOM-001-SEDE-2012 (Numeral 7.2)',[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Fecha',v(py.fecha)]]);
   T('Datos generales y marco normativo (PEC-NOM-001-SEDE-2012, Numeral 7.2)',['Concepto','Dato'],[['Proyecto',v(py.proyecto)],['Cliente',v(py.cliente)],['Domicilio de la obra',v(py.domicilio)],['Ciudad / localidad',v(d.ciudad)],['Contacto del cliente',v(py.contacto)],['Ingeniero responsable',v(py.ing)],['Cedula profesional',v(py.ced)],['Contacto del ingeniero',v(py.icontacto)],['Fecha',v(py.fecha)],['Sistema en baja tension',d.tension],['Suministro / subestacion',sinSub?'Baja tension (sin subestacion propia)':d.kv+' kV / '+s.tr.sub],['Distribucion principal',(s.tr&&s.tr.distTipo==='BD')?'Block de distribucion (barras)':'Tablero general (TG)'],['Tipo de inmueble',d.inmueble],['Altitud / temperatura ambiente',d.alt+' m / '+d.temp+' C'],['Potencia instalada / demandada',f(ES.inst,1)+' kW / '+f(ES.dem,1)+' kW']],1);
@@ -2169,15 +2221,15 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   return k.fin('Memoria de calculo',3);
 }
 function presupPdf(s,TR,ex,RS,trial){
-  const py=s.proy,k=pdfKit(py,0,trial),{doc,T}=k,T0=pTot(s,TR,ex,RS),p=ex.p,m$=n=>'$ '+fmt(n);
-  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...NAVY);doc.text('PRESUPUESTO DE MATERIALES (uso interno)',40,86);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...STEEL);doc.text(S((py.proyecto||'Proyecto')+(py.cliente?' - '+py.cliente:'')),40,104);k.sy(124);
+  const py=s.proy,k=pdfKit(py,0,trial,ex.m),{doc,T}=k,T0=pTot(s,TR,ex,RS),p=ex.p,m$=n=>'$ '+fmt(n);
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...k.th.navy);doc.text('PRESUPUESTO DE MATERIALES (uso interno)',40,86);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...k.th.steel);doc.text(S((py.proyecto||'Proyecto')+(py.cliente?' - '+py.cliente:'')),40,104);k.sy(124);
   T('Materiales',['Concepto','Unidad','Cantidad','P. unitario','Importe'],T0.M.map(m=>[m.d,m.u,fmt(m.q,m.u==='m'?1:0),m$(+p.pr[m.k]||0),m$(m.q*(+p.pr[m.k]||0))]));
   T('Resumen de presupuesto de materiales',['Concepto','Importe'],[['Materiales',m$(T0.mt)],['Indirectos ('+(p.ind??10)+' %)',m$(T0.indM)],['Utilidad ('+(p.ut??10)+' %)',m$(T0.utM)],['Subtotal',m$(T0.totM)],['IVA 16 %',m$(T0.ivaM)],['Total',m$(T0.granM)]]);
   return k.fin('Presupuesto de materiales',1);
 }
 function manoObraPdf(s,TR,ex,RS,trial){
-  const py=s.proy,k=pdfKit(py,0,trial),{doc,T}=k,T0=pTot(s,TR,ex,RS),p=ex.p,m$=n=>'$ '+fmt(n);
-  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...NAVY);doc.text('MANO DE OBRA - LEY FEDERAL DEL TRABAJO',40,86);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...STEEL);doc.text(S((py.proyecto||'Proyecto')+(py.cliente?' - '+py.cliente:'')+' (archivo independiente)'),40,104);k.sy(124);
+  const py=s.proy,k=pdfKit(py,0,trial,ex.m),{doc,T}=k,T0=pTot(s,TR,ex,RS),p=ex.p,m$=n=>'$ '+fmt(n);
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.setTextColor(...k.th.navy);doc.text('MANO DE OBRA - LEY FEDERAL DEL TRABAJO',40,86);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...k.th.steel);doc.text(S((py.proyecto||'Proyecto')+(py.cliente?' - '+py.cliente:'')+' (archivo independiente)'),40,104);k.sy(124);
   T('1. Cuadrilla y salarios base (Art. 82-90 LFT)',['Puesto','Personas','Dias','Jornales','Salario diario','Importe'],[
     ['Oficial electricista',String(T0.nof),String(T0.dof),String(T0.jo),m$(T0.sal),m$(T0.jo*T0.sal)],
     ['Ayudante general',String(T0.nay),String(T0.dof),String(T0.ja),m$(T0.ay),m$(T0.ja*T0.ay)],
@@ -2250,7 +2302,7 @@ const PU=24;
 function planG(s,RS,TR,ex,tmp){
   const pl=ex.pl,L=Math.max(5,+pl.L||30),A=Math.max(5,+pl.A||20),ox=200,oy=120,X=m=>ox+m*PU,Y=m=>oy+m*PU,G=[],g=(k,...p)=>G.push({k,ed:false,prims:p});
   const T=s.tabs,d=s.datos,sv=svcInfo(d.tension),sinT=d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda'),ovr=(id,def)=>tmp&&tmp.id===id?[tmp.x,tmp.y]:def;
-  const nTG=T.filter(t=>t.tipo==='TG'),nTD=T.filter(t=>t.tipo!=='TG'),pos={},hs=[],fd=[];
+  const nTG=T.filter(t=>t.tipo==='TG'),nTD=T.filter(t=>t.tipo!=='TG'),pos={},hs=[],hsLbl=[],fd=[],cd=[],CID=cids(s),loads=pl.loads||{};
   const tdCols=Math.max(1,Math.ceil(nTD.length/3)),tdRows=Math.max(1,Math.ceil(nTD.length/tdCols));
   T.forEach(t=>{const k=nTG.indexOf(t),j=nTD.indexOf(t);
     const col=Math.floor(j/tdRows),row=j%tdRows;
@@ -2283,45 +2335,104 @@ function planG(s,RS,TR,ex,tmp){
     const t1='ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A',t2=(fs.par>1?fs.par+'x ':'')+sv.nf+'#'+fs.cal+(sv.n?'+1#'+fs.cal+'(N)':'')+'+1#'+gnd(R.main)+'(T) AWG',t3='L plano = '+fmt(lp,1)+' m (calc. '+fs.len+' m)';
     const bw=Math.max(84,Math.ceil(Math.max(t1.length,t2.length,t3.length)*4.8)+10),bh=30,bx0=an==='middle'?x0-bw/2:x0-4,by0=y0-9;
     g('pl-fd-'+t.id,...segs,Tx(x0,y0,t1,'start'===an?'start':'middle',8),Tx(x0,y0+9,t2,an,8),Tx(x0,y0+18,t3,an,8));
-    hs.push({id:lKey,kind:'lbl',x:bx0,y:by0,w:bw,h:bh,ax:(x0-ox)/PU,ay:(y0-oy)/PU});
+    hsLbl.push({id:lKey,kind:'lbl',x:bx0,y:by0,w:bw,h:bh,ax:(x0-ox)/PU,ay:(y0-oy)/PU});
     fd.push({id:t.id,from:par||'Acometida',lp,lc:fs.len,ok:lp<=fs.len+1e-9})});
+  const placed=s.cargas.filter(l=>loads[l.id]&&pos[l.tab]);
+  placed.forEach(l=>{
+    const c=s.circ[l.id];if(!c)return;
+    const cn=canal(l,c,gA(s,l)),pol=c.tri?3:c.ll?2:1,sib=placed.filter(x=>x.tab===l.tab),si=sib.indexOf(l),yo=(si-(sib.length-1)/2)*6;
+    const [bx,by]=pos[l.tab],ppx=X(bx),ppy=Y(by),lp0=ovr('ld:'+l.id,loads[l.id]),lx=X(lp0[0]),ly=Y(lp0[1]);
+    const rt=lx>=ppx,dn=ly>=ppy;let pts;
+    if(Math.abs(lx-ppx)<44)pts=[[ppx,ppy+(dn?17:-17)],[ppx,ly+(dn?-11:11)]];
+    else if(Math.abs(ly-ppy)<18)pts=[[ppx+(rt?36:-36),ppy],[lx+(rt?-11:11),ppy]];
+    else pts=[[ppx+(rt?36:-36),ppy+Math.max(-14,Math.min(14,yo))],[lx,ppy+Math.max(-14,Math.min(14,yo))],[lx,ly+(dn?-11:11)]];
+    const segs=[],ps=[];for(let i=0;i<pts.length-1;i++){segs.push(Ln(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],1.2));ps.push(Math.abs(pts[i+1][0]-pts[i][0])+Math.abs(pts[i+1][1]-pts[i][1]))}
+    const lp=ps.reduce((a,v)=>a+v,0)/PU,k=ps.indexOf(Math.max(...ps)),a=pts[k],b=pts[k+1],hz=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,defY=hz?(si%2?my+11:my-24):my-8,defX=hz?mx:mx+7,an=hz?'middle':'start';
+    const lKey='lbl:c:'+l.id,lPos=ovr(lKey,(pl.lbl||{})['c:'+l.id]||null),x0=lPos?X(lPos[0]):defX,y0=lPos?Y(lPos[1]):defY;
+    const t1=CID[l.id]+' · ITM '+pol+'P-'+c.prot+' A',t2=cn.nf+'#'+c.cal+(c.tri||c.ll||cn.nn===0?'':'+1#'+c.cal+'(N)')+'+1#'+c.gn+'(T) · '+l.tTipo+' '+DN[cn.si][1]+'mm',t3='L plano = '+fmt(lp,1)+' m (calc. '+l.long+' m)';
+    const bw=Math.max(80,Math.ceil(Math.max(t1.length,t2.length,t3.length)*4.5)+10),bh=28,bx0=an==='middle'?x0-bw/2:x0-4,by0=y0-8;
+    g('pl-cc-'+l.id,...segs,Tx(x0,y0,t1,an,7.5),Tx(x0,y0+8.5,t2,an,7.5),Tx(x0,y0+17,t3,an,7.5));
+    const sym=isM(l.tipo)?[Ci(lx,ly,10),Tx(lx,ly+3.5,'M','middle',9)]:l.tipo==='alumbrado'?[Ci(lx,ly,9),Ln(lx-6.3,ly-6.3,lx+6.3,ly+6.3,1.2),Ln(lx-6.3,ly+6.3,lx+6.3,ly-6.3,1.2)]:l.tipo==='contactos'?[Ci(lx,ly,9),Ln(lx-9,ly,lx+9,ly,1.2)]:l.tipo==='transformador seco'?[Ci(lx-4,ly,8),Ci(lx+4,ly,8)]:[Re(lx-10,ly-8,20,16)];
+    g('pl-ld-'+l.id,...sym,Tx(lx,ly+20,CID[l.id]+' · '+l.nombre.slice(0,18),'middle',7.5),Tx(lx,ly+28,l.valor+' '+l.unidad+' · '+l.fases+'F','middle',7));
+    hs.push({id:'ld:'+l.id,kind:'ld',x:lx-14,y:ly-14,w:28,h:28});
+    hsLbl.push({id:lKey,kind:'lbl',x:bx0,y:by0,w:bw,h:bh,ax:(x0-ox)/PU,ay:(y0-oy)/PU});
+    cd.push({id:l.id,cid:CID[l.id],nombre:l.nombre,from:l.tab,lp,lc:+l.long||0,ok:lp<=(+l.long||0)+1e-9});
+  });
   const cx0=X(L)-250,cy0=Y(A)+62;
   g('caj-pl',Re(cx0,cy0,250,64),Tx(cx0+8,cy0+16,'Proyecto: '+(s.proy.proyecto||'-'),'start',9),Tx(cx0+8,cy0+30,'Cliente: '+(s.proy.cliente||'-'),'start',9),Tx(cx0+8,cy0+44,'Superficie: '+fmt(L*A,0)+' m2 · '+fmt(L,1)+' x '+fmt(A,1)+' m','start',9),Tx(cx0+8,cy0+58,'Plano de planta · NOM-001-SEDE-2012','start',8));
-  return{G,hs,fd,ox,oy,W:Math.max(X(L)+170,1000),H:Y(A)+150};
+  return{G,hs:hs.concat(hsLbl),fd,cd,pos,ox,oy,W:Math.max(X(L)+170,1000),H:Y(A)+150};
 }
 function PlanoPlanta({s,RS,TR,ex,dp,trG}){
-  const pl=ex.pl,[tmp,setTmp]=useState(null),[msg,setMsg]=useState(''),ref=useRef(null),P=planG(s,RS,TR,ex,tmp),setPl=p=>dp({t:'ex',k:'pl',p});
+  const pl=ex.pl,[tmp,setTmp]=useState(null),[msg,setMsg]=useState(''),[showL,setShowL]=useState(false),ref=useRef(null),P=planG(s,RS,TR,ex,tmp),setPl=p=>dp({t:'ex',k:'pl',p});
+  const CID=cids(s),loads=pl.loads||{},L=Math.max(5,+pl.L||30),A=Math.max(5,+pl.A||20);
+  const autoPos=(l,idx,tot,pMap)=>{const pm=pMap||P.pos,bp=pm[l.tab]||[L*.5,A*.5],dir=bp[0]<L*.68?1:-1,rows=Math.max(1,Math.min(4,tot)),col=Math.floor(idx/rows),row=idx%rows;
+    const x=Math.max(1.5,Math.min(L-1.5,Math.round((bp[0]+dir*(4.5+col*4.5))*4)/4));
+    const y=Math.max(1.5,Math.min(A-1.5,Math.round((bp[1]+(row-(rows-1)/2)*3)*4)/4));return[x,y]};
+  const toggleLoad=l=>{const nxt={...loads};if(nxt[l.id]){delete nxt[l.id];const nl={...(pl.lbl||{})};delete nl['c:'+l.id];setPl({loads:nxt,lbl:nl})}
+    else{const tl=s.cargas.filter(x=>x.tab===l.tab);nxt[l.id]=autoPos(l,tl.indexOf(l),tl.length);setPl({loads:nxt})}};
+  const setTabLoads=(tabId,on)=>{const nxt={...loads},nl={...(pl.lbl||{})},tl=s.cargas.filter(x=>x.tab===tabId);
+    tl.forEach((l,i)=>{if(on){if(!nxt[l.id])nxt[l.id]=autoPos(l,i,tl.length)}else{delete nxt[l.id];delete nl['c:'+l.id]}});setPl({loads:nxt,lbl:nl})};
+  const setAllLoads=on=>{if(!on){const nl={...(pl.lbl||{})};Object.keys(nl).forEach(k=>{if(k.startsWith('c:'))delete nl[k]});setPl({loads:{},lbl:nl});return}
+    const nxt={...loads};s.tabs.forEach(t=>{const tl=s.cargas.filter(x=>x.tab===t.id);tl.forEach((l,i)=>{if(!nxt[l.id])nxt[l.id]=autoPos(l,i,tl.length)})});setPl({loads:nxt})};
+  const autoAll=()=>{const defP=planG(s,RS,TR,{...ex,pl:{...pl,pos:{},ac:null,lbl:{},loads:{}}},null).pos,nxt={};
+    s.tabs.forEach(t=>{const tl=s.cargas.filter(x=>x.tab===t.id&&loads[x.id]);tl.forEach((l,i)=>{nxt[l.id]=autoPos(l,i,tl.length,defP)})});
+    setPl({pos:{},ac:null,lbl:{},loads:nxt})};
   const toRawM=e=>{const r=ref.current.getBoundingClientRect(),k=P.W/r.width;return[((e.clientX-r.left)*k-P.ox)/PU,((e.clientY-r.top)*k-P.oy)/PU]};
   const down=h=>e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);const m=toRawM(e);
     if(h.kind==='lbl')setTmp({id:h.id,kind:'lbl',dx:h.ax-m[0],dy:h.ay-m[1],x:h.ax,y:h.ay});
+    else if(h.kind==='ld')setTmp({id:h.id,kind:'ld',dx:0,dy:0,x:Math.round(m[0]*4)/4,y:Math.round(m[1]*4)/4});
     else setTmp({id:h.id,kind:'node',dx:0,dy:0,x:Math.round(m[0]*2)/2,y:Math.round(m[1]*2)/2})};
   const move=e=>{if(!tmp)return;const m=toRawM(e);
     if(tmp.kind==='lbl')setTmp({...tmp,x:Math.round((m[0]+tmp.dx)*20)/20,y:Math.round((m[1]+tmp.dy)*20)/20});
+    else if(tmp.kind==='ld')setTmp({...tmp,x:Math.round(m[0]*4)/4,y:Math.round(m[1]*4)/4});
     else setTmp({...tmp,x:Math.round(m[0]*2)/2,y:Math.round(m[1]*2)/2})};
   const up=()=>{if(!tmp)return;const{id,kind,x,y}=tmp;setTmp(null);
     if(kind==='lbl')setPl({lbl:{...(pl.lbl||{}),[id.slice(4)]:[x,y]}});
+    else if(kind==='ld')setPl({loads:{...loads,[id.slice(3)]:[x,y]}});
     else if(id==='ac')setPl({ac:[x,y]});
     else setPl({pos:{...(pl.pos||{}),[id]:[x,y]}})};
   const resetLbl=id=>{const nxt={...(pl.lbl||{})};delete nxt[id];setPl({lbl:nxt})};
-  const usePlan=()=>{const lines={...(ex.e.lines||{})};P.fd.forEach(f=>{lines[f.id]={...(lines[f.id]||{}),len:String(Math.ceil(f.lp))}});dp({t:'ex',k:'e',p:{lines}});setMsg('Listo: los alimentadores usan ahora la longitud del plano (se refleja en el unifilar y en el cortocircuito).')};
+  const usePlan=()=>{const lines={...(ex.e.lines||{})};P.fd.forEach(f=>{lines[f.id]={...(lines[f.id]||{}),len:String(Math.ceil(f.lp))}});dp({t:'ex',k:'e',p:{lines}});
+    P.cd.forEach(c=>dp({t:'set',id:c.id,p:{long:String(Math.ceil(c.lp))}}));
+    setMsg('Listo: los alimentadores'+(P.cd.length?' y '+P.cd.length+' circuito(s) derivado(s)':'')+' usan ahora la longitud del plano (se refleja en el unifilar, caída de tensión y cortocircuito).')};
   const exp=async()=>{if(!chkExp(trG,setMsg))return;try{await saveFile({filename:'plano-planta-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('plano-planta.dxf',dxf(P.G))});logEv('dxf');trG&&trG.bump();setMsg('Listo: descomprime el .zip y abre el .dxf en AutoCAD.')}catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
+  const nPlaced=s.cargas.filter(l=>loads[l.id]).length;
   return html`<div className="space-y-3">
-    <p className="text-sm text-gray-600">Escribe las medidas del predio y arrastra la acometida, los tableros y los datos de los conductores a su lugar (doble clic en un dato de conductor para volverlo a su posición automática).</p>
+    <p className="text-sm text-gray-600">Escribe las medidas del predio, agrega las cargas que salen de cada tablero y arrastra la acometida, tableros, cargas y datos de conductores a su lugar (doble clic en un dato de conductor para volverlo a su posición automática).</p>
     <div className="flex flex-wrap items-end gap-3">
       <${Fld} l="Largo (m)"><input type="number" className=${cx(inp,'!w-28')} value=${pl.L} onChange=${e=>setPl({L:e.target.value})}/><//>
       <${Fld} l="Ancho (m)"><input type="number" className=${cx(inp,'!w-28')} value=${pl.A} onChange=${e=>setPl({A:e.target.value})}/><//>
-      <${Btn} onClick=${()=>setPl({pos:{},ac:null,lbl:{}})}>Acomodar automáticamente<//>
+      <${Btn} onClick=${()=>setShowL(v=>!v)}>${showL?'Ocultar selector de cargas':'Cargas en plano ('+nPlaced+'/'+s.cargas.length+')'}<//>
+      ${nPlaced<s.cargas.length?html`<${Btn} onClick=${()=>setAllLoads(true)}>+ Todas las cargas<//>`:''}
+      ${nPlaced>0?html`<${Btn} onClick=${()=>setAllLoads(false)}>Quitar cargas<//>`:''}
+      <${Btn} onClick=${autoAll}>Acomodar automáticamente<//>
       <${Btn} onClick=${usePlan}>Usar longitudes del plano<//>
       <${Btn} c=${1} onClick=${exp}>Exportar plano (.dxf)<//>
     </div>
+    ${showL?html`<div className=${cx(card,'p-3 space-y-2.5')}>
+      <div className="text-xs font-semibold text-gray-700">Selecciona las cargas que deseas mostrar y distribuir en el plano de planta:</div>
+      ${s.tabs.map(t=>{const tl=s.cargas.filter(x=>x.tab===t.id);if(!tl.length)return null;const nOn=tl.filter(x=>loads[x.id]).length;
+        return html`<div key=${t.id} className="space-y-1.5 border-t border-gray-100 pt-2 first:border-0 first:pt-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-green-900">${t.id} · ${t.nombre}</span>
+            <span className="text-gray-500">(${nOn}/${tl.length})</span>
+            <button type="button" className="text-green-800 hover:underline" onClick=${()=>setTabLoads(t.id,true)}>Todas</button>
+            <button type="button" className="text-gray-500 hover:underline" onClick=${()=>setTabLoads(t.id,false)}>Ninguna</button>
+          </div>
+          <div className="flex flex-wrap gap-1.5">${tl.map(l=>{const on=!!loads[l.id];return html`<button type="button" key=${l.id} onClick=${()=>toggleLoad(l)} className=${cx('px-2 py-1 rounded text-xs border transition-colors',on?'bg-green-900 text-white border-green-900':'bg-white text-gray-700 border-gray-300 hover:border-green-700')}>${on?'✓ ':'+ '}${CID[l.id]} · ${l.nombre.slice(0,22)}</button>`})}</div>
+        </div>`})}
+    </div>`:''}
     ${msg?html`<${Msg} ok=${true}>${msg}<//>`:''}
     <div className=${cx(card,'overflow-x-auto p-2')}>
       <svg ref=${ref} viewBox=${'0 0 '+P.W+' '+P.H} width=${P.W} height=${P.H} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',touchAction:'none'}} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
         ${P.G.map(g=>html`<g key=${g.k}>${g.prims.map(Pr)}</g>`)}
-        ${P.hs.map(h=>html`<rect key=${h.id} x=${h.x} y=${h.y} width=${h.w} height=${h.h} fill=${h.kind==='lbl'?'rgba(34,120,60,.07)':'rgba(34,120,60,.10)'} stroke=${h.kind==='lbl'?'rgba(34,120,60,.35)':'none'} strokeDasharray=${h.kind==='lbl'?'3 2':null} strokeWidth=${h.kind==='lbl'?'0.8':null} style=${{cursor:'move'}} onPointerDown=${down(h)} onDoubleClick=${h.kind==='lbl'?()=>resetLbl(h.id.slice(4)):null}><title>${h.kind==='lbl'?'Arrastra para mover los datos del conductor (doble clic para restablecer)':'Arrastra para mover'}</title></rect>`)}
+        ${P.hs.map(h=>html`<rect key=${h.id} x=${h.x} y=${h.y} width=${h.w} height=${h.h} fill=${h.kind==='lbl'?'rgba(34,120,60,.07)':h.kind==='ld'?'rgba(25,80,160,.10)':'rgba(34,120,60,.10)'} stroke=${h.kind==='lbl'?'rgba(34,120,60,.35)':h.kind==='ld'?'rgba(25,80,160,.35)':'none'} strokeDasharray=${h.kind==='lbl'?'3 2':null} strokeWidth=${h.kind==='lbl'||h.kind==='ld'?'0.8':null} style=${{cursor:'move'}} onPointerDown=${down(h)} onDoubleClick=${h.kind==='lbl'?()=>resetLbl(h.id.slice(4)):null}><title>${h.kind==='lbl'?'Arrastra para mover los datos del conductor (doble clic para restablecer)':h.kind==='ld'?'Arrastra para mover la carga':'Arrastra para mover'}</title></rect>`)}
       </svg></div>
-    <div className=${cx(card,'overflow-x-auto')}><table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Alimentador','Longitud en plano','Longitud calculada','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
-      <tbody>${P.fd.map(f=>html`<tr key=${f.id} className="border-t border-gray-100"><td className="px-3 py-1.5">${f.from} → ${f.id}</td><td className="px-3 py-1.5">${fmt(f.lp,1)} m</td><td className="px-3 py-1.5">${f.lc} m</td><td className=${cx('px-3 py-1.5 text-xs',f.ok?'text-green-800':'text-red-700 font-medium')}>${f.ok?'✓ La longitud calculada cubre el plano':'⚠ El plano es más largo: usa «Usar longitudes del plano»'}</td></tr>`)}</tbody></table>
+    <div className=${cx(card,'overflow-x-auto')}><table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Alimentador / Circuito','Longitud en plano','Longitud calculada','Estado'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>
+        ${P.fd.map(f=>html`<tr key=${'f:'+f.id} className="border-t border-gray-100"><td className="px-3 py-1.5 font-medium">${f.from} → ${f.id}</td><td className="px-3 py-1.5">${fmt(f.lp,1)} m</td><td className="px-3 py-1.5">${f.lc} m</td><td className=${cx('px-3 py-1.5 text-xs',f.ok?'text-green-800':'text-red-700 font-medium')}>${f.ok?'✓ La longitud calculada cubre el plano':'⚠ El plano es más largo: usa «Usar longitudes del plano»'}</td></tr>`)}
+        ${P.cd.map(c=>html`<tr key=${'c:'+c.id} className="border-t border-gray-100 bg-gray-50/40"><td className="px-3 py-1.5">${c.from} → ${c.cid} · ${c.nombre}</td><td className="px-3 py-1.5">${fmt(c.lp,1)} m</td><td className="px-3 py-1.5">${c.lc} m</td><td className=${cx('px-3 py-1.5 text-xs',c.ok?'text-green-800':'text-red-700 font-medium')}>${c.ok?'✓ La longitud calculada cubre el plano':'⚠ El plano es más largo: usa «Usar longitudes del plano»'}</td></tr>`)}
+      </tbody></table>
       <p className="p-3 text-xs text-gray-500 border-t border-gray-100">La longitud del plano es la distancia recorrida por la línea (en horizontal y vertical). Agrega lo que corresponda por bajadas, subidas y holguras antes de entregar.</p></div></div>`;
 }
 function Comentarios({own}){
