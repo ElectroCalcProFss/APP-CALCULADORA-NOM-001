@@ -315,6 +315,31 @@ function mvCable(tr,d,Ip){
   const r=MVT.find(x=>x[0]===tr.mvCal)||MVT[i];
   return{cls,auto:MVT[i][0],cal:r[0],amp:a(r),Im,ok:a(r)>=Im};
 }
+const TC_STD=[200,300,400,500,600,800,1000,1200,1500,2000,2500,3000];
+const TC_MT=[5,10,15,20,25,30,40,50,75,100,150,200,300,400];
+const CFE_BASES={
+  '4T-100':{id:'4T-100',label:'Base 4 terminales · 100 A',sub:'1F-2H (directa, CFE GWH00-11)',amax:100,fases:1,tc:0},
+  '5T-100':{id:'5T-100',label:'Base 5 terminales · 100 A',sub:'2F-3H / 1F-3H (directa, CFE GWH00-11)',amax:100,fases:2,tc:0},
+  '7T-100':{id:'7T-100',label:'Base 7 terminales · 100 A',sub:'3F-4H hasta 100 A (directa, CFE GWH00-11)',amax:100,fases:3,tc:0},
+  '7T-200':{id:'7T-200',label:'Base 7 terminales · 200 A c/bypass',sub:'3F-4H hasta 200 A (directa, CFE GWH00-11)',amax:200,fases:3,tc:0},
+  '13T-TC':{id:'13T-TC',label:'Base 13 terminales · 20 A (con 3 TC)',sub:'3F-4H > 200 A (indirecta, CFE GWH00-11)',amax:99999,fases:3,tc:1}
+};
+function medBTCalc(tr,d,Is,Ip,cls){
+  const sel=(tr&&tr.medBT)||'none';
+  if(sel==='none')return null;
+  if(sel==='MT'){
+    const tc=up(TC_MT,Ip),kv=+d.kv||23,tp=kv<=15?'8400/120 V (15 kV)':kv<=25?'14400/120 V (25 kV)':'20125/120 V (35 kV)';
+    const label='Base 13 terminales · 20 A (Medición MT '+cls+')';
+    return{id:'MT',mt:true,sel,label,sub:'Equipo compacto / 3 TC + 3 TP en MT (CFE GWH00-11)',tc,tp,cls,ok:true,warn:[],txt:label+' + 3 TC '+tc+':5 A + 3 TP '+tp+' y block de pruebas 10P'};
+  }
+  const sy=SIS[d.tension],f3=sy.f===3;
+  const autoId=Is>200?'13T-TC':f3?(Is<=100?'7T-100':'7T-200'):(sy.one?'4T-100':'5T-100');
+  const b=CFE_BASES[sel==='auto'?autoId:sel]||CFE_BASES[autoId];
+  const tc=b.tc?up(TC_STD,Is):0,warn=[];
+  if(!b.tc&&Is>b.amax+1e-9)warn.push('La corriente secundaria ('+fmt(Is,0)+' A) supera la capacidad de la '+b.label+': CFE requiere Base 13 terminales con 3 TC.');
+  if(f3&&b.fases<3)warn.push('El sistema es trifásico (3F-4H) y elegiste una base de '+b.fases+' fase(s): CFE requiere base de 7 o 13 terminales.');
+  return{...b,mt:false,sel,autoId,tc,ok:!warn.length,warn,txt:b.label+(tc?' + 3 TC '+tc+':5 A y block de pruebas':'')};
+}
 function trafo(RS,d,tr,s){
   const sy=SIS[d.tension],f3=sy.f===3,lst=f3?TRI:MONO,dem=MB(s,RS).reduce((a,r)=>a+r.dem,0);
   const der=Math.max(0,((+d.alt||0)-1000)/100*.003),req=dem*(1+(+tr.res||0)/100)/(1-der);
@@ -325,7 +350,8 @@ function trafo(RS,d,tr,s){
   const p125=dn(STD,1.25*Is),pNom=up(STD,Is),sinSub=isSinSub(d),demI=dem*1000/(f*sy.ll);
   const pBase=sinSub?up(STD,Math.max(demI,mxB)):up(STD,Math.max(Is,mxB));
   const pSa=sinSub?pBase:Math.min(pBase,Math.max(p125,pNom));
-  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,pNom,mxB,pP:2.5*Ip,mv:mvCable(tr,d,Ip),mvOn:tr.sub==='Pedestal'};
+  const mv=mvCable(tr,d,Ip);
+  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,pNom,mxB,pP:2.5*Ip,mv,mvOn:tr.sub==='Pedestal',med:medBTCalc(tr,d,Is,Ip,mv.cls)};
 }
 
 /* ---------- Estado global (useReducer) ---------- */
@@ -347,7 +373,7 @@ const cargas0=[
   C(14,'Contactos servicio','TD-2','contactos',1,'C',1800,'VA',.9,18)];
 const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F-4H',kv:'23',inmueble:'Industrial',alt:1800,temp:35};
 const isSinSub=d=>d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda');
-const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
+const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',medBT:'none',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
 const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
   f:{inc:false,lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',renderImg:''},
   c:{fo:'0.95',fm:''},
@@ -1066,6 +1092,18 @@ function Trafo({TR,RS,s,dp}){
         <${Stat} l=${'I secundaria ('+d.tension+')'} v=${fmt(TR.Is,0)} u="A"/>
         <div className=${cx(card,'p-4')}><${Fld} l="ITM principal general (acometida)"><${ItmPick} val=${tr.itmOv} auto=${TR.pSa} onChange=${v=>st({itmOv:v})} w="!w-40"/><//></div>
         <${Stat} l=${'I de cortocircuito (Z '+TR.Z+' %)'} v=${fmt(TR.Isc/1000,1)} u="kA"/></div>
+      <div className=${cx(card,'p-4 grid sm:grid-cols-2 gap-4 items-end')}>
+        <${Fld} l="Medición CFE (Baja o Media Tensión · GWH00-11)"><select className=${inp} value=${tr.medBT||'none'} onChange=${e=>st({medBT:e.target.value})}>
+          <option value="none">Sin equipo de medición en diagrama</option>
+          <option value="MT">Medición en Media Tensión (3 TC + 3 TP + Base 13T · CFE)</option>
+          <option value="auto">Baja Tensión · Auto (base CFE según sistema e Is)</option>
+          ${Object.values(CFE_BASES).map(b=>html`<option key=${b.id} value=${b.id}>BT · ${b.label} (${b.sub.split('(')[0].trim()})</option>`)}
+        </select><//>
+        ${TR.med
+          ? html`<div className="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2"><strong>${TR.med.mt?'Equipo de medición MT (primario del transformador):':'Equipo de medición BT (salida del transformador):'}</strong> ${TR.med.txt} · ${TR.med.sub}.</div>`
+          : html`<div className="text-xs text-gray-500">Elige medición en Media Tensión (primario) o una base de Baja Tensión aceptada por CFE (GWH00-11) para incluirla en el Diagrama Unifilar y la Memoria.</div>`}
+      </div>
+      ${TR.med&&!TR.med.ok&&html`<${Msg} ok=${false}>${TR.med.warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`}
       ${TR.pS<TR.Is-1e-9?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) es menor que la corriente nominal secundaria del transformador (${fmt(TR.Is,1)} A): se disparará por carga normal.<//>`:TR.pS<TR.mxB?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A) es menor que el mayor ITM de tablero (${TR.mxB} A): se dispararía antes que ellos. Revisa la capacidad del transformador o los ITM aguas abajo.<//>`:TR.pS>TR.p125?html`<${Msg} ok=${false}>⚠ El ITM principal (${TR.pS} A = ${fmt(TR.pS/TR.Is*100,1)} % de Is) supera el 125 % de la corriente secundaria (${fmt(1.25*TR.Is,1)} A; máx. normalizado ${TR.p125} A, Art. 450-3(b)): riesgo de daño al transformador.<//>`:html`<${Msg} ok=${true}>✓ El ITM principal (${TR.pS} A = ${fmt(TR.pS/TR.Is*100,1)} % de Is) protege al transformador (máx. 125 % = ${TR.p125} A, Art. 450-3(b)) y coordina con los tableros (mayor: ${TR.mxB} A).<//>`}<//>
     <${Sec} n="4" t="Tableros alimentados">
       <div className=${cx(card,'overflow-x-auto')}><table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Tablero','Demanda (kVA)','I alimentador (A)','ITM principal (A)','Desbalance'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
@@ -1092,17 +1130,26 @@ function build(s,RS,TR){
     return meas[id]={w:Math.max(340,wo+wx+wb),wo}};
   const tops=T.filter(t=>t.from==='main'),x00=fvOn?430:60;let xs=x00;
   const pos=tops.map(t=>{measure(t.id,0);const p={t,x0:xs};xs+=meas[t.id].w+110;return p});
-  const cjx=Math.max(xs+20,820),cwBox=340,W=cjx+cwBox+30,cx=Math.max((x00+xs-60)/2,fvOn?660:460),Y0=fvOn?400:340,nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
+  const hasMedBT=!sinT&&!!TR.med&&!TR.med.mt,hasMedMT=!sinT&&!!TR.med&&!!TR.med.mt,dyMT=hasMedMT?52:0,dyBT=hasMedBT?52:0,dyM=dyMT+dyBT,fy0=200+dyM;
+  const cjx=Math.max(xs+20,820),cwBox=340,W=cjx+cwBox+30,cx=Math.max((x00+xs-60)/2,fvOn?660:460),Y0=(fvOn?400:340)+dyM,nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
   const It=tops.reduce((a,t)=>a+RS[t.id].Ia,0);
   g('ttl',true,Tx(60,24,'DIAGRAMA UNIFILAR'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',14));
-  g('src',false,Ci(cx,50,12),Tx(cx,54,'CFE','middle',9),Ln(cx,62,cx,sinT?96:82));
+  g('src',false,Ci(cx,50,12),Tx(cx,54,'CFE','middle',9),Ln(cx,62,cx,sinT?96:hasMedMT?78:82));
   g('l-src',true,Tx(cx+20,54,'Acometida CFE','start'),Tx(cx-20,54,'Servicio '+sv.txt+' · '+nom,'end',9));
   if(!sinT){
-    g('trf',false,Ci(cx,96,14),Ci(cx,114,14),Ln(cx,128,cx,160));
-    g('l-trf',true,Tx(cx+26,96,'Transformador '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:''),'start'),Tx(cx+26,106,Number(+d.kv*1000).toLocaleString('es-MX')+' V - '+nom,'start',9),Tx(cx+26,116,f3?'Delta - Estrella aterrizada':'Monofasico, secundario aterrizado','start',9),Tx(cx+26,126,'Z = '+TR.Z+' %'+(nd('N0')?' · Icc 3F = '+kA(nd('N0').i3t)+' kA':''),'start',9));
-    TR.mvOn&&g('l-mv',true,Tx(cx+20,72,'Cable MT '+TR.mv.cls+' '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns,'start',9));
-    g('itm',false,...brk(cx,160),Ln(cx,186,cx,200));
-    const gp=prL(s.tr.pr);g('l-itm',true,Tx(cx+14,170,'ITM general '+pg+'-'+TR.pS+' A / '+aicOf('N0',TR.pS)+' kA','start',9),Tx(cx+14,180,gp[0],'start',8),Tx(cx+14,190,gp[1],'start',8));
+    if(hasMedMT){
+      g('med-mt',false,Ci(cx,92,14),Tx(cx,96,'kWh','middle',9),Ln(cx,106,cx,82+dyMT));
+      g('l-med-mt',true,Tx(cx+24,86,'Medicion MT · CFE '+TR.med.cls,'start',9),Tx(cx+24,96,'Base 13T · 3 TC '+TR.med.tc+':5 A + 3 TP '+TR.med.tp,'start',8),Tx(cx+24,106,'Block de pruebas 10P (CFE GWH00-11)','start',8));
+    }
+    g('trf',false,Ci(cx,96+dyMT,14),Ci(cx,114+dyMT,14),Ln(cx,128+dyMT,cx,hasMedBT?144+dyMT:160+dyMT));
+    g('l-trf',true,Tx(cx+26,96+dyMT,'Transformador '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:''),'start'),Tx(cx+26,106+dyMT,Number(+d.kv*1000).toLocaleString('es-MX')+' V - '+nom,'start',9),Tx(cx+26,116+dyMT,f3?'Delta - Estrella aterrizada':'Monofasico, secundario aterrizado','start',9),Tx(cx+26,126+dyMT,'Z = '+TR.Z+' %'+(nd('N0')?' · Icc 3F = '+kA(nd('N0').i3t)+' kA':''),'start',9));
+    TR.mvOn&&g('l-mv',true,Tx(cx+20,hasMedMT?120:72,'Cable MT '+TR.mv.cls+' '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns,'start',9));
+    if(hasMedBT){
+      g('med-bt',false,Ci(cx,158+dyMT,14),Tx(cx,162+dyMT,'kWh','middle',9),Ln(cx,172+dyMT,cx,160+dyM));
+      g('l-med-bt',true,Tx(cx+24,152+dyMT,'Medicion BT · CFE GWH00-11','start',9),Tx(cx+24,162+dyMT,TR.med.label,'start',8),Tx(cx+24,172+dyMT,TR.med.tc?'3 TC '+TR.med.tc+':5 A · Block de pruebas 10P':'Medicion directa en baja tension','start',8));
+    }
+    g('itm',false,...brk(cx,160+dyM),Ln(cx,186+dyM,cx,fy0));
+    const gp=prL(s.tr.pr);g('l-itm',true,Tx(cx+14,170+dyM,'ITM general '+pg+'-'+TR.pS+' A / '+aicOf('N0',TR.pS)+' kA','start',9),Tx(cx+14,180+dyM,gp[0],'start',8),Tx(cx+14,190+dyM,gp[1],'start',8));
   }else{
     g('med',false,Ci(cx,110,14),Tx(cx,114,'kWh','middle',9),Ln(cx,124,cx,200));
     g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',9),Tx(cx+24,116,'Sin transformador propio: servicio en baja tension','start',9));
@@ -1158,8 +1205,8 @@ function build(s,RS,TR){
     return my;
   };
   const bxs=[];let maxY=520;
-  pos.forEach(p=>{bxs.push(p.x0+meas[p.t.id].w/2);maxY=Math.max(maxY,draw(p.t.id,p.x0,Y0,200,''))});
-  if(bxs.length)g('dist',false,Ln(Math.min(bxs[0],cx),200,Math.max(bxs[bxs.length-1],cx),200,2));
+  pos.forEach(p=>{bxs.push(p.x0+meas[p.t.id].w/2);maxY=Math.max(maxY,draw(p.t.id,p.x0,Y0,fy0,''))});
+  if(bxs.length)g('dist',false,Ln(Math.min(bxs[0],cx),fy0,Math.max(bxs[bxs.length-1],cx),fy0,2));
   if(fvOn){const F=fvInfo(s,RS,TR);fvUni(g,F,s,40,Y0-340);const bp=pos.find(q=>q.t.id===F.bd.id)||pos[0];g('fv-bus',false,Ln(80,Y0,(bp?bp.x0:x00),Y0,4))}
   /* Solapa vertical derecha (compacta): Simbología, Nomenclatura y Datos Generales del Proyecto */
   const mm=MB(s,RS),kwC=mm.reduce((a,r)=>a+r.instKW,0),kvaC=mm.reduce((a,r)=>a+r.inst,0),kvaD=mm.reduce((a,r)=>a+r.dem,0),kwD=mm.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),sup=+d.sup||0;
@@ -1167,7 +1214,7 @@ function build(s,RS,TR){
   const hasOt=s.cargas.some(l=>l.tipo!=='transformador seco'&&!isM(l.tipo)&&l.tipo!=='alumbrado'&&l.tipo!=='contactos');
   const SY={cfe:(x,y)=>[Ci(x,y,8),Tx(x,y+2.5,'CFE','middle',6.5)],med:(x,y)=>[Ci(x,y,9),Tx(x,y+2.5,'kWh','middle',6.5)],trf:(x,y)=>[Ci(x-5,y,7),Ci(x+5,y,7)],itm:(x,y)=>[Ln(x,y-9,x,y-4),Ln(x,y-4,x+6,y+4),Ln(x,y+5,x,y+9),Ln(x-4,y+5,x+4,y+5)],dif:(x,y)=>[Re(x-8,y-5,16,10),Tx(x,y+2.5,'ID','middle',6.5)],
     tab:(x,y)=>[Re(x-14,y-8,28,16),Ln(x-14,y-3,x+14,y-3,2.5)],bar:(x,y)=>[Ln(x-15,y,x+15,y,3.5)],mot:(x,y)=>[Ci(x,y,9),Tx(x,y+3.5,'M','middle',10)],lum:(x,y)=>[Ci(x,y,8),Ln(x-5.6,y-5.6,x+5.6,y+5.6),Ln(x-5.6,y+5.6,x+5.6,y-5.6)],con:(x,y)=>[Ci(x,y,8),Ln(x-8,y,x+8,y)],arr:(x,y)=>[Re(x-11,y-7,22,14)],otr:(x,y)=>[Re(x-12,y-7,24,14)]};
-  const SIM=[[SY.cfe,'Acometida / suministro CFE'],sinT?[SY.med,'Medidor (base socket)']:[SY.trf,'Transformador de distribución'],[SY.itm,'Interruptor termomagnético (ITM)'],difAny&&[SY.dif,'Interruptor diferencial (ID)'],[SY.tab,'Tablero / centro de carga'],[SY.bar,'Barra de distribución'],hasM&&[SY.mot,'Motor / bomba / compresor'],hasM&&[SY.arr,'Arrancador / VFD'],s.cargas.some(l=>l.tipo==='alumbrado')&&[SY.lum,'Luminaria'],s.cargas.some(l=>l.tipo==='contactos')&&[SY.con,'Contacto'],hasTT&&[SY.trf,'Transformador seco (carga)'],hasOt&&[SY.otr,'Otra carga']].filter(Boolean);
+  const SIM=[[SY.cfe,'Acometida / suministro CFE'],sinT?[SY.med,'Medidor (base socket)']:[SY.trf,'Transformador de distribución'],(hasMedBT||hasMedMT)&&[SY.med,'Medidor kWh / Base CFE ('+(hasMedMT?'MT':'BT')+')'],[SY.itm,'Interruptor termomagnético (ITM)'],difAny&&[SY.dif,'Interruptor diferencial (ID)'],[SY.tab,'Tablero / centro de carga'],[SY.bar,'Barra de distribución'],hasM&&[SY.mot,'Motor / bomba / compresor'],hasM&&[SY.arr,'Arrancador / VFD'],s.cargas.some(l=>l.tipo==='alumbrado')&&[SY.lum,'Luminaria'],s.cargas.some(l=>l.tipo==='contactos')&&[SY.con,'Contacto'],hasTT&&[SY.trf,'Transformador seco (carga)'],hasOt&&[SY.otr,'Otra carga']].filter(Boolean);
   const ABR=[[null,'ITM 3P-60 A / 18 kA: polos - In / cap. interruptiva (AIC)'],difAny&&[null,'ID: diferencial (sensibilidad, clase y retardo)'],[null,'Fase / Neutro / Tierra: conductores y calibre AWG'],[null,'Cu / Al: material; °C = temp. de aislamiento'],[null,'EMT / PVC: tubería en mm (pulg.); L = longitud'],[null,'dV: caída de tensión en % (límite 3 % deriv.)'],[null,'Dem.: demanda del tablero en kVA'],ic&&[null,'Icc 3F: cortocircuito trifásico en kA'],hasM&&[null,'ARR. / VFD: tipo de arrancador'+(hasVfd?' o variador':'')],[null,'M-n / C-n'+(hasTT?' / T-n':'')+': clave de motor / carga'+(hasTT?' / t. seco':'')]].filter(Boolean);
   const wrap=(t,n)=>{const o=[];let c='';t.split(' ').forEach(w=>{if(c&&(c+' '+w).length>n){o.push(c);c=w}else c=c?c+' '+w:w});if(c)o.push(c);return o};
   let ty=40;
@@ -1502,6 +1549,10 @@ function mats(s,TR,ex,RS){
   if(!isSinSub(s.datos)){
     add('trf','Transformador '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:'')+' ('+s.datos.kv+' kV)','pza',1);
     if(TR.mvOn)add('mv','Cable MT '+TR.mv.cls+' cal. '+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns,'m',3*(+s.tr.mvL||0));
+    if(TR.med){
+      if(TR.med.mt){add('medmt','Equipo de medición en media tensión clase '+TR.med.cls+' (3 TC '+TR.med.tc+':5 A + 3 TP '+TR.med.tp+')','jgo',1);add('medbt','Base de medición CFE (GWH00-11): Base 13 terminales · 20 A','pza',1);add('bpcfe','Block de pruebas de 10 polos para medición CFE','pza',1)}
+      else{add('medbt','Base de medición CFE (GWH00-11): '+TR.med.label,'pza',1);if(TR.med.tc){add('tccfe','Transformador de corriente (TC) relación '+TR.med.tc+':5 A para medición BT CFE','pza',3);add('bpcfe','Block de pruebas de 10 polos para medición CFE','pza',1)}}
+    }
   }
   const gIt=catItmById(s.tr.pr&&s.tr.pr.catId,s);
   add('itms',(isSinSub(s.datos)?'ITM general de acometida ':'ITM principal del secundario ')+TR.pS+' A'+(s.tr.pr&&s.tr.pr.marca?' ('+s.tr.pr.marca+')':''),'pza',1,gIt?gIt.precio:0);
@@ -2031,7 +2082,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   if(sinSub){
     T('VI.1 Acometida y suministro en baja tension',['Concepto','Calculo o criterio','Resultado'],[['Tipo de suministro','Suministro CFE en baja tension','Sin subestacion propia'],['Sistema','NMX-J-098-ANCE-2014',d.tension],['Demanda total','Suma de tableros (Art. 220)',f(TR.dem)+' kVA'],['ITM general de acometida','Coordinado con tableros principales (Art. 240-6)',TR.pS+' A']]);
   }else{
-    T('VI.1 Media tension y transformador (Art. 450)',['Concepto','Calculo o criterio','Resultado'],[['Tension primaria / subestacion',d.kv+' kV, tipo '+s.tr.sub,'Clase '+TR.mv.cls],['Sistema secundario','NMX-J-098-ANCE-2014',d.tension],['Demanda total','Suma de tableros (Art. 220)',f(TR.dem)+' kVA'],['Reserva y altitud','kVA x (1 + '+s.tr.res+' %) / (1 - '+f(TR.der*100)+' %); 0.3 % por cada 100 m sobre 1000 m',f(TR.req)+' kVA'],['Capacidad estandarizada','Lista '+(sy.f===3?'trifasica':'monofasica'),TR.sel+' kVA'],['Factor K','Ponderado por kVA (IEEE C57.110)','K calculado '+f(TR.Ks,1)+' (requiere K-'+TR.Kr+'); elegido K-'+TR.Kt+(TR.Kt<TR.Kr?' - ADVERTENCIA':'')],['Corriente primaria','kVA / ('+r3+d.kv+' kV)',f(TR.Ip,1)+' A'],['Proteccion primaria','Maximo 250 % (Art. 450-3(a))',f(TR.pP,1)+' A'],['Corriente secundaria (Is)','kVA x 1000 / ('+r3+sy.ll+' V)',f(TR.Is,1)+' A'],['ITM principal general','Art. 450-3(b): >= Is y <= 125 % Is (max. '+TR.p125+' A)',TR.pS+' A ('+f(TR.pS/TR.Is*100,1)+' % de Is)'],['Cortocircuito teorico en secundario','Is / Z (Z = '+s.tr.z+' %)',f(TR.Isc/1000,2)+' kA']]);
+    T('VI.1 Media tension y transformador (Art. 450)',['Concepto','Calculo o criterio','Resultado'],[['Tension primaria / subestacion',d.kv+' kV, tipo '+s.tr.sub,'Clase '+TR.mv.cls],['Sistema secundario','NMX-J-098-ANCE-2014',d.tension],['Demanda total','Suma de tableros (Art. 220)',f(TR.dem)+' kVA'],['Reserva y altitud','kVA x (1 + '+s.tr.res+' %) / (1 - '+f(TR.der*100)+' %); 0.3 % por cada 100 m sobre 1000 m',f(TR.req)+' kVA'],['Capacidad estandarizada','Lista '+(sy.f===3?'trifasica':'monofasica'),TR.sel+' kVA'],['Factor K','Ponderado por kVA (IEEE C57.110)','K calculado '+f(TR.Ks,1)+' (requiere K-'+TR.Kr+'); elegido K-'+TR.Kt+(TR.Kt<TR.Kr?' - ADVERTENCIA':'')],['Corriente primaria','kVA / ('+r3+d.kv+' kV)',f(TR.Ip,1)+' A'],['Proteccion primaria','Maximo 250 % (Art. 450-3(a))',f(TR.pP,1)+' A'],['Corriente secundaria (Is)','kVA x 1000 / ('+r3+sy.ll+' V)',f(TR.Is,1)+' A'],['Equipo de medicion CFE','CFE GWH00-11 ('+(TR.med&&TR.med.mt?'lado primario MT':'lado secundario BT')+')',TR.med?TR.med.txt:'No especificado en diagrama'],['ITM principal general','Art. 450-3(b): >= Is y <= 125 % Is (max. '+TR.p125+' A)',TR.pS+' A ('+f(TR.pS/TR.Is*100,1)+' % de Is)'],['Cortocircuito teorico en secundario','Is / Z (Z = '+s.tr.z+' %)',f(TR.Isc/1000,2)+' kA']]);
     if(TR.mvOn)T('Cable de media tension',['Concepto','Dato'],[['Clase de aislamiento',TR.mv.cls],['Material y aislamiento',s.tr.mvMat+' '+s.tr.mvIns+', nivel '+s.tr.mvNiv],['Corriente minima (125 % de Ip)',f(TR.mv.Im,1)+' A'],['Calibre',TR.mv.cal+' (ampacidad '+TR.mv.amp+' A)'],['Longitud',s.tr.mvL+' m']]);
     else P('La subestacion tipo '+s.tr.sub+' no lleva cable de media tension en tuberia.');
   }
