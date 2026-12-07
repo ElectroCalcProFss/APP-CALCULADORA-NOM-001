@@ -85,7 +85,7 @@ const isBlockDist=(s,b)=>!!(b&&b.tipo==='TG'&&b.from==='main'&&s&&s.tr&&s.tr.dis
 const isDirectBus=(s,b)=>!!(b&&(isBlockDist(s,b)||b.directoBarras));
 const upstreamProt=(s,RS,TR,b)=>{if(!b||b.from==='main')return TR.pS;if(b.from[0]==='X'){const l=s.cargas.find(x=>x.id===+b.from.slice(2));return l&&s.circ[l.id]&&s.circ[l.id].ts?s.circ[l.id].ts.isec:TR.pS}const p=s.tabs.find(t=>t.id===b.from);if(!p)return TR.pS;return isDirectBus(s,p)?upstreamProt(s,RS,TR,p):(RS[p.id]?RS[p.id].main:TR.pS)};
 const feederProt=(s,RS,TR,b)=>{const R=RS[b.id];if(!R)return 0;if(isDirectBus(s,b))return upstreamProt(s,RS,TR,b);if(b.from==='main'&&!isSinSub(s.datos)&&s.tabs.filter(x=>x.from==='main').length===1)return Math.max(R.main,TR.pS);return R.main};
-const TABS=['Datos','Transformador','Tableros','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Catálogo','Diagrama Unifilar','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
+const TABS=['Datos','Transformador','Tableros','Coordinación','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Catálogo','Diagrama Unifilar','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
 const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','transformador seco','otros'];
 const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
 /* arranque: [múltiplo de I de arranque, factor de protección sobre FLC (criterio de diseño; máx. 250 % Art. 430-52)] */
@@ -188,6 +188,7 @@ const recItm=(amp,polos,vmax,marca,aicReq=10)=>{
 };
 const ICO={'Tableros':['M4 3h16v18H4z','M8 7h8','M8 11h3','M13 11h3','M8 15h3','M13 15h3'],'Catálogo':['M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5z','M8 7h8','M8 11h8','M8 15h5'],'Plano de planta':['M3 3h18v18H3z','M3 12h9v9','M12 3v9'],'Comentarios':['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z','M8 9h8','M8 13h5'],'Datos':['M9 3h6a1 1 0 0 1 1 1v1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2V4a1 1 0 0 1 1-1z','M8 11h8','M8 15h6'],
 'Transformador':['M3 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0','M12 12a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0'],
+'Coordinación':['M4 20h16','M4 20V4','M7 5c0 6 2 9 5 10h6','M11 4c0 5 2 8 4 9h5'],
 'Cargas':['M13 2L4 14h7l-1 8 9-12h-7z'],
 'Circuitos':['M3 12h5l2-5 4 10 2-5h5'],
 'Canalizaciones':['M3 9h18v6H3z','M8 9v6','M16 9v6'],
@@ -376,15 +377,15 @@ const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F
 const isSinSub=d=>d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda');
 const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',medBT:'none',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
 const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
-  f:{inc:false,lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',renderImg:''},
+  f:{inc:false,modo:'interconectado',lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',hEdif:'3.2',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',kwhDia:'15',pPico:'3',diasAut:'2',vBat:'48',batTipo:'litio',dod:'0.8',etaInv:'0.92',etaBat:'0.95',batV:'48',batAh:'100',ctrlTipo:'MPPT',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',vacAis:'127',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',obs:[],panPos:{},renderImg:''},
   c:{fo:'0.95',fm:''},
   pl:{L:'30',A:'20',pos:{},ac:null,lbl:{},loads:{}},
-  e:{inc:false,mva:'250',xrs:'8',xrt:'',z0t:'1',k0:'3',lines:{},aic:{}},
-  g:{suelo:'100',rho:'100',rhos:'3000',hs:'0.15',lx:'30',ly:'20',h:'0.6',D:'5',tf:'0.5',sf:'0.6',ig:'',nr:'',rl:'3',rd:'5/8',rlim:'5',baj:'6'},
+  e:{inc:false,met:'ieee141',mva:'250',xrs:'8',xrt:'',z0t:'1',k0:'3',lines:{},aic:{}},
+  g:{met:'sverak',suelo:'100',rho:'100',rho2:'50',H1:'2.5',rhos:'3000',hs:'0.15',lx:'30',ly:'20',h:'0.6',D:'5',tf:'0.5',sf:'0.6',ig:'',nr:'',rl:'3',rd:'5/8',rlim:'5',baj:'6',eqX:'0',eqZ:'0'},
   d:{inc:false,enUPS:false,sys:'700',v:'24',sim:'100',res:'25',eta:'90',vac:'127',fp:'0.9',red:'no',min:'60',dod:'0.8',kf:'1.25',len:'15',
     cargas:[{id:1,n:'CPU del PLC',val:'0.5',u:'A',cant:'1'},{id:2,n:'Módulos de E/S',val:'0.3',u:'A',cant:'4'},{id:3,n:'Relevadores auxiliares',val:'0.04',u:'A',cant:'12'},{id:4,n:'Sensores y transmisores',val:'0.1',u:'A',cant:'10'},{id:5,n:'Electroválvulas',val:'0.5',u:'A',cant:'4'},{id:6,n:'Pilotos y señalización',val:'0.02',u:'A',cant:'8'}]},
   p:{pr:{},nof:'1',sal:'450',ay:'300',dof:'20',nay:'2',agu:'15',vac:'12',pvac:'25',dom:'52',fest:'7',inc:'3',imss:'21',inf:'5',sar:'2',isn:'3',imo:'2.5',isr:'6',ind:'10',ut:'10'},
-  cat:{tabs:[],itms:[]},m:{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1}};
+  cat:{tabs:[],itms:[]},tcc:{inc:false,cfg:{},show:{},fault:'',cti:'0.2',shTrafo:true,shCab:true,shMot:true,shIcc:true},m:{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1}};
 let lg0=null;try{lg0=JSON.parse(localStorage.getItem('nomLogo'))}catch(e){}
 const proy0={proyecto:'',cliente:'',domicilio:'',contacto:'',ing:'',ced:'',icontacto:'',fecha:'',logo:lg0};
 const init={tabs:tabs0,ex:ex0,tr:tr0,proy:proy0,datos:datos0,cargas:cargas0,circ:mk(cargas0,datos0,tabs0),rev:{},log:null};
@@ -813,6 +814,481 @@ function Coord({s,dp,RS,TR}){
         <td className=${cx('px-3 py-1.5 text-xs',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Coordinado y protegido':!fs.parOk?'⚠ Paralelo < 1/0 AWG (Art. 310-10(h))':!condOk?'⚠ ITM ('+effItm+' A) > ampacidad cable ('+fmt(fs.amp,0)+' A): el cable se quemará (Art. 240-4)':badC?'⚠ '+badC+' circuito(s) con ITM > ampacidad del cable':!R.ampOk?'⚠ Menor que su corriente':'⚠ Menor que un ITM aguas abajo'}${!isBD&&R.ov?' · manual':''}</td>
       </tr>`})}</tbody></table></div>`;
 }
+const TCC_COLS=['#dc2626','#2563eb','#059669','#d97706','#7c3aed','#0891b2','#db2777','#4f46e5','#65a30d','#ea580c'];
+const calMm2=(cal,par=1)=>((KCM[cal]||parseFloat(cal)||2.08)*0.5067)*(+par||1);
+
+function tccDevices(s,RS,TR){
+  const devs=[],ic=iccCalc(s,RS,TR,s.ex),iccOf=id=>{if(!ic)return 0;const n=ic.nodes.find(x=>x.id===id);return n?n.imax:0};
+  const mainTabs=s.tabs.filter(b=>b.from==='main'),mFds=mainTabs.map(b=>feederSpec(s.ex.e,b.id,feederProt(s,RS,TR,b),10,+s.datos.temp||30));
+  const mMm2=mFds.length?Math.min(...mFds.map(f=>calMm2(f.cal,f.par))):calMm2('250',1);
+  devs.push({key:'MAIN',name:'ITM General (Acometida)',short:'MAIN',In:TR.pS,parent:null,lv:0,mm2:mMm2,icc:iccOf('N0')||10000,kind:'main',isMotor:false,calTxt:mFds.length===1?(mFds[0].par>1?mFds[0].par+'x ':'')+'#'+mFds[0].cal:'Varios'});
+  const walk=(id,lv,parKey)=>{
+    const b=s.tabs.find(t=>t.id===id);if(!b||!RS[id])return;
+    const R=RS[id],isDir=isDirectBus(s,b);
+    let myKey=parKey;
+    if(!isDir){
+      const protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,id,protF,defL,+s.datos.temp||30);
+      myKey='T:'+id;
+      devs.push({key:myKey,name:bn(s.tabs,id),short:id,In:R.main,parent:parKey,lv,mm2:calMm2(fs.cal,fs.par),icc:iccOf(id)||iccOf('N0')||6000,kind:'tab',tabId:id,isMotor:false,calTxt:(fs.par>1?fs.par+'x ':'')+'#'+fs.cal});
+    }
+    s.tabs.filter(t=>t.from===id).forEach(c=>walk(c.id,lv+1,myKey));
+  };
+  s.tabs.filter(t=>t.from==='main').forEach(t=>walk(t.id,1,'MAIN'));
+  s.tabs.filter(t=>t.from[0]==='X').forEach(t=>walk(t.id,1,'MAIN'));
+  s.cargas.forEach(l=>{
+    const c=s.circ[l.id];if(!c)return;
+    const pDev=devs.find(d=>d.key==='T:'+l.tab)||devs[0];
+    devs.push({key:'C:'+l.id,name:l.nombre+' ('+l.tab+')',short:'C'+l.id+' '+l.nombre.slice(0,14),In:c.prot,parent:pDev?pDev.key:'MAIN',lv:(pDev?pDev.lv:1)+1,mm2:calMm2(c.cal,1),icc:pDev?pDev.icc:5000,kind:'circ',tabId:l.tab,isMotor:isM(l.tipo),flc:c.In,arrI:c.Ia,calTxt:'#'+c.cal});
+  });
+  return devs;
+}
+function tccDef(d){
+  if(d.In>=250){
+    const lv=d.lv;
+    return{tipo:'LSIG',curva:'MCCB-E',ir:1,tr:lv===0?12:lv===1?6:3,isd:lv===0?6:lv===1?4.5:3.5,tsd:lv===0?.35:lv===1?.20:.08,i2tS:false,ii:lv===0?12:lv===1?10:8,iOn:lv!==0};
+  }
+  if(d.In>=70)return{tipo:'TM',curva:'MCCB-TM',ir:1,tr:10,isd:5,tsd:.12,i2tS:false,ii:10,iOn:true};
+  return{tipo:'TM',curva:d.isMotor?'D':'C',ir:1,tr:6,isd:5,tsd:.10,i2tS:false,ii:d.isMotor?12:7,iOn:true};
+}
+function tccEval(In,cfg,I){
+  const ir=Math.max(.3,Math.min(1.2,+cfg.ir||1)),Ip=In*ir,tr=Math.max(.5,+cfg.tr||8);
+  let tMin=Infinity,tMax=Infinity;
+  /* Largo retardo (térmico / L) */
+  const m=I/(Ip||1);
+  if(m>1.05){
+    const tNom=tr*35/(m*m-1.05*1.05);
+    tMin=Math.min(tMin,Math.max(.015,tNom*.78));
+    tMax=Math.min(tMax,Math.min(2000,tNom*1.28));
+  }
+  /* Corto retardo (S — solo LSIG) */
+  if(cfg.tipo==='LSIG'){
+    const Is=Ip*Math.max(1.5,+cfg.isd||5),tsd=Math.max(.04,+cfg.tsd||.2);
+    if(I>=Is*.92){
+      const ts=cfg.i2tS?Math.max(tsd,tsd*Math.pow((8*Ip)/Math.max(I,1),2)):tsd;
+      tMin=Math.min(tMin,Math.max(.015,ts*.85));
+      tMax=Math.min(tMax,ts*1.18+.015);
+    }
+  }
+  /* Instantáneo / Magnético (I) */
+  const iOn=cfg.tipo==='TM'?true:(cfg.iOn!==false);
+  if(iOn){
+    let mLo=+cfg.ii||8,mHi=mLo*1.25;
+    if(cfg.tipo==='TM'){
+      if(cfg.curva==='B'){mLo=3;mHi=5}
+      else if(cfg.curva==='C'){mLo=5;mHi=10}
+      else if(cfg.curva==='D'){mLo=10;mHi=20}
+      else{mLo=Math.max(3,+cfg.ii||8)*.85;mHi=Math.max(3,+cfg.ii||8)*1.15}
+    }else{mLo=(+cfg.ii||10)*.88;mHi=(+cfg.ii||10)*1.12}
+    const tInstMax=In<=63?.020:.030;
+    if(I>=In*mLo)tMin=Math.min(tMin,.012);
+    if(I>=In*mHi)tMax=Math.min(tMax,tInstMax);
+  }
+  return[tMin,tMax];
+}
+
+function CoordinacionTab({s,dp,RS,TR}){
+  const tcc=s.ex.tcc||{cfg:{},show:{},fault:'',cti:'0.2',shTrafo:true,shCab:true,shMot:true,shIcc:true};
+  const swT=p=>dp({t:'ex',k:'tcc',p});
+  const devs=useMemo(()=>tccDevices(s,RS,TR),[s,RS,TR]);
+  const ic=useMemo(()=>iccCalc(s,RS,TR,s.ex),[s,RS,TR,s.ex]);
+
+  /* Qué curvas están visibles por defecto: MAIN + todos los tableros + mayor circuito */
+  const bigCirc=useMemo(()=>{const cs=devs.filter(d=>d.kind==='circ').sort((a,b)=>b.In-a.In);return cs[0]?cs[0].key:null},[devs]);
+  const isOn=d=>{const sh=tcc.show||{};if(sh[d.key]!=null)return!!sh[d.key];return d.kind!=='circ'||d.key===bigCirc};
+  const getCfg=d=>({...tccDef(d),...((tcc.cfg||{})[d.key]||{})});
+  const setCfg=(key,patch)=>swT({cfg:{...(tcc.cfg||{}),[key]:{...getCfg(devs.find(x=>x.key===key)||devs[0]),...patch}}});
+  const setShow=(key,val)=>swT({show:{...(tcc.show||{}),[key]:val}});
+
+  const visDevs=devs.filter(isOn);
+  const [selKey,setSelKey]=useState('MAIN');
+  const selDev=devs.find(d=>d.key===selKey)||visDevs[0]||devs[0];
+  const selCfg=selDev?getCfg(selDev):null;
+  const [hover,setHover]=useState(null),[dragF,setDragF]=useState(false),[expMsg,setExpMsg]=useState('');
+  const svgRef=useRef(null);
+
+  const cti=Math.max(.05,+tcc.cti||.2);
+  const maxIcc=ic?Math.max(1000,...ic.nodes.map(n=>n.imax)):Math.max(2000,TR.pS*15);
+  const faultI=+tcc.fault||Math.round(Math.min(maxIcc,Math.max(TR.pS*6,1500)));
+
+  /* Escala Log-Log SVG (estilo ETAP Star) */
+  const W=740,H=500,PL=58,PR=22,PT=22,PB=46,PW=W-PL-PR,PH=H-PT-PB;
+  const Imin=10,Imax=100000,Tmin=.01,Tmax=1000;
+  const lI0=Math.log10(Imin),lI1=Math.log10(Imax),lT0=Math.log10(Tmin),lT1=Math.log10(Tmax);
+  const xOf=I=>PL+(Math.log10(Math.max(Imin,Math.min(Imax,I)))-lI0)/(lI1-lI0)*PW;
+  const yOf=t=>PT+(1-(Math.log10(Math.max(Tmin,Math.min(Tmax,t)))-lT0)/(lT1-lT0))*PH;
+  const iOfX=x=>Math.pow(10,lI0+Math.max(0,Math.min(1,(x-PL)/PW))*(lI1-lI0));
+  const tOfY=y=>Math.pow(10,lT0+Math.max(0,Math.min(1,1-(y-PT)/PH))*(lT1-lT0));
+
+  /* Muestreo logarítmico de corrientes para dibujar bandas de tolerancia */
+  const Igrid=useMemo(()=>{const a=[];for(let i=0;i<=200;i++)a.push(Math.pow(10,lI0+(i/200)*(lI1-lI0)));return a},[]);
+  const buildBand=(d,cfg)=>{
+    const lo=[],hi=[];
+    Igrid.forEach(I=>{
+      const[t1,t2]=tccEval(d.In,cfg,I);
+      if(t1<=Tmax*1.2&&t1>=Tmin*.5)lo.push([xOf(I),yOf(t1)]);
+      if(t2<=Tmax*1.2&&t2>=Tmin*.5)hi.push([xOf(I),yOf(t2)]);
+    });
+    if(lo.length<2||hi.length<2)return null;
+    const pts=lo.concat(hi.slice().reverse()).map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const line=lo.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const lbl=lo[Math.min(lo.length-1,Math.floor(lo.length*.22))];
+    return{pts,line,lbl};
+  };
+
+  /* Curvas de referencia: Transformador IEEE C57.109, Cable ICEA I²t, Motor mayor */
+  const trafoPath=useMemo(()=>{
+    if(isSinSub(s.datos)||!tcc.shTrafo)return null;
+    const Is=TR.Is||100,Z=(TR.Z||5)/100,k=2*Math.pow(1/Z,2)*Is*Is,pts=[];
+    Igrid.forEach(I=>{if(I>=Is*1.5&&I<=Is/Z*1.1){const t=k/(I*I);if(t>=Tmin&&t<=Tmax)pts.push([xOf(I),yOf(t)])}});
+    return pts.length>1?{d:pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '),inrush:[xOf(Is*8),yOf(.1)],flcX:xOf(Is)}:null;
+  },[s.datos,TR,tcc.shTrafo,Igrid]);
+
+  const cablePath=useMemo(()=>{
+    if(!tcc.shCab||!selDev||!selDev.mm2)return null;
+    const K=143,A=selDev.mm2,pts=[];
+    Igrid.forEach(I=>{const t=Math.pow((K*A)/I,2);if(t>=Tmin&&t<=Tmax&&I>=selDev.In*1.5)pts.push([xOf(I),yOf(t)])});
+    return pts.length>1?pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '):null;
+  },[tcc.shCab,selDev,Igrid]);
+
+  const bigMot=useMemo(()=>{
+    if(!tcc.shMot)return null;
+    const ms=s.cargas.filter(l=>isM(l.tipo)&&s.circ[l.id]).sort((a,b)=>s.circ[b.id].Ia-s.circ[a.id].Ia);
+    if(!ms.length)return null;
+    const c=s.circ[ms[0].id];
+    return{name:ms[0].nombre,flc:c.In,arr:c.Ia,d:`M${xOf(c.In).toFixed(1)},${yOf(1000).toFixed(1)} L${xOf(c.In).toFixed(1)},${yOf(5).toFixed(1)} L${xOf(c.Ia).toFixed(1)},${yOf(5).toFixed(1)} L${xOf(c.Ia).toFixed(1)},${yOf(.05).toFixed(1)}`};
+  },[s.cargas,s.circ,tcc.shMot]);
+
+  /* Verificación automática de selectividad entre pares padre-hijo visibles */
+  const pairs=useMemo(()=>{
+    const out=[];
+    visDevs.forEach(ch=>{
+      if(!ch.parent)return;
+      const pa=visDevs.find(x=>x.key===ch.parent);if(!pa)return;
+      const cP=getCfg(pa),cC=getCfg(ch),limI=Math.min(Imax,Math.max(ch.icc||maxIcc,ch.In*12));
+      let minDt=Infinity,atI=0,overlap=false;
+      for(let i=0;i<=90;i++){
+        const I=Math.pow(10,Math.log10(Math.max(Imin,ch.In*1.2))+(i/90)*(Math.log10(Math.max(ch.In*2,limI))-Math.log10(Math.max(Imin,ch.In*1.2))));
+        const[pMin]=tccEval(pa.In,cP,I),[,cMax]=tccEval(ch.In,cC,I);
+        if(Number.isFinite(cMax)&&Number.isFinite(pMin)){
+          const dt=pMin-cMax;
+          if(dt<minDt){minDt=dt;atI=I}
+          if(dt<0)overlap=true;
+        }
+      }
+      out.push({pa,ch,minDt:Number.isFinite(minDt)?minDt:99,atI,overlap,ok:!overlap&&minDt>=cti-1e-4});
+    });
+    return out;
+  },[visDevs,tcc.cfg,cti,maxIcc]);
+
+  /* Secuencia de operación en la corriente de falla I_falla (ETAP Sequence of Operation) */
+  const seq=useMemo(()=>{
+    return visDevs.map((d,idx)=>{
+      const[t1,t2]=tccEval(d.In,getCfg(d),faultI);
+      return{d,idx,t1,t2,trips:Number.isFinite(t1)&&t1<=Tmax};
+    }).filter(x=>x.trips).sort((a,b)=>a.t1-b.t1);
+  },[visDevs,tcc.cfg,faultI]);
+
+  /* Auto-coordinar curvas (ETAP Auto-Coordinate) */
+  const autoCoord=()=>{
+    const nxt={...(tcc.cfg||{})};
+    const maxLv=Math.max(1,...devs.map(d=>d.lv));
+    devs.forEach(d=>{
+      if(d.lv===0){
+        nxt[d.key]={tipo:'LSIG',curva:'MCCB-E',ir:1,tr:14,isd:6,tsd:Math.min(.5,+(0.12+maxLv*cti).toFixed(2)),i2tS:false,ii:14,iOn:false};
+      }else if(d.kind==='tab'){
+        const stp=Math.max(1,maxLv-d.lv);
+        if(d.In>=100){
+          nxt[d.key]={tipo:'LSIG',curva:'MCCB-E',ir:1,tr:Math.max(3,4+stp*3),isd:5,tsd:Math.min(.45,+(0.08+(stp-1)*cti).toFixed(2)),i2tS:false,ii:12,iOn:false};
+        }else{
+          nxt[d.key]={tipo:'TM',curva:'MCCB-TM',ir:1,tr:8,isd:5,tsd:.1,i2tS:false,ii:10,iOn:true};
+        }
+      }else{
+        nxt[d.key]={tipo:'TM',curva:d.isMotor?'D':'C',ir:1,tr:4,isd:4,tsd:.05,i2tS:false,ii:d.isMotor?12:6,iOn:true};
+      }
+    });
+    swT({cfg:nxt});
+    setExpMsg('✓ Curvas auto-coordinadas con margen CTI = '+fmt(cti,2)+' s (disparos electrónicos escalonados L-S-I).');
+  };
+
+  /* Exportar gráfica TCC como PNG */
+  const expPng=async()=>{
+    if(!svgRef.current)return;
+    const xml=new XMLSerializer().serializeToString(svgRef.current);
+    const img=new Image();
+    img.onload=async()=>{
+      const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
+      const ctx=cv.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0,cv.width,cv.height);
+      const b=await new Promise(r=>cv.toBlob(r,'image/png'));
+      await saveFile({filename:'curvas-tcc-coordinacion.png',data:b});
+      setExpMsg('✓ Gráfica de curvas TCC exportada en PNG.');
+    };
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+  };
+
+  const ptrPos=e=>{
+    const el=svgRef.current;if(!el)return null;
+    const r=el.getBoundingClientRect(),p=e.touches?e.touches[0]:e;
+    const sx=(p.clientX-r.left)/r.width*W,sy=(p.clientY-r.top)/r.height*H;
+    if(sx<PL||sx>W-PR||sy<PT||sy>H-PB)return null;
+    return{sx,sy,I:iOfX(sx),t:tOfY(sy)};
+  };
+  const onSvgMove=e=>{
+    const pt=ptrPos(e);
+    if(dragF&&pt){swT({fault:String(Math.round(pt.I))});setHover(pt);return}
+    setHover(pt);
+  };
+
+  /* Líneas de grilla logarítmica */
+  const xMaj=[10,100,1000,10000,100000],yMaj=[.01,.1,1,10,100,1000];
+  const xMin=[],yMin=[];
+  [10,100,1000,10000].forEach(d=>{for(let m=2;m<=9;m++)xMin.push(d*m)});
+  [.01,.1,1,10,100].forEach(d=>{for(let m=2;m<=9;m++)yMin.push(d*m)});
+  const fI=v=>v>=1000?(v/1000>=10?fmt(v/1000,0):fmt(v/1000,1))+'k':fmt(v,0);
+  const fT=v=>v>=10?fmt(v,0)+' s':v>=1?fmt(v,1)+' s':v>=.1?fmt(v,2)+' s':fmt(v*1000,0)+' ms';
+  const allSelOk=pairs.every(p=>p.ok),tccOn=!!tcc.inc;
+
+  /* Diagnóstico detallado de advertencias (siempre evalúa principales/ampacidad; si el estudio TCC está activo, incluye selectividad) */
+  const diag=useMemo(()=>{
+    const out=[];
+    const mainTabs=s.tabs.filter(b=>b.from==='main'),mainFds=mainTabs.map(b=>feederSpec(s.ex.e,b.id,feederProt(s,RS,TR,b),10,+s.datos.temp||30));
+    const mainAmp=mainFds.length?Math.min(...mainFds.map(f=>f.amp)):Infinity;
+    const gAmpOk=mainTabs.length===1||mainTabs.some(b=>isBlockDist(s,b))?(TR.pS<=mainAmp+1e-9):true;
+    if(!gAmpOk)out.push({t:'ITM General ('+TR.pS+' A) supera la ampacidad del alimentador ('+fmt(mainAmp,0)+' A)',why:'Conforme al Art. 240-4 de la NOM-001-SEDE-2012, el interruptor nunca debe exceder la ampacidad corregida del conductor que protege. En caso de sobrecarga sostenida, el aislamiento del cable se sobrecalentará y dañará antes de que el interruptor dispare. Solución: aumenta el calibre o conductores en paralelo del alimentador en Tableros, o reduce el ITM general.'});
+    if(!isSinSub(s.datos)&&TR.pS>TR.p125)out.push({t:'ITM General ('+TR.pS+' A) supera 125 % de Is del transformador ('+TR.p125+' A)',why:'El Art. 450-3(b) limita la protección secundaria del transformador al 125 % de su corriente nominal (siguiente valor comercial estándar). Un ITM mayor deja los devanados sin protección adecuada frente a sobrecargas prolongadas. Solución: ajusta el ITM general a '+TR.p125+' A o menor.'});
+    if(!isSinSub(s.datos)&&TR.pS<TR.Is-1e-9)out.push({t:'ITM General ('+TR.pS+' A) es menor que la corriente nominal del transformador ('+fmt(TR.Is,0)+' A)',why:'El interruptor principal no permitirá aprovechar la capacidad nominal del transformador y provocará disparos intempestivos cuando la instalación opere cerca de plena carga.'});
+    if(TR.pS<TR.mxB)out.push({t:'ITM General ('+TR.pS+' A) es menor que un interruptor aguas abajo ('+TR.mxB+' A)',why:'Se pierde la coordinación de protecciones: ante una sobrecarga o falla en un tablero derivado, disparará el ITM general dejando sin servicio a toda la instalación en lugar de aislar únicamente el tablero afectado.'});
+
+    s.tabs.forEach(b=>{
+      const R=RS[b.id];if(!R)return;
+      const isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),defL=b.from==='main'||b.from[0]==='X'?10:20,fs=feederSpec(s.ex.e,b.id,protF,defL,+s.datos.temp||30);
+      const effItm=isDir?protF:R.main,nmB=bn(s.tabs,b.id);
+      if(!fs.parOk)out.push({t:nmB+': conductores en paralelo menores a 1/0 AWG (#'+fs.cal+')',why:'El Art. 310-10(h) prohíbe conectar conductores en paralelo en calibres menores a 1/0 AWG debido a que pequeñas diferencias de resistencia de contacto provocan desbalance severo de corriente y sobrecalentamiento. Solución: usa un solo conductor de mayor calibre o sube a 1/0 AWG o mayor.'});
+      if(effItm>fs.amp+1e-9)out.push({t:nmB+': ITM ('+effItm+' A) supera ampacidad del alimentador ('+fmt(fs.amp,0)+' A)',why:'Incumple el Art. 240-4: el cable alimentador (#'+fs.cal+' Cu) se dañará térmicamente antes de que abra la protección. Solución: aumenta el calibre del alimentador en la pestaña Tableros o reduce la capacidad del ITM.'});
+      if(effItm<R.Ia-1e-9)out.push({t:nmB+': ITM ('+effItm+' A) menor que su corriente de carga ('+fmt(R.Ia,1)+' A)',why:'El interruptor está subdimensionado respecto a la demanda del tablero y abrirá por sobrecarga durante operación normal.'});
+      if(effItm<R.mc||effItm<R.mk)out.push({t:nmB+': ITM ('+effItm+' A) menor que un interruptor aguas abajo ('+Math.max(R.mc,R.mk)+' A)',why:'Pérdida de selectividad vertical: una falla en un circuito derivado o subtablero abrirá el interruptor de '+nmB+' antes que la protección local, interrumpiendo cargas sanas.'});
+      const badC=R.L.filter(l=>s.circ[l.id]&&s.circ[l.id].prot>s.circ[l.id].amp+1e-9);
+      if(badC.length)out.push({t:nmB+': '+badC.length+' circuito(s) derivado(s) con ITM mayor a la ampacidad del cable',why:'En los circuitos ('+badC.map(l=>l.nombre).join(', ')+') el ITM excede la ampacidad corregida de su conductor (Art. 240-4(D)), lo que implica riesgo de incendio o deterioro prematuro del aislamiento. Solución: aumenta el calibre del circuito o baja su ITM en la pestaña Circuitos.'});
+    });
+
+    if(tccOn){
+      pairs.forEach(p=>{
+        if(!p.ok){
+          out.push({
+            t:(p.overlap?'Traslape de curvas TCC: ':'Margen CTI insuficiente: ')+p.pa.name+' ('+p.pa.In+' A) vs '+p.ch.name+' ('+p.ch.In+' A)',
+            why:p.overlap
+              ? 'En la corriente de '+fmt(p.atI,0)+' A las bandas de disparo se cruzan (Δt = '+fmt(p.minDt,3)+' s). Esto significa que ante una falla en '+p.ch.short+' ambos interruptores pueden disparar simultáneamente, causando pérdida de selectividad y apagón aguas arriba. Solución: cambia '+p.pa.short+' a unidad electrónica LSIG con mayor retardo corto (tsd), desactiva su instantáneo o presiona "Auto-Coordinar Curvas (ETAP)".'
+              : 'El tiempo de separación mínimo es '+fmt(p.minDt,3)+' s en '+fmt(p.atI,0)+' A, por debajo del intervalo de coordinación CTI = '+fmt(cti,2)+' s recomendado por IEEE 242 para absorber tolerancias mecánicas y tiempo de extinción de arco. Solución: incrementa ligeramente tr o tsd en '+p.pa.short+' o usa "Auto-Coordinar Curvas (ETAP)".'
+          });
+        }
+      });
+    }
+    return out;
+  },[s,RS,TR,tccOn,pairs,cti]);
+
+  return html`<div className="space-y-4">
+    <${Coord} s=${s} dp=${dp} RS=${RS} TR=${TR}/>
+
+    <div className=${cx(card,'p-4 space-y-3')}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <label className="flex items-start gap-2.5 cursor-pointer">
+          <input type="checkbox" className="mt-1 accent-green-700" checked=${tccOn} onChange=${e=>swT({inc:e.target.checked})}/>
+          <div>
+            <div className="text-sm font-semibold text-green-900">Estudio de Coordinación de Protecciones — Curvas Tiempo-Corriente (TCC estilo ETAP Star)</div>
+            <div className="text-xs text-gray-500">${tccOn?'Activo: haz clic sobre cualquier curva o en la lista para ajustar disparos L-S-I-G / Termomagnéticos en vivo. Arrastra la línea roja de falla para ver la secuencia de disparo.':'Opcional (selectivo): activa esta casilla si deseas graficar y configurar las curvas TCC de cada ITM, analizar selectividad (CTI) y secuencia de disparo tipo ETAP.'}</div>
+          </div>
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          ${tccOn?html`<${Btn} c=${1} onClick=${autoCoord}>Auto-Coordinar Curvas (ETAP)<//><${Btn} onClick=${expPng}>Exportar TCC (.png)<//>`:html`<${Btn} c=${1} onClick=${()=>swT({inc:true})}>Activar estudio TCC (ETAP)<//>`}
+        </div>
+      </div>
+
+      ${tccOn&&html`
+      ${expMsg&&html`<div className="text-xs text-green-800 font-medium">${expMsg}</div>`}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t border-gray-100 pt-2.5">
+        <label className="flex items-center gap-1.5">CTI mínimo (s):<input type="number" step="0.05" min="0.05" max="1" className="w-16 rounded border border-gray-300 px-1.5 py-0.5 font-mono" value=${tcc.cti||'0.2'} onChange=${e=>swT({cti:e.target.value})}/></label>
+        <label className="flex items-center gap-1.5">Corriente de falla prueba (A):<input type="number" step="50" min="10" max="100000" className="w-24 rounded border border-red-300 bg-red-50/40 px-1.5 py-0.5 font-mono text-red-900" value=${faultI} onChange=${e=>swT({fault:e.target.value})}/></label>
+        ${!isSinSub(s.datos)&&html`<label className="flex items-center gap-1"><input type="checkbox" checked=${tcc.shTrafo!==false} onChange=${e=>swT({shTrafo:e.target.checked})}/> Daño Trafo (IEEE C57.109)</label>`}
+        <label className="flex items-center gap-1"><input type="checkbox" checked=${tcc.shCab!==false} onChange=${e=>swT({shCab:e.target.checked})}/> Daño Cable (I²t)</label>
+        <label className="flex items-center gap-1"><input type="checkbox" checked=${tcc.shMot!==false} onChange=${e=>swT({shMot:e.target.checked})}/> Arranque Motor</label>
+        <label className="flex items-center gap-1"><input type="checkbox" checked=${tcc.shIcc!==false} onChange=${e=>swT({shIcc:e.target.checked})}/> Líneas Icc</label>
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-4 items-start">
+        <!-- Gráfica Log-Log TCC -->
+        <div className="lg:col-span-8 space-y-2">
+          <div className="border border-gray-200 rounded-lg bg-white p-1 overflow-x-auto select-none">
+            <svg ref=${svgRef} viewBox=${`0 0 ${W} ${H}`} className="w-full h-auto" style=${{minWidth:'560px',cursor:dragF?'ew-resize':'crosshair'}}
+              onMouseMove=${onSvgMove} onMouseLeave=${()=>{setHover(null);setDragF(false)}} onMouseUp=${()=>setDragF(false)}>
+              <rect x=${PL} y=${PT} width=${PW} height=${PH} fill="#fbfcfd" stroke="#94a3b8" strokeWidth="1"/>
+              ${xMin.map(v=>html`<line key=${'xm'+v} x1=${xOf(v)} y1=${PT} x2=${xOf(v)} y2=${H-PB} stroke="#eef2f6" strokeWidth="0.7"/>`)}
+              ${yMin.map(v=>html`<line key=${'ym'+v} x1=${PL} y1=${yOf(v)} x2=${W-PR} y2=${yOf(v)} stroke="#eef2f6" strokeWidth="0.7"/>`)}
+              ${xMaj.map(v=>html`<g key=${'x'+v}><line x1=${xOf(v)} y1=${PT} x2=${xOf(v)} y2=${H-PB} stroke="#cbd5e1" strokeWidth="1"/><text x=${xOf(v)} y=${H-PB+15} textAnchor="middle" fontSize="10" fill="#475569" fontFamily="monospace">${fI(v)}</text></g>`)}
+              ${yMaj.map(v=>html`<g key=${'y'+v}><line x1=${PL} y1=${yOf(v)} x2=${W-PR} y2=${yOf(v)} stroke="#cbd5e1" strokeWidth="1"/><text x=${PL-7} y=${yOf(v)+3.5} textAnchor="end" fontSize="10" fill="#475569" fontFamily="monospace">${v>=1?v:v}</text></g>`)}
+              <text x=${PL+PW/2} y=${H-8} textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">Corriente I (Amperes · escala logarítmica)</text>
+              <text x="15" y=${PT+PH/2} textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155" transform=${`rotate(-90 15 ${PT+PH/2})`}>Tiempo t (segundos)</text>
+
+              <!-- Curva de daño del transformador IEEE C57.109 -->
+              ${trafoPath&&html`<g>
+                <path d=${trafoPath.d} fill="none" stroke="#92400e" strokeWidth="1.8" strokeDasharray="6 3"/>
+                <polygon points=${`${trafoPath.inrush[0]},${trafoPath.inrush[1]-5} ${trafoPath.inrush[0]+5},${trafoPath.inrush[1]} ${trafoPath.inrush[0]},${trafoPath.inrush[1]+5} ${trafoPath.inrush[0]-5},${trafoPath.inrush[1]}`} fill="#b45309"/>
+                <text x=${trafoPath.inrush[0]+7} y=${trafoPath.inrush[1]+3} fontSize="9" fill="#92400e" fontWeight="600">Inrush Trafo (${TR.sel} kVA)</text>
+              </g>`}
+
+              <!-- Curva de daño térmico de cable I²t del ITM seleccionado -->
+              ${cablePath&&html`<g>
+                <path d=${cablePath} fill="none" stroke="#475569" strokeWidth="1.5" strokeDasharray="3 3"/>
+                <text x=${xOf(Math.min(Imax*.7,selDev.In*4))} y=${PT+14} fontSize="9" fill="#475569">Límite térmico cable ${selDev.calTxt} Cu (I²t)</text>
+              </g>`}
+
+              <!-- Arranque de motor mayor -->
+              ${bigMot&&html`<g>
+                <path d=${bigMot.d} fill="none" stroke="#0d9488" strokeWidth="1.6" strokeDasharray="5 2"/>
+                <text x=${xOf(bigMot.arr)+4} y=${yOf(1.2)} fontSize="9" fill="#0f766e">Arranque ${bigMot.name.slice(0,14)}</text>
+              </g>`}
+
+              <!-- Líneas de Icc disponibles -->
+              ${tcc.shIcc!==false&&ic&&ic.nodes.slice(0,4).map((n,i)=>html`<g key=${'icc'+n.id}>
+                <line x1=${xOf(n.imax)} y1=${PT} x2=${xOf(n.imax)} y2=${H-PB} stroke="#64748b" strokeWidth="1" strokeDasharray="2 4"/>
+                <text x=${xOf(n.imax)-3} y=${PT+12+i*12} textAnchor="end" fontSize="8.5" fill="#475569">Icc ${n.id}: ${fmt(n.imax/1000,1)} kA</text>
+              </g>`)}
+
+              <!-- Bandas TCC de cada ITM visible -->
+              ${visDevs.map((d,idx)=>{
+                const col=TCC_COLS[idx%TCC_COLS.length],b=buildBand(d,getCfg(d)),isSel=selDev&&selDev.key===d.key;
+                if(!b)return null;
+                return html`<g key=${d.key} style=${{cursor:'pointer'}} onClick=${()=>setSelKey(d.key)}>
+                  <polygon points=${b.pts} fill=${col} fillOpacity=${isSel?.38:.2} stroke=${col} strokeWidth=${isSel?2:1.1}/>
+                  <path d=${b.line} fill="none" stroke=${col} strokeWidth=${isSel?2.2:1.2}/>
+                  ${b.lbl&&html`<text x=${b.lbl[0]+4} y=${Math.max(PT+11,b.lbl[1]-4)} fontSize="9.5" fontWeight="700" fill=${col}>${d.short} (${d.In} A)</text>`}
+                </g>`;
+              })}
+
+              <!-- Línea vertical arrastrable de Corriente de Falla (Sequence of Operation) -->
+              <g>
+                <line x1=${xOf(faultI)} y1=${PT} x2=${xOf(faultI)} y2=${H-PB} stroke="#ef4444" strokeWidth="1.8" strokeDasharray="5 3"/>
+                <rect x=${xOf(faultI)-32} y=${PT-18} width="64" height="17" rx="3" fill="#ef4444" style=${{cursor:'ew-resize'}} onMouseDown=${e=>{e.stopPropagation();setDragF(true)}}/>
+                <text x=${xOf(faultI)} y=${PT-6} textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff" style=${{pointerEvents:'none'}}>If=${fI(faultI)} A</text>
+                ${seq.map((q,i)=>html`<g key=${'sq'+q.d.key}>
+                  <circle cx=${xOf(faultI)} cy=${yOf(q.t1)} r="4" fill="#ef4444" stroke="#fff" strokeWidth="1.2"/>
+                  <text x=${xOf(faultI)+7} y=${yOf(q.t1)+3} fontSize="9" fontWeight="700" fill="#991b1b">${i+1}° ${q.d.short} (${fT(q.t1)})</text>
+                </g>`)}
+              </g>
+
+              <!-- Crosshair interactivo del cursor -->
+              ${hover&&html`<g style=${{pointerEvents:'none'}}>
+                <line x1=${hover.sx} y1=${PT} x2=${hover.sx} y2=${H-PB} stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 2"/>
+                <line x1=${PL} y1=${hover.sy} x2=${W-PR} y2=${hover.sy} stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="2 2"/>
+                <rect x=${Math.min(W-PR-116,hover.sx+6)} y=${Math.max(PT+4,hover.sy-24)} width="112" height="20" rx="3" fill="rgba(15,23,42,.86)"/>
+                <text x=${Math.min(W-PR-60,hover.sx+62)} y=${Math.max(PT+17,hover.sy-11)} textAnchor="middle" fontSize="9.5" fill="#fff" fontFamily="monospace">${fI(hover.I)} A · ${fT(hover.t)}</text>
+              </g>`}
+            </svg>
+          </div>
+
+          <!-- Secuencia de Operación en If -->
+          <div className="rounded-lg border border-red-200 bg-red-50/40 px-3 py-2 text-xs flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-semibold text-red-900">Secuencia de disparo en If = ${fmt(faultI,0)} A:</span>
+            ${seq.length===0?html`<span className="text-gray-500">Ningún ITM visible dispara a esta corriente.</span>`:seq.map((q,i)=>{
+              const prev=i>0?seq[i-1]:null,dt=prev?(q.t1-prev.t2):null;
+              return html`<span key=${q.d.key} className="font-mono"><strong className="text-red-800">${i+1}° ${q.d.short}</strong> (${fT(q.t1)}–${fT(q.t2)})${dt!=null?html` <span className=${dt>=cti?'text-green-800':'text-red-700 font-semibold'}>[Δt=${fmt(dt,2)}s]</span>`:''}</span>`;
+            })}
+          </div>
+        </div>
+
+        <!-- Inspector ETAP del ITM seleccionado -->
+        <div className="lg:col-span-4 space-y-3">
+          <div className="rounded-lg border border-gray-200 bg-gray-50/70 p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-green-900">Configurador de Disparo (ETAP)</div>
+              ${selDev&&html`<span className="text-xs font-mono px-2 py-0.5 rounded bg-green-100 text-green-900">${selDev.short} · ${selDev.In} A</span>`}
+            </div>
+            <select className=${inp} value=${selDev?selDev.key:''} onChange=${e=>setSelKey(e.target.value)}>
+              ${devs.map(d=>html`<option key=${d.key} value=${d.key}>${'— '.repeat(d.lv)}${d.name} (${d.In} A)</option>`)}
+            </select>
+            ${selDev&&selCfg&&html`<div className="space-y-2.5 text-xs">
+              <div className="flex gap-1.5">
+                <${Btn} c=${selCfg.tipo==='TM'?1:0} onClick=${()=>setCfg(selDev.key,{tipo:'TM'})}>Termomagnético (TM)<//>
+                <${Btn} c=${selCfg.tipo==='LSIG'?1:0} onClick=${()=>setCfg(selDev.key,{tipo:'LSIG'})}>Electrónico (LSIG)<//>
+              </div>
+              ${selCfg.tipo==='TM'?html`
+                <${Fld} l="Curva de disparo (IEC 60898 / UL 489)">
+                  <select className=${inp} value=${selCfg.curva||'C'} onChange=${e=>{const c=e.target.value;setCfg(selDev.key,{curva:c,ii:c==='B'?4:c==='C'?7:c==='D'?14:10})}}>
+                    <option value="B">MCB Curva B (3–5 × In · Alumbrado / Resistivo)</option>
+                    <option value="C">MCB Curva C (5–10 × In · Uso general)</option>
+                    <option value="D">MCB Curva D (10–20 × In · Motores / Trafos)</option>
+                    <option value="MCCB-TM">MCCB Termomagnético ajustable</option>
+                  </select>
+                <//>
+                <label className="block">Ajuste térmico Ir: <strong className="font-mono">${fmt(selCfg.ir,2)} × In (${fmt(selDev.In*selCfg.ir,0)} A)</strong>
+                  <input type="range" min="0.7" max="1" step="0.05" value=${selCfg.ir} onInput=${e=>setCfg(selDev.key,{ir:+e.target.value})} className="w-full accent-green-700"/></label>
+                <label className="block">Tiempo térmico tr (@ 6×Ir): <strong className="font-mono">${fmt(selCfg.tr,1)} s</strong>
+                  <input type="range" min="2" max="20" step="0.5" value=${selCfg.tr} onInput=${e=>setCfg(selDev.key,{tr:+e.target.value})} className="w-full accent-green-700"/></label>
+                ${selCfg.curva==='MCCB-TM'&&html`<label className="block">Magnético Ii: <strong className="font-mono">${fmt(selCfg.ii,1)} × In (${fmt(selDev.In*selCfg.ii,0)} A)</strong>
+                  <input type="range" min="4" max="14" step="0.5" value=${selCfg.ii} onInput=${e=>setCfg(selDev.key,{ii:+e.target.value})} className="w-full accent-green-700"/></label>`}
+              `:html`
+                <div className="font-semibold text-green-900 pt-1">L — Largo retardo (Sobrecarga)</div>
+                <label className="block">Ir: <strong className="font-mono">${fmt(selCfg.ir,2)} × In (${fmt(selDev.In*selCfg.ir,0)} A)</strong>
+                  <input type="range" min="0.4" max="1" step="0.05" value=${selCfg.ir} onInput=${e=>setCfg(selDev.key,{ir:+e.target.value})} className="w-full accent-green-700"/></label>
+                <label className="block">tr (@ 6×Ir): <strong className="font-mono">${fmt(selCfg.tr,1)} s</strong>
+                  <input type="range" min="0.5" max="24" step="0.5" value=${selCfg.tr} onInput=${e=>setCfg(selDev.key,{tr:+e.target.value})} className="w-full accent-green-700"/></label>
+                <div className="font-semibold text-green-900 pt-1">S — Corto retardo (Selectividad)</div>
+                <label className="block">Isd: <strong className="font-mono">${fmt(selCfg.isd,1)} × Ir (${fmt(selDev.In*selCfg.ir*selCfg.isd,0)} A)</strong>
+                  <input type="range" min="1.5" max="10" step="0.5" value=${selCfg.isd} onInput=${e=>setCfg(selDev.key,{isd:+e.target.value})} className="w-full accent-blue-700"/></label>
+                <label className="block">tsd (retardo): <strong className="font-mono">${fmt(selCfg.tsd,2)} s</strong>
+                  <input type="range" min="0.05" max="0.5" step="0.05" value=${selCfg.tsd} onInput=${e=>setCfg(selDev.key,{tsd:+e.target.value})} className="w-full accent-blue-700"/></label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked=${!!selCfg.i2tS} onChange=${e=>setCfg(selDev.key,{i2tS:e.target.checked})}/> Rampa I²t ON en corto retardo</label>
+                <div className="font-semibold text-green-900 pt-1">I — Instantáneo (Cortocircuito)</div>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked=${selCfg.iOn!==false} onChange=${e=>setCfg(selDev.key,{iOn:e.target.checked})}/> Disparo instantáneo habilitado</label>
+                ${selCfg.iOn!==false&&html`<label className="block">Ii: <strong className="font-mono">${fmt(selCfg.ii,1)} × In (${fmt(selDev.In*selCfg.ii,0)} A)</strong>
+                  <input type="range" min="2" max="15" step="0.5" value=${selCfg.ii} onInput=${e=>setCfg(selDev.key,{ii:+e.target.value})} className="w-full accent-red-600"/></label>`}
+              `}
+            </div>`}
+          </div>
+
+          <!-- Lista de ITMs para mostrar/ocultar en la gráfica -->
+          <div className="rounded-lg border border-gray-200 bg-white p-3 space-y-1.5 max-h-64 overflow-y-auto">
+            <div className="text-xs font-semibold text-green-900">Interruptores en gráfica TCC (${visDevs.length})</div>
+            ${devs.map(d=>{
+              const on=isOn(d),vi=visDevs.findIndex(x=>x.key===d.key),col=vi>=0?TCC_COLS[vi%TCC_COLS.length]:'#cbd5e1',c=getCfg(d);
+              return html`<div key=${d.key} className=${cx('flex items-center gap-2 text-xs px-1.5 py-1 rounded cursor-pointer',selDev&&selDev.key===d.key?'bg-green-50 border border-green-200':'hover:bg-gray-50')} onClick=${()=>setSelKey(d.key)}>
+                <input type="checkbox" checked=${on} onClick=${e=>e.stopPropagation()} onChange=${e=>setShow(d.key,e.target.checked)}/>
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style=${{background:col}}></span>
+                <span className="truncate flex-1" style=${{paddingLeft:d.lv*8+'px'}}>${d.name}</span>
+                <span className="font-mono text-gray-600 whitespace-nowrap">${d.In} A · ${c.tipo==='LSIG'?'LSIG':c.curva}</span>
+              </div>`;
+            })}
+          </div>
+        </div>
+      </div>
+
+      <!-- Verificación de Selectividad por Pares -->
+      ${pairs.length>0&&html`<div className="border-t border-gray-100 pt-3 space-y-2">
+        <${Msg} ok=${allSelOk}>${allSelOk?'✓ Todos los pares visibles cumplen selectividad con margen Δt ≥ '+fmt(cti,2)+' s (IEEE 242).':'⚠ Existen pares con traslape o margen menor a '+fmt(cti,2)+' s. Ajusta los retardos (tsd / tr / Ii) o presiona "Auto-Coordinar Curvas (ETAP)".'}<//>
+        <div className="overflow-x-auto"><table className="w-full text-xs"><thead className="bg-gray-50"><tr>${['Aguas arriba (Padre)','Aguas abajo (Hijo)','Margen mínimo Δt','Corriente crítica','Dictamen (CTI ≥ '+fmt(cti,2)+' s)'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+        <tbody>${pairs.map(p=>html`<tr key=${p.pa.key+'-'+p.ch.key} className="border-t border-gray-100">
+          <td className="px-3 py-1.5 font-medium">${p.pa.name} (${p.pa.In} A)</td>
+          <td className="px-3 py-1.5">${p.ch.name} (${p.ch.In} A)</td>
+          <td className="px-3 py-1.5 font-mono">${p.minDt>50?'Sin traslape':fmt(p.minDt,3)+' s'}</td>
+          <td className="px-3 py-1.5 font-mono">${p.atI?fmt(p.atI,0)+' A':'–'}</td>
+          <td className=${cx('px-3 py-1.5 font-medium',p.ok?'text-green-800':'text-red-700')}>${p.ok?'✓ Selectivo':p.overlap?'⚠ Traslape de curvas':'⚠ Margen < CTI'}</td>
+        </tr>`)}</tbody></table></div>
+      </div>`}
+      `}
+    </div>
+
+    <!-- Panel de Advertencias y Explicación Técnica -->
+    <div className=${cx(card,'p-4 space-y-2.5')}>
+      <div className="text-sm font-semibold text-green-900">Advertencias y Diagnóstico Técnico de Coordinación (${diag.length})</div>
+      ${diag.length===0
+        ? html`<${Msg} ok=${true}>✓ Sin advertencias: todos los interruptores cumplen coordinación vertical, ampacidad de conductores (Art. 240-4), límites del transformador (Art. 450-3)${tccOn?' y selectividad TCC (CTI ≥ '+fmt(cti,2)+' s)':''}.<//>`
+        : html`<div className="space-y-2">${diag.map((w,i)=>html`<div key=${i} className="rounded-lg border border-red-200 bg-red-50/60 p-3 text-xs space-y-1">
+            <div className="font-semibold text-red-900">⚠ ${w.t}</div>
+            <div className="text-red-800/90 leading-relaxed">${w.why}</div>
+          </div>`)}</div>`
+      }
+    </div>
+  </div>`;
+}
 function Tableros({s,dp,RS,TR,tb,setTb}){
   tb=RS[tb]?tb:s.tabs[0].id;
   const R=RS[tb];
@@ -821,7 +1297,6 @@ function Tableros({s,dp,RS,TR,tb,setTb}){
     <div className="text-sm font-semibold text-green-900">Configuración de ${bn(s.tabs,tb)}</div>
     <${BoardBar} s=${s} dp=${dp} tb=${tb} setTb=${setTb} R=${R} RS=${RS} TR=${TR}/>
     <${FeedersPanel} s=${s} dp=${dp} RS=${RS} TR=${TR}/>
-    <${Coord} s=${s} dp=${dp} RS=${RS} TR=${TR}/>
   </div>`;
 }
 function Cuadro({s,dp,RS,TR,tb,setTb,setTab,trG}){
@@ -1220,7 +1695,7 @@ function build(s,RS,TR){
   const bxs=[];let maxY=560;
   pos.forEach(p=>{bxs.push(p.x0+meas[p.t.id].w/2);maxY=Math.max(maxY,draw(p.t.id,p.x0,Y0,fy0,''))});
   if(bxs.length)g('dist',false,Ln(Math.min(bxs[0],cx),fy0,Math.max(bxs[bxs.length-1],cx),fy0,2));
-  if(fvOn){const F=fvInfo(s,RS,TR);fvUni(g,F,s,40,Y0-340);const bp=pos.find(q=>q.t.id===F.bd.id)||pos[0];g('fv-bus',false,Ln(80,Y0,(bp?bp.x0:x00),Y0,4))}
+  if(fvOn){const F=fvInfo(s,RS,TR);fvUni(g,F,s,40,Y0-(F.V.isAis?430:340));if(!F.V.isAis){const bp=pos.find(q=>q.t.id===F.bd.id)||pos[0];g('fv-bus',false,Ln(80,Y0,(bp?bp.x0:x00),Y0,4))}}
   /* Pie de plano abajo a la derecha: Simbología (2 cols), Nomenclatura y Datos Generales (alineados a la misma altura) */
   const ty0=maxY+36,lx1=Math.max(60,diagR-stripW),lx2=lx1+w1+16,lx3=lx2+w2+16;
   const spr=[Re(lx1,ty0,w1,stripH),Ln(lx1,ty0+28,lx1+w1,ty0+28),Ln(lx1+w1/2,ty0+28,lx1+w1/2,ty0+stripH),Ln(lx1+56,ty0+28,lx1+56,ty0+stripH),Ln(lx1+w1/2+56,ty0+28,lx1+w1/2+56,ty0+stripH)];
@@ -1458,37 +1933,57 @@ const xrAuto=k=>k<=75?2:k<=150?3:k<=300?4:k<=500?5:k<=1000?6:8;
 const Cz={add:(a,b)=>({r:a.r+b.r,i:a.i+b.i}),inv:a=>{const d=a.r*a.r+a.i*a.i;return{r:a.r/d,i:-a.i/d}},abs:a=>Math.hypot(a.r,a.i),sc:(a,k)=>({r:a.r*k,i:a.i*k})};
 const SUELOS=[['50','Suelo húmedo o agrícola · 50 Ω·m'],['100','Arcilla o limo · 100 Ω·m'],['200','Arena húmeda · 200 Ω·m'],['500','Grava o roca · 500 Ω·m']];
 function estOn(s,RS){const m=MB(s,RS),inst=m.reduce((a,r)=>a+r.instKW,0),dem=m.reduce((a,r)=>a+(r.inst?r.instKW*r.dem/r.inst:0),0),auto=inst>100||dem>100;return{inst,dem,auto,on:auto||!!s.ex.e.inc}}
+const ICC_MET={
+  ieee141:{n:'IEEE Std 141 (Componentes Simétricas / Óhmico)',desc:'Componentes Simétricas e Impedancias Óhmicas (IEEE Std 141 · Red Book) conforme a NOM-001-SEDE-2012 (Art. 110-9, 110-10 y Cap. 9 Tabla 9). Modela secuencias Z1, Z2 = Z1 y Z0 de acometida, transformadores y alimentadores para fallas 3F, 1F-T, 2F-T, corriente pico (κ por X/R) y aporte de motores > 50 HP (4 × FLC).'},
+  iec60909:{n:'IEC 60909 (Factor de tensión c · estilo ETAP)',desc:'Norma IEC 60909-0 (estándar industrial / ETAP). Aplica factor de tensión c_max = 1.05 en baja tensión (1.10 en MT) y factor de corrección de impedancia de transformador KT = 0.95·c / (1 + 0.6·xT) para obtener I"k subtransitoria máxima, fallas asimétricas y pico Ip.'},
+  punto:{n:'Método Punto a Punto (Bussmann / Eaton · comercial BT)',desc:'Método Punto a Punto (Bussmann / Eaton), estándar rápido y conservador en instalaciones comerciales de baja tensión. Suma magnitudes escalares de impedancia (|Z|) sin cancelación vectorial entre transformador y alimentadores, dando un margen seguro para selección de capacidad interruptiva (AIC).'}
+};
+const GRID_MET={
+  sverak:{n:'IEEE Std 80 · Fórmula de Sverak (Suelo uniforme)',desc:'IEEE Std 80 con fórmula de Sverak para resistencia de malla (Rg) en suelo uniforme, ecuación de Onderdonk para calibre térmico de cobre desnudo (Art. 250 / Tabla 250-66), factor Df/Sf para GPR y factores geométricos Km, Ks, Ki, Cs para tensiones de contacto y paso (50 y 70 kg).'},
+  schwarz:{n:'IEEE Std 80 · Ecuaciones de Schwarz (Malla + Varillas)',desc:'IEEE Std 80 (Sección 14.3) con ecuaciones de Schwarz: calcula por separado la resistencia de conductores horizontales (R1), del conjunto de varillas Copperweld (R2) y la resistencia mutua (Rm), combinándolas como Rg = (R1·R2 − Rm²)/(R1 + R2 − 2·Rm). Más preciso con varillas largas o densas.'},
+  twolayer:{n:'IEEE Std 80 · Suelo de Dos Capas (Wenner ρ1 / ρ2)',desc:'IEEE Std 80 con modelo de suelo estratificado de dos capas (capa superficial ρ1 de espesor H sobre estrato profundo ρ2, a partir de pruebas Wenner). Calcula factor de reflexión K = (ρ2−ρ1)/(ρ2+ρ1) y resistividad aparente equivalente (ρa) para Rg y GPR, manteniendo ρ1 para tensiones superficiales.'}
+};
 function iccCalc(s,RS,TR,ex){
-  const e=ex.e,sy0=SIS[s.datos.tension],f3=sy0.f===3;
+  const e=ex.e,met=e.met||'ieee141',sy0=SIS[s.datos.tension],f3=sy0.f===3;
   const sys=bsys(s.tabs,s.cargas,s.datos),V0=sy0.ll,Vln0=sy0.ln,N=k=>+e[k];
-  const mva=N('mva')||250,xrs=N('xrs')||8,zs=V0*V0/(mva*1e6),rs=zs/Math.sqrt(1+xrs*xrs);
-  const kva=TR.sel,zt=(TR.Z/100)*V0*V0/(kva*1000),xrt=N('xrt')||xrAuto(kva),rt=zt/Math.sqrt(1+xrt*xrt),k0=N('k0')||3,z0t=N('z0t')||1;
-  const Zs={r:rs,i:rs*xrs},Zt={r:rt,i:rt*xrt},el=[{n:'Acometida CFE ('+mva+' MVA, X/R '+xrs+')',R:rs,X:rs*xrs,Z0:null},{n:'Transformador '+kva+' kVA (Z '+TR.Z+' %, X/R '+xrt+')',R:rt,X:rt*xrt,Z0:z0t}];
+  const cFac=met==='iec60909'?(V0>1000?1.1:1.05):1;
+  const mva=N('mva')||250,xrs=N('xrs')||8,zs=(cFac*V0*V0)/(mva*1e6),rs=zs/Math.sqrt(1+xrs*xrs);
+  const kva=TR.sel,xrt=N('xrt')||xrAuto(kva),xtPU=(TR.Z/100)*(xrt/Math.sqrt(1+xrt*xrt));
+  const kt=met==='iec60909'?(0.95*cFac/(1+0.6*xtPU)):1;
+  const zt=kt*(TR.Z/100)*V0*V0/(kva*1000),rt=zt/Math.sqrt(1+xrt*xrt),k0=N('k0')||3,z0t=N('z0t')||1;
+  const Zs={r:rs,i:rs*xrs},Zt={r:rt,i:rt*xrt},el=[{n:'Acometida CFE ('+mva+' MVA, X/R '+xrs+')',R:rs,X:rs*xrs,Z0:null},{n:'Transformador '+kva+' kVA (Z '+TR.Z+' %, X/R '+xrt+(met==='iec60909'?', KT '+fmt(kt,3):'')+')',R:rt,X:rt*xrt,Z0:z0t}];
   const mot=bid=>s.cargas.filter(l=>l.tab===bid&&isM(l.tipo)&&((l.unidad==='HP'&&+l.valor>50)||(l.unidad!=='HP'&&s.circ[l.id].kW>37.3))).reduce((a,l)=>a+s.circ[l.id].I,0);
   const feeder=(bid,def)=>{const b=s.tabs.find(t=>t.id===bid);return feederSpec(e,bid,b?feederProt(s,RS,TR,b):RS[bid].main,def,+s.datos.temp||30)};
+  const addZ=(A,B)=>{
+    if(met!=='punto')return Cz.add(A,B);
+    /* Método Punto a Punto (Bussmann): suma escalar de magnitudes manteniendo X/R equivalente */
+    const mA=Cz.abs(A),mB=Cz.abs(B),tot=mA+mB,sum=Cz.add(A,B),mS=Cz.abs(sum)||1;
+    return{r:sum.r*(tot/mS),i:sum.i*(tot/mS)};
+  };
   const memo={},zb=b=>{if(memo[b.id])return memo[b.id];const f=b.from,sv=sys[b.id].ll;let Z1,Z0,fd;
-    if(f==='main'){Z1=Cz.add(Zs,Zt);Z0=Cz.sc(Zt,z0t);fd=feeder(b.id,10)}
+    if(f==='main'){Z1=addZ(Zs,Zt);Z0=Cz.sc(Zt,z0t);fd=feeder(b.id,10)}
     else if(f[0]==='X'){const l=s.cargas.find(x=>x.id===+f.slice(2)),pb=s.tabs.find(t=>t.id===l.tab),P=zb(pb),a2=Math.pow(sv/sys[pb.id].ll,2),c=s.circ[l.id],kn=c.ts?c.ts.kn:15,zd=((+((l.ts||{}).z)||4)/100)*sv*sv/(kn*1000),xrd=xrAuto(kn),rd=zd/Math.sqrt(1+xrd*xrd),Zd={r:rd,i:rd*xrd};
-      Z1=Cz.add(Cz.sc(P.Z1,a2),Zd);Z0=Zd;fd=feeder(b.id,10)}
+      Z1=addZ(Cz.sc(P.Z1,a2),Zd);Z0=Zd;fd=feeder(b.id,10)}
     else{const P=zb(s.tabs.find(t=>t.id===f));Z1=P.Z1;Z0=P.Z0;fd=feeder(b.id,20)}
-    Z1=Cz.add(Z1,{r:fd.R,i:fd.X});Z0=Cz.add(Z0,{r:fd.R*k0,i:fd.X*k0});
+    Z1=addZ(Z1,{r:fd.R,i:fd.X});Z0=addZ(Z0,{r:fd.R*k0,i:fd.X*k0});
     el.push({n:'Alimentador a '+b.id+' ('+fd.len+' m, #'+fd.cal+(fd.par>1?' x'+fd.par:'')+')',R:fd.R,X:fd.X,Z0:k0});
     return memo[b.id]={Z1,Z0,fd}};
   const fault=(Z1,Z0,V,Vln,im,is3)=>{
+    const Ve=V*cFac,Vlne=Vln*cFac;
     if(is3){
-      const Z2=Z1,i3=V/(Math.sqrt(3)*Cz.abs(Z1)),i1=Math.sqrt(3)*V/Cz.abs(Cz.add(Cz.add(Z1,Z2),Z0));
-      const Z20=Cz.inv(Cz.add(Cz.inv(Z2),Cz.inv(Z0))),Ia1=(V/Math.sqrt(3))/Cz.abs(Cz.add(Z1,Z20)),i2=3*Ia1*Cz.abs(Z2)/Cz.abs(Cz.add(Z2,Z0));
-      const i2ll=V/(2*Cz.abs(Z1)),xr=Z1.i/Z1.r,ipk=Math.SQRT2*(1.02+.98*Math.exp(-3/xr))*i3+Math.SQRT2*im;
+      const Z2=Z1,i3=Ve/(Math.sqrt(3)*Cz.abs(Z1)),i1=Math.sqrt(3)*Ve/Cz.abs(Cz.add(Cz.add(Z1,Z2),Z0));
+      const Z20=Cz.inv(Cz.add(Cz.inv(Z2),Cz.inv(Z0))),Ia1=(Ve/Math.sqrt(3))/Cz.abs(Cz.add(Z1,Z20)),i2=3*Ia1*Cz.abs(Z2)/Cz.abs(Cz.add(Z2,Z0));
+      const i2ll=Ve/(2*Cz.abs(Z1)),xr=Z1.i/Z1.r,ipk=Math.SQRT2*(1.02+.98*Math.exp(-3/xr))*i3+Math.SQRT2*im;
       return{z:Cz.abs(Z1)*1000,z0:Cz.abs(Z0)*1000,xr,i3,i3t:i3+im,i1,i2,i2ll,ipk,im,imax:Math.max(i3+im,i1,i2,i2ll)};
     }
-    const zLoop=Cz.add(Z1,Z0),i1=Vln/Cz.abs(zLoop),i2ll=V>Vln+1?V/(2*Cz.abs(Z1)):0,i2=V>Vln+1?V/Cz.abs(zLoop):0;
+    const zLoop=Cz.add(Z1,Z0),i1=Vlne/Cz.abs(zLoop),i2ll=V>Vln+1?Ve/(2*Cz.abs(Z1)):0,i2=V>Vln+1?Ve/Cz.abs(zLoop):0;
     const xr=Z1.i/Z1.r,ib=Math.max(i1,i2ll,i2),ipk=Math.SQRT2*(1.02+.98*Math.exp(-3/xr))*ib+Math.SQRT2*im;
     return{z:Cz.abs(Z1)*1000,z0:Cz.abs(Z0)*1000,xr,i3:0,i3t:0,i1,i2,i2ll,ipk,im,imax:Math.max(i1,i2,i2ll)+im};
   };
   const mk=(id,n,V,F,pa,fd)=>{const aic=+((e.aic||{})[id])||aicDef(pa),req=up(AIC_STD,F.imax/1000);return{id,n,V,...F,aic,req,ok:aic>=F.imax/1000,fd}};
-  const nodes=[mk('N0','Nodo 0 · Secundario del transformador',V0,fault(Cz.add(Zs,Zt),Cz.sc(Zt,z0t),V0,Vln0,0,f3),TR.pS)];
+  const nodes=[mk('N0','Nodo 0 · Secundario del transformador',V0,fault(addZ(Zs,Zt),Cz.sc(Zt,z0t),V0,Vln0,0,f3),TR.pS)];
   s.tabs.forEach(b=>{const Z=zb(b),syB=sys[b.id],im=4*mot(b.id);nodes.push(mk(b.id,isBlockDist(s,b)?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id),syB.ll,fault(Z.Z1,Z.Z0,syB.ll,syB.ln,im,syB.f===3),feederProt(s,RS,TR,b),Z.fd))});
-  return{el,nodes,Ig:nodes[0].i1,xr0:nodes[0].xr,xrt,f3};
+  return{el,nodes,Ig:nodes[0].i1,xr0:nodes[0].xr,xrt,f3,met,cFac,kt};
 }
 const KCM={'14':4.11,'12':6.53,'10':10.38,'8':16.51,'6':26.24,'4':41.74,'3':52.62,'2':66.36,'1/0':105.6,'2/0':133.1,'3/0':167.8,'4/0':211.6};
 const GC=[['2/0',67.4],['3/0',85.0],['4/0',107.2],['250',126.7],['300',152.0],['350',177.3],['400',202.7],['500',253.4]];
@@ -1502,14 +1997,31 @@ function gridAuto(s,RS,TR,ex){
   return{p:b.p,msg:(b.sc===1?'Con el área indicada cumple: ':'Hace falta ampliar la malla a '+b.p.lx+' × '+b.p.ly+' m (×'+b.sc+'): ')+'espaciamiento '+b.p.D+' m, '+b.G.nr+' varillas, '+fmt(b.G.Lc,0)+' m de cable, Rg '+fmt(b.G.Rg,2)+' Ω. Ya quedó aplicado.'};
 }
 function gridCalc(s,RS,TR,ex){
-  const g=ex.g,N=k=>+g[k]||0,ic=iccCalc(s,RS,TR,ex),rho=N('rho')||100,rhos=N('rhos')||3000,hs=N('hs')||.15,Lx=N('lx')||30,Ly=N('ly')||20,h=N('h')||.6,D=N('D')||5,tf=N('tf')||.5,Sf=N('sf')||.6;
+  const g=ex.g,met=g.met||'sverak',N=k=>+g[k]||0,ic=iccCalc(s,RS,TR,ex),rho=N('rho')||100,rho2=N('rho2')||50,H1=N('H1')||2.5,rhos=N('rhos')||3000,hs=N('hs')||.15,Lx=N('lx')||30,Ly=N('ly')||20,h=N('h')||.6,D=N('D')||5,tf=N('tf')||.5,Sf=N('sf')||.6;
   const Iff=g.ig?+g.ig:(ic?ic.Ig/1000:0),xr=ic?ic.xr0:10,rlim=+g.rlim||5;
   const Amm=Iff/Math.sqrt(3.42e-4/(tf*.00393*1.72)*Math.log((234+1083)/(234+40)));
   const svc=ic?Math.max(0,...s.tabs.filter(b=>b.from==='main').map(b=>{const fd=ic.nodes.find(n=>n.id===b.id).fd;return(KCM[fd.cal]||parseFloat(fd.cal))*fd.par})):0;
   const t66=svc<=66.36?['8',8.37]:svc<=105.6?['6',13.3]:svc<=167.8?['4',21.2]:svc<=350?['2',33.6]:svc<=600?['1/0',53.5]:svc<=1100?['2/0',67.4]:['3/0',85.0];
   const need=Math.max(Amm,t66[1],67.4),cs=GC.find(c=>c[1]>=need)||GC[GC.length-1],dd=2*Math.sqrt(cs[1]/Math.PI)/1000;
   const A=Lx*Ly,nPX=Math.floor(Ly/D)+1,nPY=Math.floor(Lx/D)+1,Lc=nPX*Lx+nPY*Ly,Lp=2*(Lx+Ly),rl=N('rl')||3,nr=N('nr')||Math.max(4,Math.ceil(Lp/10)),LR=nr*rl,LT=Lc+LR;
-  const Rg=rho*(1/LT+1/Math.sqrt(20*A)*(1+1/(1+h*Math.sqrt(20/A))));
+  const rgSverak=rEff=>rEff*(1/LT+1/Math.sqrt(20*A)*(1+1/(1+h*Math.sqrt(20/A))));
+  let Rg=rgSverak(rho),rhoEff=rho,Kref=0,R1=0,R2=0,Rm=0;
+  if(met==='schwarz'){
+    const ratio=Math.max(Lx,Ly)/Math.max(1,Math.min(Lx,Ly));
+    const K1=Math.max(.8,1.43-0.04*ratio),K2=Math.max(3.5,5.5-0.15*ratio);
+    const aP=Math.sqrt((dd/2)*2*h),bRod=g.rd==='1/2'?.00635:g.rd==='3/4'?.00953:.00794;
+    R1=(rho/(Math.PI*Lc))*(Math.log(2*Lc/aP)+(K1*Lc)/Math.sqrt(A)-K2);
+    R2=(rho/(2*Math.PI*nr*rl))*(Math.log(4*rl/bRod)-1+(2*K1*rl/Math.sqrt(A))*Math.pow(Math.sqrt(nr)-1,2));
+    Rm=(rho/(Math.PI*Lc))*(Math.log(2*Lc/rl)+(K1*Lc)/Math.sqrt(A)-K2+1);
+    const den=R1+R2-2*Rm;
+    if(den>1e-6&&R1*R2-Rm*Rm>0)Rg=(R1*R2-Rm*Rm)/den;
+  }else if(met==='twolayer'){
+    Kref=(rho2-rho)/(rho2+rho);
+    const rEq=Math.sqrt(A/Math.PI),zMax=h+rl;
+    const wDeep=Math.min(.92,Math.max(.08,1/(1+Math.pow(H1/Math.max(.5,rEq*.55+zMax*.45),1.5))));
+    rhoEff=1/((1-wDeep)/rho+wDeep/rho2);
+    Rg=rgSverak(rhoEff);
+  }
   const Ta=(xr/(2*Math.PI*60)),Df=Math.sqrt(1+(Ta/tf)*(1-Math.exp(-2*tf/Ta))),IG=Df*Sf*Iff*1000,GPR=IG*Rg;
   const Cs=1-.09*(1-rho/rhos)/(2*hs+.09),Ep50=(1000+6*Cs*rhos)*.116/Math.sqrt(tf),Ep70=(1000+6*Cs*rhos)*.157/Math.sqrt(tf),Et50=(1000+1.5*Cs*rhos)*.116/Math.sqrt(tf),Et70=(1000+1.5*Cs*rhos)*.157/Math.sqrt(tf);
   const sq=Math.abs(Lx-Ly)<1e-9,na=2*Lc/Lp,nb=sq?1:Math.sqrt(Lp/(4*Math.sqrt(A))),n=na*nb,Kii=nr>=4?1:1/Math.pow(2*n,2/n),Kh=Math.sqrt(1+h);
@@ -1517,29 +2029,52 @@ function gridCalc(s,RS,TR,ex){
   const Lm=Lc+(1.55+1.22*(rl/Math.sqrt(Lx*Lx+Ly*Ly)))*LR,Em=rho*Km*Ki*IG/Lm;
   const Ks=(1/Math.PI)*(1/(2*h)+1/(D+h)+(1/D)*(1-Math.pow(.5,n-2))),Ls=.75*Lc+.85*LR,Es=rho*Ks*Ki*IG/Ls;
   const nbj=N('baj')||0,Lbj=nbj*3,okR=Rg<=rlim,okT=Em<Math.min(Et50,Et70),okP=Es<Math.min(Ep50,Ep70);
-  return{ic,Iff,xr,Df,IG,GPR,Amm,t66,need,cs,dd,A,nPX,nPY,Lc,Lp,rl,nr,LR,LT,Rg,rlim,Cs,Ep50,Ep70,Et50,Et70,n,Km,Ki,Lm,Em,Ks,Ls,Es,nbj,Lbj,okR,okT,okP,ok:okR&&okT&&okP,cuTot:Lc*1.05+Lbj,welds:nPX*nPY+nr+nbj,gravel:A*hs*1.1,rho,rhos,hs,Lx,Ly,h,D,tf,Sf};
+  return{ic,met,Iff,xr,Df,IG,GPR,Amm,t66,need,cs,dd,A,nPX,nPY,Lc,Lp,rl,nr,LR,LT,Rg,rlim,Cs,Ep50,Ep70,Et50,Et70,n,Km,Ki,Lm,Em,Ks,Ls,Es,nbj,Lbj,okR,okT,okP,ok:okR&&okT&&okP,cuTot:Lc*1.05+Lbj,welds:nPX*nPY+nr+nbj,gravel:A*hs*1.1,rho,rho2,H1,rhoEff,Kref,R1,R2,Rm,rhos,hs,Lx,Ly,h,D,tf,Sf};
 }
 const tubeFor=(A,n,tipo)=>{const lim=n===1?.53:n===2?.31:.4,ar=TUB[tipo].map(d=>Math.PI/4*d*d);let i=ar.findIndex(a=>A<=a*lim);if(i<0)i=ar.length-1;return DN[i]};
 function fvInfo(s,RS,TR){
   const ex=s.ex,f=ex.f,V=fvCalc(ex,s),bd=s.tabs.find(t=>t.id===f.cnx)||s.tabs.find(t=>t.from==='main')||s.tabs[0],R=RS[bd.id],sy=bsys(s.tabs,s.cargas,s.datos)[bd.id],t=+s.datos.temp||30;
-  const vocS=V.ns*V.vc,iscMax=1.25*(+f.isc||0),vdc=vocS>1000?1500:1000;
+  const vocS=V.ns*V.vc,iscMax=1.25*(+f.isc||0),vdc=vocS>1000?1500:(vocS>600?1000:(V.isAis&&vocS<=250?250:600));
   const sm={'14':15,'12':20,'10':30},ampDC=r=>Math.min(r[3]*ftc(t,90),r[3]),ampAC=r=>Math.min(r[2]*ftc(t,75),r[2]);
   const rdc=CT.find(r=>ampDC(r)>=Math.max(V.idc,V.ifd)-1e-9)||CT[CT.length-1],calDC=['14','12'].includes(rdc[0])?'10':rdc[0],gnDC=gnd(V.ifd);
-  const rac=CT.find(r=>ampAC(r)>=V.iacP-1e-9&&!(sm[r[0]]&&V.iacP>sm[r[0]]))||CT[CT.length-1],poles=sy.f===3?3:2,calAC=rac[0],gnAC=gnd(V.iacP);
-  const aDC=2*V.str*ao(calDC,'XHHW')+ao(gnDC,'THW'),tDC=tubeFor(aDC,2*V.str+1,'EMT'),aAC=poles*ao(calAC,'THHN')+ao(gnAC,'THW'),tAC=tubeFor(aAC,poles+1,'EMT');
+  const poles=V.isAis?V.polA:(sy.f===3?3:2),vac=V.isAis?V.vacA:sy.ll;
+  const rac=CT.find(r=>ampAC(r)>=V.iacP-1e-9&&!(sm[r[0]]&&V.iacP>sm[r[0]]))||CT[CT.length-1],calAC=rac[0],gnAC=gnd(V.iacP);
+  const aDC=2*V.str*ao(calDC,'XHHW')+ao(gnDC,'THW'),tDC=tubeFor(aDC,2*V.str+1,'EMT'),aAC=(poles===1?2:poles)*ao(calAC,'THHN')+ao(gnAC,'THW'),tAC=tubeFor(aAC,(poles===1?2:poles)+1,'EMT');
   const busA=+f.bus||R.main,sum=R.main+V.iacP,lim=1.2*busA,aic=(s.ex.e.aic||{})[bd.id]||aicDef(R.main);
-  return{V,bd,R,sy,vocS,iscMax,vdc,calDC,gnDC,calAC,gnAC,poles,tDC,tAC,busA,sum,lim,ok120:sum<=lim,aic,vac:sy.ll,mppt:+f.mppt||2};
+  let calBat='2/0',batParC=1,calCtrl='6';
+  if(V.isAis){
+    const mxAmp=ampDC(CT[CT.length-1]);batParC=Math.max(1,Math.ceil(V.iBatProt/mxAmp));
+    const rbat=CT.find(r=>ampDC(r)>=V.iBatProt/batParC-1e-9)||CT[CT.length-1];calBat=rbat[0];
+    const rctl=CT.find(r=>ampDC(r)>=V.iCtrlProt-1e-9)||CT[CT.length-1];calCtrl=rctl[0];
+  }
+  return{V,bd,R,sy,vocS,iscMax,vdc,calDC,gnDC,calAC,gnAC,poles,tDC,tAC,busA,sum,lim,ok120:V.isAis?true:sum<=lim,aic,vac,mppt:+f.mppt||2,calBat,batParC,calCtrl};
 }
 function fvUni(g,F,s,ox,oy){
   const V=F.V,f=s.ex.f,x=ox+40,y=oy,fm=n=>fmt(n,1);
   g('fv-arr',false,Re(x-34,y,68,34),Ln(x-34,y+11,x+34,y+11),Ln(x-34,y+22,x+34,y+22),Ln(x-11,y,x-11,y+34),Ln(x+11,y,x+11,y+34));
-  g('fv-t1',true,Tx(x+44,y+8,'Arreglo FV: '+V.str+' strings x '+V.ns+' modulos','start',9),Tx(x+44,y+18,fmt(V.kwr)+' kWp ('+V.pan+' modulos de '+f.pm+' W)','start',9),Tx(x+44,y+28,'Voc max corregido '+fmt(F.vocS,0)+' V (Art. 690-7)','start',9),Tx(x+44,y+38,'Isc max '+fm(F.iscMax)+' A (Art. 690-8)','start',9));
+  g('fv-t1',true,Tx(x+44,y+8,'Arreglo FV ('+(V.isAis?'Aislado / Off-Grid':'Interconectado')+'): '+V.str+' strings x '+V.ns+' modulos','start',9),Tx(x+44,y+18,fmt(V.kwr)+' kWp ('+V.pan+' modulos de '+f.pm+' W)','start',9),Tx(x+44,y+28,'Voc max corregido '+fmt(F.vocS,0)+' V (Art. 690-7)','start',9),Tx(x+44,y+38,'Isc max '+fm(F.iscMax)+' A (Art. 690-8)','start',9));
   g('fv-w1',false,Ln(x,y+34,x,y+76));
   g('fv-t2',true,Tx(x+8,y+54,'PV Wire / USE-2 #'+F.calDC+' (rojo y negro) + T #'+F.gnDC,'start',8),Tx(x+8,y+64,'EMT '+F.tDC[1]+' mm ('+F.tDC[0]+' pulg)','start',8));
   g('fv-cmb',false,Re(x-34,y+76,68,44),Re(x-26,y+84,14,8),Re(x+12,y+84,14,8),Ln(x-8,y+100,x,y+94),Ln(x,y+94,x-4,y+106),Ln(x-4,y+106,x+6,y+98));
   g('fv-t3',true,Tx(x+44,y+84,'Caja combinadora y protecciones CD','start',9),Tx(x+44,y+94,'Fusibles CD '+V.ifd+' A / '+F.vdc+' Vcd','start',9),Tx(x+44,y+104,'SPD Tipo II en CD','start',9));
-  g('fv-w2',false,Ln(x,y+120,x,y+136),...brk(x,y+136),Ln(x,y+162,x,y+188));
+  g('fv-w2',false,Ln(x,y+120,x,y+136),...brk(x,y+136),Ln(x,y+162,x,y+184));
   g('fv-t4',true,Tx(x+14,y+152,'Desconectador CD (Art. 690-13)','start',9));
+  if(V.isAis){
+    g('fv-ctl',false,Re(x-34,y+184,68,32),Tx(x,y+203,V.ctrlTipo,'middle',9));
+    g('fv-tc',true,Tx(x+44,y+194,'Controlador de carga '+V.ctrlTipo+' '+V.iCtrl+' A / '+V.vBat+' Vcd','start',9),Tx(x+44,y+204,'Prot. salida CD: '+V.iCtrlProt+' A · Cond. #'+F.calCtrl+' Cu','start',8),Tx(x+44,y+214,'Ventana MPPT: '+V.vMaxIn+' Vdc max.','start',8));
+    g('fv-w2b',false,Ln(x,y+216,x,y+252),Ln(x-24,y+252,x+110,y+252,3));
+    g('fv-bat',false,Ln(x+110,y+252,x+132,y+252),Re(x+132,y+236,44,32),Ln(x+144,y+244,x+144,y+260),Ln(x+152,y+248,x+152,y+256),Ln(x+160,y+244,x+160,y+260),Ln(x+168,y+248,x+168,y+256));
+    g('fv-tb',true,Tx(x+184,y+242,'Banco de baterias (Art. 480 / 690-71)','start',9),Tx(x+184,y+252,V.batTot+' x '+V.batV+' V '+V.batAh+' Ah ('+V.batSer+'S x '+V.batPar+'P) · '+V.ahTot+' Ah @ '+V.vBat+' Vcd','start',8),Tx(x+184,y+262,fmt(V.kwhBatTot,1)+' kWh · '+V.diasAut+' d aut. · Prot. CD '+V.iBatProt+' A ('+(F.batParC>1?F.batParC+'x':'')+'#'+F.calBat+' Cu)','start',8));
+    g('fv-w2c',false,Ln(x,y+252,x,y+264),...brk(x,y+264),Ln(x,y+290,x,y+302));
+    g('fv-t4b',true,Tx(x+14,y+280,'Prot. CD baterias -> inversor: '+V.iBatProt+' A','start',8));
+    g('fv-inv',false,Re(x-34,y+302,68,38),Ln(x-34,y+340,x+34,y+302),Tx(x-14,y+315,'DC','middle',9),Tx(x+14,y+334,'AC','middle',9));
+    g('fv-t5',true,Tx(x+44,y+312,'Inversor Aislado '+V.inv+' kW (onda senoidal pura)','start',9),Tx(x+44,y+322,V.vacLbl+' · I = '+fm(V.iac)+' A · '+V.vBat+' Vcd','start',9),Tx(x+44,y+332,f.invMarca||'Marca / modelo: ________','start',9));
+    g('fv-w3',false,Ln(x,y+340,x,y+354),...brk(x,y+354),Ln(x,y+380,x,y+398));
+    g('fv-t6',true,Tx(x+14,y+364,'ITM '+F.poles+'P-'+V.iacP+' A (125 %, Art. 690-8(B)) + SPD CA','start',9),Tx(x+8,y+384,'CA: '+(F.poles===1?'1F+1N':F.poles+'F')+' #'+F.calAC+' + T #'+F.gnAC+' AWG Cu · EMT '+F.tAC[1]+' mm','start',8));
+    g('fv-med',false,Re(x-34,y+398,68,28),Tx(x,y+415,'CARGAS','middle',8.5));
+    g('fv-t7',true,Tx(x+44,y+408,'Tablero de Cargas Aisladas (Art. 690-10)','start',9),Tx(x+44,y+418,'Sistema autonomo sin interconexion a la red CFE','start',8.5));
+    return y+430;
+  }
   g('fv-inv',false,Re(x-34,y+188,68,40),Ln(x-34,y+228,x+34,y+188),Tx(x-14,y+202,'DC','middle',9),Tx(x+14,y+222,'AC','middle',9));
   g('fv-t5',true,Tx(x+44,y+198,'Inversor '+V.inv+' kW / '+V.inv+' kVA','start',9),Tx(x+44,y+208,F.vac+' V CA '+(F.poles===3?'3F':'2F')+' · I = '+fm(V.iac)+' A · MPPT: '+F.mppt,'start',9),Tx(x+44,y+218,f.invMarca||'Marca / modelo: ________','start',9));
   g('fv-w3',false,Ln(x,y+228,x,y+248),...brk(x,y+248),Ln(x,y+274,x,y+298));
@@ -1564,16 +2099,43 @@ function upsCalc(ex,s,RS){
   return{kva,ups:up(U_STD,kva),I,ah,nb:Math.ceil((+u.vdc)/12),dem,sk,mm,req,kg,kw:kg*(+u.gfp||.8),Ig:kg*1000/(f*sy.ll)};
 }
 function fvCalc(ex,s){
-  const f=ex.f,N=k=>+f[k]||0,kwp=N('kwh')/(30*(N('hsp')||5.5)*(N('pr')||.8)),np=Math.max(1,Math.ceil(kwp*1000/(N('pm')||550)));
-  const vc=N('voc')*(1+N('cv')/100*(N('tmin')-25)),vh=N('vmp')*(1+N('cv')/100*(N('tcel')-25));
-  const nmax=Math.max(1,Math.floor(N('vmax')/(vc||1))),nmin=Math.max(1,Math.ceil(N('vmin')/(vh||1))),nm=Math.max(1,Math.min(nmax,Math.floor(N('vmx')/(N('vmp')||1))));
-  const str=Math.max(1,Math.ceil(np/nm)),ns=Math.max(1,Math.ceil(np/str)),pan=ns*str,kwr=pan*N('pm')/1000,inv=up(I_STD,kwr/1.2),sy=SIS[s.datos.tension],iac=inv*1000/((sy.f===3?R3:1)*sy.ll);
-  const lat=Math.abs(N('lat')||25.8),incl=N('incl')||26,th=incl*Math.PI/180,al=Math.max(10,(90-lat-23.45))*Math.PI/180;
-  const pl=N('pl')||2.278,pa=N('pa')||1.134,vert=f.disp!=='Horizontal',hMod=vert?pl:pa,wMod=vert?pa:pl;
+  const f=ex.f,N=(k,def=0)=>f[k]===''||f[k]==null?def:(+f[k]||0),isAis=f.modo==='aislado';
+  const hsp=N('hsp',5.5)||5.5,pr=N('pr',.8)||.8,pm=N('pm',550)||550;
+  const etaInv=Math.max(.5,Math.min(1,N('etaInv',.92)||.92)),etaBat=Math.max(.5,Math.min(1,N('etaBat',.95)||.95));
+  const kwhDia=isAis?(N('kwhDia',15)||15):(N('kwh',1500)/30);
+  const kwp=isAis?(kwhDia/(hsp*pr*etaInv*etaBat)):(N('kwh',1500)/(30*hsp*pr));
+  const np=Math.max(1,Math.ceil(kwp*1000/pm));
+  const vc=N('voc',49.5)*(1+N('cv',-.27)/100*(N('tmin',5)-25)),vh=N('vmp',41.5)*(1+N('cv',-.27)/100*(N('tcel',70)-25));
+  const vMaxIn=isAis?(N('ctrlVmax',250)||250):(N('vmax',1000)||1000);
+  const vMinIn=isAis?(N('ctrlVmin',60)||60):(N('vmin',200)||200);
+  const vMxIn=isAis?(N('ctrlVmx',200)||200):(N('vmx',800)||800);
+  const nmax=Math.max(1,Math.floor(vMaxIn/(vc||1))),nmin=Math.max(1,Math.ceil(vMinIn/(vh||1))),nm=Math.max(1,Math.min(nmax,Math.floor(vMxIn/(N('vmp',41.5)||1))));
+  const str=Math.max(1,Math.ceil(np/nm)),ns=Math.max(1,Math.ceil(np/str)),pan=ns*str,kwr=pan*pm/1000;
+  const I_AIS=[1,1.5,2,3,4,5,6,8,10,12,15,20,25,30,40,50,60,80,100],CTRL_STD=[20,30,40,50,60,80,100,120,150,200,250,300];
+  const sy=SIS[s.datos.tension];
+  let inv=up(I_STD,kwr/1.2),vacA=sy.ll,polA=sy.f===3?3:2,fA=sy.f===3?R3:1,vacLbl=sy.ll+' V CA '+(polA===3?'3F':'2F');
+  if(isAis){
+    const pPico=N('pPico',3)||3;inv=up(I_AIS,pPico*1.25);
+    const va=f.vacAis||'127';
+    if(va==='127'){vacA=127;polA=1;fA=1;vacLbl='127 V CA 1F-2H'}
+    else if(va==='220-2F'){vacA=220;polA=2;fA=1;vacLbl='220/127 V CA 2F-3H'}
+    else{vacA=220;polA=3;fA=R3;vacLbl='220Y/127 V CA 3F-4H'}
+  }
+  const iac=inv*1000/(fA*vacA),iacP=up(STD,iac*1.25);
+  const vBat=N('vBat',48)||48,diasAut=N('diasAut',2)||2,dod=Math.max(.2,Math.min(.95,N('dod',.8)||.8));
+  const eBatKwh=isAis?(kwhDia*diasAut)/(dod*etaInv):0,ahReq=isAis?(eBatKwh*1000)/vBat:0;
+  const batV=N('batV',48)||48,batAh=N('batAh',100)||100,batSer=Math.max(1,Math.round(vBat/batV)),batPar=Math.max(1,Math.ceil(ahReq/batAh));
+  const batTot=isAis?batSer*batPar:0,ahTot=isAis?batPar*batAh:0,kwhBatTot=isAis?(ahTot*vBat)/1000:0;
+  const ctrlTipo=f.ctrlTipo||'MPPT',iCtrlCalc=isAis?(ctrlTipo==='PWM'?(str*N('isc',14)*1.25):((kwr*1000/vBat)*1.25)):0;
+  const iCtrl=isAis?up(CTRL_STD,iCtrlCalc):0,iCtrlProt=isAis?up(STD,iCtrlCalc):0;
+  const iBatMax=isAis?(inv*1000)/(vBat*etaInv):0,iBatProt=isAis?up(STD,iBatMax*1.25):0;
+  const lat=Math.abs(N('lat',25.8)||25.8),incl=N('incl',26)||26,th=incl*Math.PI/180,al=Math.max(10,(90-lat-23.45))*Math.PI/180;
+  const pl=N('pl',2.278)||2.278,pa=N('pa',1.134)||1.134,vert=f.disp!=='Horizontal',hMod=vert?pl:pa,wMod=vert?pa:pl;
   const dFilas=hMod*Math.sin(th)/Math.tan(al),pitch=hMod*Math.cos(th)+dFilas;
-  const mg=N('margen')||1,lsup=N('lsup')||20,asup=N('asup')||12,uL=Math.max(0,lsup-2*mg),uA=Math.max(0,asup-2*mg);
+  const mg=N('margen',1),lsup=N('lsup',20)||20,asup=N('asup',12)||12,uL=Math.max(0,lsup-2*mg),uA=Math.max(0,asup-2*mg);
   const cols=Math.max(0,Math.floor(uL/wMod)),filas=Math.max(0,Math.floor((uA-hMod*Math.cos(th))/pitch)+1),nMax=cols*filas;
-  return{kwp,np,vc,vh,nmax,nmin,ns,str,pan,kwr,inv,iac,okS:ns>=nmin&&nmax>=1,gen:kwr*N('hsp')*30*N('pr'),idc:N('isc')*1.56,ifd:up(FUS,N('isc')*1.56),iacP:up(STD,iac*1.25),ibus:N('bus')?1.2*N('bus'):0,dFilas,pitch,cols,filas,nMax,okArea:nMax>=pan,hMod,wMod,incl,lsup,asup,pretil:N('pretil')};
+  const genDia=isAis?(kwr*hsp*pr*etaInv*etaBat):(kwr*hsp*pr),gen=genDia*30;
+  return{isAis,modo:isAis?'aislado':'interconectado',kwhDia,kwp,np,vc,vh,vMaxIn,nmax,nmin,ns,str,pan,kwr,inv,iac,vacA,polA,vacLbl,okS:ns>=nmin&&nmax>=1&&ns*vc<=vMaxIn,gen,genDia,idc:N('isc',14)*1.56,ifd:up(FUS,N('isc',14)*1.56),iacP,ibus:N('bus')?1.2*N('bus'):0,vBat,diasAut,dod,etaInv,etaBat,eBatKwh,ahReq,batV,batAh,batSer,batPar,batTot,ahTot,kwhBatTot,ctrlTipo,iCtrlCalc,iCtrl,iCtrlProt,iBatMax,iBatProt,dFilas,pitch,cols,filas,nMax,okArea:nMax>=pan,hMod,wMod,incl,lsup,asup,hEdif:N('hEdif',3.2),pretil:N('pretil',.8)};
 }
 function mats(s,TR,ex,RS){
   const M={},add=(k,d,u,q,refPr)=>{const r=(M[k]=M[k]||{k,d,u,q:0,refPr:0});r.q+=q;if(refPr&&!r.refPr)r.refPr=refPr};
@@ -1601,7 +2163,7 @@ function mats(s,TR,ex,RS){
   if(ex.u.inc){const u=upsCalc(ex,s,RS);add('ups','UPS '+u.ups+' kVA','pza',1);add('bat','Baterías 12 V ('+fmt(u.ah,0)+' Ah)','pza',u.nb);add('pl','Planta de emergencia '+u.kg+' kVA','pza',1)}
   if(ex.d.inc){const D=dcCalc(ex,s);add('fdc','Fuente de '+D.V+' Vcd, '+D.sel+' A','pza',D.units);add('iac','ITM de entrada de la fuente '+D.itmAC+' A','pza',D.units);add('idc','Protección de salida '+D.pdc+' A CD','pza',1);if(D.bat){add('bdc','Batería 12 V ('+D.ahS+' Ah)','pza',D.nb*D.ns)}}
   if(estOn(s,RS).on){const G=gridCalc(s,RS,TR,ex);add('mc','Cable de cobre desnudo cal. '+G.cs[0]+' (malla y bajantes)','m',G.cuTot);add('vr','Varilla Copperweld '+ex.g.rd+'" x '+G.rl+' m','pza',G.nr);add('sx','Conexión con soldadura exotérmica','pza',G.welds);if(G.hs>0)add('gv','Grava triturada de capa superficial','m3',G.gravel)}
-  if(ex.f.inc){const v=fvCalc(ex,s);add('pv','Módulo FV '+ex.f.pm+' W','pza',v.pan);add('inv','Inversor '+v.inv+' kW','pza',1)}
+  if(ex.f.inc){const v=fvCalc(ex,s);add('pv','Módulo FV '+ex.f.pm+' W','pza',v.pan);if(v.isAis){add('invAis','Inversor aislado onda senoidal pura '+v.inv+' kW ('+v.vBat+' Vcd / '+v.vacLbl+')','pza',1);add('ctrlFv','Controlador de carga '+v.ctrlTipo+' '+v.iCtrl+' A / '+v.vBat+' Vcd','pza',1);add('batFv','Batería solar '+v.batV+' V · '+v.batAh+' Ah ('+(ex.f.batTipo==='litio'?'LiFePO4':ex.f.batTipo==='opzs'?'OPzS':'AGM/Gel')+')','pza',v.batTot);add('pbatFv','Desconectador / Fusible CD banco de baterías '+v.iBatProt+' A','pza',1)}else{add('inv','Inversor interconectado '+v.inv+' kW','pza',1)}}
   return Object.values(M);
 }
 function pTot(s,TR,ex,RS){
@@ -1654,6 +2216,18 @@ function Fdc({s,ex,dp}){
     <${Inc} ex=${ex} dp=${dp} k="d"/></div>`;
 }
 
+const CFE_MVA=[
+  ['150|6','13.2 / 13.8 kV · Zona rural / alejada (150 MVA, X/R 6)'],
+  ['250|8','13.2 / 13.8 kV · Urbana / comercial típica (250 MVA, X/R 8)'],
+  ['500|10','13.2 / 13.8 kV · Industrial / cerca SE CFE (500 MVA, X/R 10)'],
+  ['200|8','23 kV · Zona rural / alejada (200 MVA, X/R 8)'],
+  ['350|10','23 kV · Urbana / comercial típica (350 MVA, X/R 10)'],
+  ['600|12','23 kV · Industrial / cerca SE CFE (600 MVA, X/R 12)'],
+  ['300|10','34.5 kV · Zona rural / alejada (300 MVA, X/R 10)'],
+  ['500|12','34.5 kV · Urbana / comercial típica (500 MVA, X/R 12)'],
+  ['1000|15','34.5 kV · Industrial / cerca SE CFE (1000 MVA, X/R 15)'],
+  ['9999|15','Barra infinita conservadora (9999 MVA, X/R 15)']
+];
 function Icc({s,RS,TR,ex,dp}){
   const e=ex.e,K=estOn(s,RS),ic=iccCalc(s,RS,TR,ex),N=X(ex,dp,'e');
   const setL=(id,p)=>dp({t:'ex',k:'e',p:{lines:{...(e.lines||{}),[id]:{...((e.lines||{})[id]||{}),...p}}}}),setA=(id,v)=>dp({t:'ex',k:'e',p:{aic:{...(e.aic||{}),[id]:v}}});
@@ -1661,8 +2235,26 @@ function Icc({s,RS,TR,ex,dp}){
   const kA=v=>fmt(v/1000,2);
   return html`<div className="space-y-4">
     <${Msg} ok=${true}>${K.auto?'Potencia instalada '+fmt(K.inst,0)+' kW y demandada '+fmt(K.dem,0)+' kW: estudio activado automáticamente (más de 100 kW).':'Estudio incluido por selección manual (instalada '+fmt(K.inst,0)+' kW, demandada '+fmt(K.dem,0)+' kW).'}<//>
+    <div className=${cx(card,'p-3.5 space-y-2 text-xs text-gray-700')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-semibold text-green-900">Método de cálculo de cortocircuito</div>
+        <select className=${cx(inp,'!w-auto text-xs font-medium')} value=${e.met||'ieee141'} onChange=${ev=>dp({t:'ex',k:'e',p:{met:ev.target.value}})}>
+          ${Object.entries(ICC_MET).map(([k,m])=>html`<option key=${k} value=${k}>${m.n}</option>`)}
+        </select>
+      </div>
+      <div className="leading-relaxed">${(ICC_MET[e.met||'ieee141']||ICC_MET.ieee141).desc}</div>
+    </div>
     <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
       <div className="sm:col-span-3 text-sm font-semibold text-green-900">Datos de la red y del transformador (Art. 110-9 y 110-10 · IEEE 141)</div>
+      <div className="sm:col-span-3">
+        <${Fld} l=${'Valores típicos de red CFE Distribución (referencial · tu proyecto está en '+s.datos.kv+' kV)'}>
+          <select className=${inp} value=${CFE_MVA.some(o=>o[0]===(e.mva+'|'+e.xrs))?(e.mva+'|'+e.xrs):''} onChange=${ev=>{if(!ev.target.value)return;const[m,x]=ev.target.value.split('|');dp({t:'ex',k:'e',p:{mva:m,xrs:x}})}}>
+            <option value="">— Captura manual / seleccionar valor típico CFE según zona y tensión —</option>
+            ${CFE_MVA.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}
+          </select>
+        <//>
+        <div className="text-xs text-gray-500 mt-1">Para revisión oficial UVIE usa los MVA del Oficio Resolutivo de Factibilidad de CFE; para diseño preliminar elige arriba un valor típico según tu tensión de MT y cercanía a la subestación de CFE.</div>
+      </div>
       ${N('Potencia de cortocircuito de la acometida (MVA)','mva')}${N('Relación X/R de la red','xrs')}${N('X/R del transformador (vacío = '+xrAuto(TR.sel)+' según su capacidad)','xrt')}
       ${N('Z0 del transformador / Z1 (Δ-Y aterrizada = 1)','z0t','0.1')}${N('Z0 de alimentadores / Z1 (típico 3)','k0','0.1')}
       <div className="text-xs text-gray-500 self-end">La %Z del transformador (${TR.Z} %) se edita en la pestaña Transformador. Motores de más de 50 HP aportan 4 × I a plena carga en su tablero.</div></div>
@@ -1683,6 +2275,243 @@ function Icc({s,RS,TR,ex,dp}){
         <td className=${cx('px-3 py-1.5 text-xs',n.ok?'text-green-800':'text-red-700 font-medium')}>${n.ok?'✓ CUMPLE':'⚠ ADVERTENCIA: aumentar capacidad interruptiva del ITM'}</td></tr>`)}</tbody></table></div>
     <p className="text-xs text-gray-500">Falla trifásica Icc = V / (√3·Z1). Fase a tierra = √3·V / (Z1+Z2+Z0), con Z2 = Z1. Doble línea a tierra: 3·Ia0 con Z2 en paralelo con Z0. I pico = √2·κ·Icc3F (κ = 1.02 + 0.98·e^(−3/(X/R))). Los motores aportan en su propio tablero. Ceros de alimentadores aproximados con el factor de arriba.</p></div>`;
 }
+function Malla3D({G,g,sw,onCap}){
+  const mount=useRef(null),stRef=useRef({rotY:.68,rotX:.48,dist:44,drag:false,dragEq:null,lx:0,ly:0,cam:null,ren:null});
+  const cbRef=useRef({});cbRef.current={sw};
+  const [shSoil,setShSoil]=useState(true),[shWeld,setShWeld]=useState(true),[shGpr,setShGpr]=useState(false);
+  const setView=(rx,ry,d)=>{const st=stRef.current;st.rotX=rx;st.rotY=ry;if(d)st.dist=d};
+  const eqX=+g.eqX||0,eqZ=+g.eqZ||0,hasEqMov=Math.abs(eqX)>0.01||Math.abs(eqZ)>0.01;
+
+  useEffect(()=>{
+    const el=mount.current;if(!el||!window.THREE)return;
+    const T=window.THREE,W=el.clientWidth||640,H=390;
+    const scene=new T.Scene();scene.background=new T.Color(0x0f172a);
+    const cam=new T.PerspectiveCamera(42,W/H,.2,450);
+    const ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+    ren.setSize(W,H);ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    el.innerHTML='';el.appendChild(ren.domElement);
+    stRef.current.cam=cam;stRef.current.ren=ren;
+
+    scene.add(new T.AmbientLight(0xffffff,.62));
+    const d1=new T.DirectionalLight(0xfff7ed,.95);d1.position.set(28,36,24);scene.add(d1);
+    const d2=new T.DirectionalLight(0x93c5fd,.4);d2.position.set(-24,-12,-20);scene.add(d2);
+
+    const Lx=Math.max(4,G.Lx||30),Ly=Math.max(4,G.Ly||20),h=Math.max(.2,G.h||.6),rl=Math.max(1,G.rl||3),hs=Math.max(0,G.hs||0);
+    const nX=Math.max(2,G.nPX||5),nY=Math.max(2,G.nPY||7),nr=Math.max(4,G.nr||8),nbj=Math.max(0,G.nbj||0);
+    const span=Math.max(Lx,Ly);
+    if(!stRef.current._init){stRef.current.dist=Math.max(18,span*1.45);stRef.current._init=true}
+
+    /* Bloque de suelo semitransparente (corte subterráneo) y capa superficial de grava */
+    const soilD=h+rl+.9;
+    if(shSoil){
+      const sGeo=new T.BoxGeometry(Lx+3.6,soilD,Ly+3.6);
+      const sMesh=new T.Mesh(sGeo,new T.MeshStandardMaterial({color:0x78553a,transparent:true,opacity:.24,roughness:.95,depthWrite:false}));
+      sMesh.position.y=-soilD/2;scene.add(sMesh);
+      const sEdge=new T.LineSegments(new T.EdgesGeometry(sGeo),new T.LineBasicMaterial({color:0x9a7b5c,transparent:true,opacity:.45}));
+      sEdge.position.y=-soilD/2;scene.add(sEdge);
+      if(hs>0){
+        const gGeo=new T.BoxGeometry(Lx+2.4,Math.max(.08,hs),Ly+2.4);
+        const gMesh=new T.Mesh(gGeo,new T.MeshStandardMaterial({color:0x94a3b8,transparent:true,opacity:.35,roughness:.9,depthWrite:false}));
+        gMesh.position.y=Math.max(.08,hs)/2;scene.add(gMesh);
+      }
+    }
+    /* Plano de referencia a nivel de piso terminado (N.P.T. y=0) */
+    const surf=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(Lx+2.4,.01,Ly+2.4)),new T.LineBasicMaterial({color:0x64748b,transparent:true,opacity:.6}));
+    surf.position.y=0;scene.add(surf);
+
+    /* Mapa térmico opcional de potencial superficial (GPR / tensión de contacto) */
+    if(shGpr){
+      const cv=document.createElement('canvas');cv.width=128;cv.height=128;const ctx=cv.getContext('2d');
+      for(let py=0;py<128;py++){
+        for(let px=0;px<128;px++){
+          const ux=px/127,uz=py/127;
+          const dx=Math.min(...Array.from({length:nY},(_,i)=>Math.abs(ux-i/(nY-1))));
+          const dz=Math.min(...Array.from({length:nX},(_,i)=>Math.abs(uz-i/(nX-1))));
+          const edge=Math.max(Math.abs(ux-.5),Math.abs(uz-.5))*2;
+          const dMesh=Math.min(dx*(nY-1),dz*(nX-1));
+          const v=Math.min(1,dMesh*.85+Math.pow(edge,3)*.55);
+          const r=Math.round(v<.5?30+v*420:240),gg=Math.round(v<.5?190+v*90:235-(v-.5)*350),b=Math.round(v<.5?120-v*180:30);
+          ctx.fillStyle=`rgba(${r},${gg},${b},0.58)`;ctx.fillRect(px,py,1,1);
+        }
+      }
+      const gm=new T.Mesh(new T.PlaneGeometry(Lx,Ly),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,side:T.DoubleSide,depthWrite:false}));
+      gm.rotation.x=-Math.PI/2;gm.position.y=hs+.05;scene.add(gm);
+    }
+
+    /* Conductores horizontales de cobre desnudo enterrados a profundidad -h */
+    const cuMat=new T.MeshStandardMaterial({color:0xd97706,metalness:.75,roughness:.28});
+    const rCu=Math.max(.045,span*.0022);
+    const xs=[],zs=[];
+    for(let i=0;i<nY;i++)xs.push(-Lx/2+(Lx*i)/(nY-1));
+    for(let j=0;j<nX;j++)zs.push(-Ly/2+(Ly*j)/(nX-1));
+    const gX=new T.CylinderGeometry(rCu,rCu,Lx,8);gX.rotateZ(Math.PI/2);
+    zs.forEach(z=>{const m=new T.Mesh(gX,cuMat);m.position.set(0,-h,z);scene.add(m)});
+    const gZ=new T.CylinderGeometry(rCu,rCu,Ly,8);gZ.rotateX(Math.PI/2);
+    xs.forEach(x=>{const m=new T.Mesh(gZ,cuMat);m.position.set(x,-h,0);scene.add(m)});
+
+    /* Soldaduras exotérmicas en cruces */
+    if(shWeld){
+      const wGeo=new T.SphereGeometry(rCu*1.9,8,8),wMat=new T.MeshStandardMaterial({color:0xfacc15,metalness:.8,roughness:.2});
+      xs.forEach(x=>zs.forEach(z=>{const m=new T.Mesh(wGeo,wMat);m.position.set(x,-h,z);scene.add(m)}));
+    }
+
+    /* Varillas Copperweld distribuidas en el perímetro (4 esquinas + lados) */
+    const rodMat=new T.MeshStandardMaterial({color:0xb45309,metalness:.7,roughness:.3});
+    const regMat=new T.MeshStandardMaterial({color:0x10b981,roughness:.6});
+    const rodGeo=new T.CylinderGeometry(rCu*1.35,rCu*1.1,rl,10);
+    const perim=[];
+    const P=2*(Lx+Ly);
+    for(let k=0;k<nr;k++){
+      const sPos=(k/nr)*P;
+      let rx=0,rz=0;
+      if(sPos<=Lx){rx=-Lx/2+sPos;rz=-Ly/2}
+      else if(sPos<=Lx+Ly){rx=Lx/2;rz=-Ly/2+(sPos-Lx)}
+      else if(sPos<=2*Lx+Ly){rx=Lx/2-(sPos-Lx-Ly);rz=Ly/2}
+      else{rx=-Lx/2;rz=Ly/2-(sPos-2*Lx-Ly)}
+      perim.push([rx,rz]);
+    }
+    perim.forEach(([rx,rz],idx)=>{
+      const rod=new T.Mesh(rodGeo,rodMat);rod.position.set(rx,-h-rl/2,rz);scene.add(rod);
+      /* Pozo de registro de inspección en las primeras 4 varillas (esquinas/principales) */
+      if(idx<4){
+        const reg=new T.Mesh(new T.CylinderGeometry(.22,.22,h+.12,12),regMat);
+        reg.position.set(rx,-h/2+.04,rz);scene.add(reg);
+      }
+    });
+
+    /* Bajantes a equipos + silueta de equipo/subestación */
+    const bjMat=new T.MeshStandardMaterial({color:0x22c55e,metalness:.3,roughness:.45});
+    const bjH=h+1.35,bjGeo=new T.CylinderGeometry(rCu*1.2,rCu*1.2,bjH,8);
+    const innerNodes=[];
+    xs.forEach((x,i)=>zs.forEach((z,j)=>{if(i>0&&i<nY-1&&j>0&&j<nX-1)innerNodes.push([x,z])}));
+    const bjNodes=innerNodes.length?innerNodes:xs.flatMap(x=>zs.map(z=>[x,z]));
+    for(let k=0;k<Math.min(nbj,24);k++){
+      const[bx,bz]=bjNodes[Math.floor((k/Math.max(1,Math.min(nbj,24)))*bjNodes.length)%bjNodes.length];
+      const bj=new T.Mesh(bjGeo,bjMat);bj.position.set(bx,-h+bjH/2,bz);scene.add(bj);
+    }
+    /* Silueta semitransparente de subestación / tablero (arrastrable con el cursor sobre la malla) */
+    const eqW=Math.min(Lx*.28,3.2),eqD=Math.min(Ly*.28,2.2),eqH=1.7;
+    const limX=Math.max(.5,Lx/2-eqW/2),limZ=Math.max(.5,Ly/2-eqD/2);
+    const ix=Math.max(-limX,Math.min(limX,eqX)),iz=Math.max(-limZ,Math.min(limZ,eqZ));
+    const eqGrp=new T.Group(),eqGeo=new T.BoxGeometry(eqW,eqH,eqD);
+    const eqMesh=new T.Mesh(eqGeo,new T.MeshStandardMaterial({color:0x38bdf8,transparent:true,opacity:.28,roughness:.45,depthWrite:false}));
+    const eqEdge=new T.LineSegments(new T.EdgesGeometry(eqGeo),new T.LineBasicMaterial({color:0x7dd3fc,transparent:true,opacity:.85}));
+    eqGrp.add(eqMesh);eqGrp.add(eqEdge);
+    eqGrp.position.set(ix,hs+eqH/2,iz);scene.add(eqGrp);
+    const ring=new T.Mesh(new T.RingGeometry(.9,1.12,32),new T.MeshBasicMaterial({color:0x38bdf8,side:T.DoubleSide,transparent:true,opacity:.9}));
+    ring.rotation.x=-Math.PI/2;ring.scale.set(Math.max(eqW,eqD)*.72,Math.max(eqW,eqD)*.72,1);ring.position.set(ix,hs+.04,iz);ring.visible=false;scene.add(ring);
+
+    /* Etiquetas de cotas en 3D (Lx, Ly, h, Lr) */
+    const mkTag=(txt,col)=>{
+      const c=document.createElement('canvas');c.width=240;c.height=56;const x=c.getContext('2d');
+      x.fillStyle='rgba(15,23,42,0.85)';x.fillRect(4,4,232,48);
+      x.strokeStyle=col;x.lineWidth=3;x.strokeRect(4,4,232,48);
+      x.fillStyle='#f8fafc';x.font='bold 24px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,120,28);
+      const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true}));sp.scale.set(span*.22,span*.052,1);return sp;
+    };
+    const tLx=mkTag('Lx = '+fmt(Lx,1)+' m','#38bdf8');tLx.position.set(0,.7,Ly/2+2.3);scene.add(tLx);
+    const tLy=mkTag('Ly = '+fmt(Ly,1)+' m','#38bdf8');tLy.position.set(Lx/2+2.5,.7,0);scene.add(tLy);
+    const tLr=mkTag('Varilla '+fmt(rl,2)+' m · h='+fmt(h,2)+'m','#f59e0b');tLr.position.set(-Lx/2-2.2,-h-rl*.45,Ly/2+1.2);scene.add(tLr);
+
+    let raf=0;
+    const tick=()=>{
+      const st=stRef.current;
+      cam.position.x=st.dist*Math.sin(st.rotY)*Math.cos(st.rotX);
+      cam.position.y=st.dist*Math.sin(st.rotX);
+      cam.position.z=st.dist*Math.cos(st.rotY)*Math.cos(st.rotX);
+      cam.lookAt(0,-h-rl*.18,0);ren.render(scene,cam);raf=requestAnimationFrame(tick);
+    };
+    tick();
+
+    const dom=ren.domElement,rcPtr=new T.Raycaster(),vHit=new T.Vector3(),ndc=new T.Vector2(),eqPl=new T.Plane(new T.Vector3(0,1,0),-(hs+eqH/2));
+    const toRay=p=>{const r=dom.getBoundingClientRect();ndc.set(((p.clientX-r.left)/r.width)*2-1,-((p.clientY-r.top)/r.height)*2+1);rcPtr.setFromCamera(ndc,cam)};
+    const dn=e=>{
+      const p=e.touches?e.touches[0]:e,st=stRef.current;
+      toRay(p);
+      if(rcPtr.intersectObject(eqMesh,false).length&&rcPtr.ray.intersectPlane(eqPl,vHit)){
+        if(e.cancelable)e.preventDefault();
+        st.dragEq={ox:eqGrp.position.x-vHit.x,oz:eqGrp.position.z-vHit.z,moved:false};
+        ring.position.set(eqGrp.position.x,hs+.04,eqGrp.position.z);ring.visible=true;dom.style.cursor='grabbing';
+        return;
+      }
+      st.drag=true;st.lx=p.clientX;st.ly=p.clientY;dom.style.cursor='grabbing';
+    };
+    const mv=e=>{
+      const p=e.touches?e.touches[0]:e,st=stRef.current;
+      if(st.dragEq){
+        if(e.cancelable)e.preventDefault();
+        toRay(p);
+        if(rcPtr.ray.intersectPlane(eqPl,vHit)){
+          const nx=Math.max(-limX,Math.min(limX,Math.round((vHit.x+st.dragEq.ox)*10)/10));
+          const nz=Math.max(-limZ,Math.min(limZ,Math.round((vHit.z+st.dragEq.oz)*10)/10));
+          eqGrp.position.x=nx;eqGrp.position.z=nz;ring.position.set(nx,hs+.04,nz);st.dragEq.moved=true;
+        }
+        return;
+      }
+      if(st.drag){
+        st.rotY-=(p.clientX-st.lx)*.008;st.rotX=Math.max(-.45,Math.min(1.48,st.rotX+(p.clientY-st.ly)*.008));st.lx=p.clientX;st.ly=p.clientY;
+        return;
+      }
+      if(!e.touches&&e.target===dom){
+        toRay(p);dom.style.cursor=rcPtr.intersectObject(eqMesh,false).length?'move':'grab';
+      }
+    };
+    const upE=()=>{
+      const st=stRef.current;
+      if(st.dragEq){
+        const d=st.dragEq;st.dragEq=null;ring.visible=false;dom.style.cursor='grab';
+        if(d.moved&&cbRef.current.sw)cbRef.current.sw({eqX:String(eqGrp.position.x),eqZ:String(eqGrp.position.z)});
+      }
+      if(st.drag){st.drag=false;dom.style.cursor='grab'}
+    };
+    const wh=e=>{e.preventDefault();stRef.current.dist=Math.max(8,Math.min(140,stRef.current.dist+e.deltaY*.03))};
+    dom.addEventListener('mousedown',dn);window.addEventListener('mousemove',mv);window.addEventListener('mouseup',upE);
+    dom.addEventListener('touchstart',dn,{passive:false});dom.addEventListener('touchmove',mv,{passive:false});window.addEventListener('touchend',upE);
+    dom.addEventListener('wheel',wh,{passive:false});
+    return()=>{cancelAnimationFrame(raf);dom.removeEventListener('mousedown',dn);window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',upE);dom.removeEventListener('touchstart',dn);dom.removeEventListener('touchmove',mv);window.removeEventListener('touchend',upE);dom.removeEventListener('wheel',wh);ren.dispose()};
+  },[G.Lx,G.Ly,G.h,G.rl,G.hs,G.nPX,G.nPY,G.nr,G.nbj,shSoil,shWeld,shGpr,eqX,eqZ]);
+
+  const cap=()=>{if(stRef.current.ren)onCap(stRef.current.ren.domElement.toDataURL('image/png'))};
+  const dl=async()=>{if(!stRef.current.ren)return;const u=stRef.current.ren.domElement.toDataURL('image/png');onCap(u);const b=await (await fetch(u)).blob();await saveFile({filename:'render-malla-tierra-3d.png',data:b})};
+  const dDef=Math.max(18,Math.max(G.Lx||30,G.Ly||20)*1.45);
+
+  return html`<div className=${cx(card,'p-4 space-y-3')}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div className="text-sm font-semibold text-green-900">Diseño y Render 3D de la Malla de Tierra (Corte Subterráneo · IEEE 80)</div>
+        <div className="text-xs text-gray-500">Retícula de ${G.nPX} × ${G.nPY} conductores #${G.cs[0]} Cu desnudo a −${fmt(G.h,2)} m, ${G.nr} varillas Copperweld de ${G.rl} m y ${G.nbj} bajantes.</div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        ${hasEqMov&&html`<${Btn} onClick=${()=>sw({eqX:'0',eqZ:'0'})}>Centrar subestación<//>`}
+        <${Btn} c=${1} onClick=${cap}>Capturar Render para Memoria PDF<//>
+        <${Btn} onClick=${dl}>Descargar PNG<//>
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div className="flex flex-wrap gap-1.5">
+        <${Btn} onClick=${()=>setView(.48,.68,dDef)}>Perspectiva 3D<//>
+        <${Btn} onClick=${()=>setView(-.12,.55,dDef*.92)}>Corte Subterráneo<//>
+        <${Btn} onClick=${()=>setView(1.48,0,dDef*1.05)}>Vista Planta<//>
+        <${Btn} onClick=${()=>setView(.06,1.57,dDef)}>Vista Lateral<//>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-gray-700">
+        <label className="flex items-center gap-1"><input type="checkbox" checked=${shSoil} onChange=${e=>setShSoil(e.target.checked)}/> Suelo y grava</label>
+        <label className="flex items-center gap-1"><input type="checkbox" checked=${shWeld} onChange=${e=>setShWeld(e.target.checked)}/> Soldaduras (${G.welds})</label>
+        <label className="flex items-center gap-1"><input type="checkbox" checked=${shGpr} onChange=${e=>setShGpr(e.target.checked)}/> Mapa potencial (GPR)</label>
+      </div>
+    </div>
+    <div ref=${mount} className="w-full rounded-lg overflow-hidden border border-gray-300 cursor-grab active:cursor-grabbing" style=${{height:'390px'}}></div>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600">
+      <span className="flex items-center gap-1.5"><span className="w-3 h-1.5 rounded bg-amber-600 inline-block"></span>Malla Cu #${G.cs[0]} (−${fmt(G.h,2)} m)</span>
+      <span className="flex items-center gap-1.5"><span className="w-2 h-3 rounded bg-amber-800 inline-block"></span>Varillas Copperweld (${G.nr} × ${G.rl} m)</span>
+      <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block"></span>Soldadura exotérmica</span>
+      <span className="flex items-center gap-1.5"><span className="w-2 h-3 rounded bg-green-500 inline-block"></span>Bajantes (${G.nbj}) y registros</span>
+      <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded bg-sky-400/60 border border-sky-400 inline-block"></span>Equipo / Subestación (${fmt(eqX,1)}, ${fmt(eqZ,1)} m)</span>
+      <span className="ml-auto text-gray-400">Arrastra la subestación azul para moverla · Arrastra el fondo para rotar 360°</span>
+    </div>
+    ${g.renderImg&&html`<div className="text-xs text-green-800">✓ Vista 3D de la malla guardada lista para incrustarse en la Memoria de Cálculo PDF (Fracción VII.3).</div>`}
+  </div>`;
+}
 function Malla({s,RS,TR,ex,dp}){
   const g=ex.g,G=gridCalc(s,RS,TR,ex),N=X(ex,dp,'g'),sw=p=>dp({t:'ex',k:'g',p}),[am,setAm]=useState('');
   const auto=()=>{const r=gridAuto(s,RS,TR,ex);if(r.p.lx)sw(r.p);setAm(r.msg)};
@@ -1690,10 +2519,21 @@ function Malla({s,RS,TR,ex,dp}){
   const row=(a,b,c,ok)=>html`<tr key=${a} className="border-t border-gray-100"><td className="px-3 py-1.5">${a}</td><td className="px-3 py-1.5 font-mono">${b}</td><td className="px-3 py-1.5 font-mono">${c}</td><td className=${cx('px-3 py-1.5 text-xs',ok?'text-green-800':'text-red-700 font-medium')}>${ok?'✓ Cumple':'⚠ No cumple'}</td></tr>`;
   return html`<div className="space-y-4">
     <${Msg} ok=${G.ok}>${G.ok?'✓ La malla cumple: Rg '+fmt(G.Rg,2)+' Ω (máx. '+G.rlim+' Ω), tensión de contacto y de paso dentro de lo tolerable.':'⚠ La malla no cumple todo: '+[!G.okR&&'resistencia mayor al límite',!G.okT&&'tensión de contacto mayor a la tolerable',!G.okP&&'tensión de paso mayor a la tolerable'].filter(Boolean).join(', ')+'. Agrega varillas, reduce el espaciamiento, amplía la malla o mejora la capa superficial.'}<//>
+    <div className=${cx(card,'p-3.5 space-y-2 text-xs text-gray-700')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-semibold text-green-900">Método de cálculo de malla de tierras</div>
+        <select className=${cx(inp,'!w-auto text-xs font-medium')} value=${g.met||'sverak'} onChange=${ev=>sw({met:ev.target.value})}>
+          ${Object.entries(GRID_MET).map(([k,m])=>html`<option key=${k} value=${k}>${m.n}</option>`)}
+        </select>
+      </div>
+      <div className="leading-relaxed">${(GRID_MET[g.met||'sverak']||GRID_MET.sverak).desc}</div>
+    </div>
     <div className="flex flex-wrap items-center gap-3"><${Btn} c=${1} onClick=${auto}>Diseñar malla automáticamente<//><span className="text-xs text-gray-500">${am||'Busca el menor espaciamiento y número de varillas que cumpla Rg, contacto y paso; si no cabe en el área, indica la ampliación necesaria.'}</span></div>
+    <${Malla3D} G=${G} g=${g} sw=${sw} onCap=${img=>{sw({renderImg:img});setAm('✓ Render 3D de la malla capturado para la Memoria de Cálculo PDF.')}}/>
     <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
       <div className="sm:col-span-3 text-sm font-semibold text-green-900">Terreno y falla (Art. 250 · IEEE Std 80)</div>
-      <${Fld} l="Tipo de suelo (referencial)"><select className=${inp} value=${g.suelo} onChange=${e=>sw({suelo:e.target.value,rho:e.target.value})}>${SUELOS.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>${N('Resistividad aparente ρ (Ω·m)','rho')}${N('Tiempo de despeje de la falla (s)','tf','0.05')}
+      <${Fld} l="Tipo de suelo (referencial)"><select className=${inp} value=${g.suelo} onChange=${e=>sw({suelo:e.target.value,rho:e.target.value})}>${SUELOS.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>${N(g.met==='twolayer'?'Resistividad capa superior ρ1 (Ω·m)':'Resistividad aparente ρ (Ω·m)','rho')}${N('Tiempo de despeje de la falla (s)','tf','0.05')}
+      ${g.met==='twolayer'&&html`${N('Resistividad capa profunda ρ2 (Ω·m)','rho2')}${N('Espesor capa superior H (m)','H1','0.5')}<div className="text-xs text-sky-900 self-end">Factor reflexión K = <strong className="font-mono">${fmt(G.Kref,2)}</strong> · ρ aparente eq. = <strong className="font-mono">${fmt(G.rhoEff,1)} Ω·m</strong></div>`}
       ${N('Resistividad de la grava ρs (Ω·m)','rhos')}${N('Espesor de la grava hs (m)','hs','0.01')}${N('Factor de división de corriente Sf','sf','0.05')}
       ${N('Corriente de falla a tierra Ig (kA, vacío = Icc 1F-T del nodo 0: '+fmt(G.ic?G.ic.Ig/1000:0,2)+')','ig','0.1')}
       <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Geometría de la malla y electrodos</div>
@@ -1701,7 +2541,7 @@ function Malla({s,RS,TR,ex,dp}){
       ${N('Número de varillas (vacío = '+G.nr+' sugeridas)','nr')}${Sl('Longitud de varilla','rl',[['2.4','2.4 m (8 ft)'],['3','3.0 m (10 ft)'],['3.66','3.66 m (12 ft)']])}${Sl('Diámetro de varilla Copperweld','rd',[['1/2','1/2 pulg'],['5/8','5/8 pulg'],['3/4','3/4 pulg']])}
       ${Sl('Resistencia máxima de la malla','rlim',[['5','5 Ω (general)'],['2','2 Ω (subestaciones industriales o especiales)']])}${N('Bajantes a equipos (cantidad, 3 m c/u)','baj')}</div>
     <div className="grid sm:grid-cols-4 gap-3">
-      <${Stat} l="Resistencia de la malla Rg" v=${fmt(G.Rg,2)} u="Ω" sub=${'Límite '+G.rlim+' Ω (Sverak)'}/><${Stat} l="Elevación de potencial GPR" v=${fmt(G.GPR,0)} u="V" sub=${'IG = '+fmt(G.IG/1000,2)+' kA (Df '+fmt(G.Df,3)+')'}/>
+      <${Stat} l="Resistencia de la malla Rg" v=${fmt(G.Rg,2)} u="Ω" sub=${'Límite '+G.rlim+' Ω ('+(G.met==='schwarz'?'Schwarz · R1='+fmt(G.R1,2)+', R2='+fmt(G.R2,2)+' Ω':G.met==='twolayer'?'2 Capas · ρa='+fmt(G.rhoEff,0)+' Ω·m':'Sverak')+')'}/><${Stat} l="Elevación de potencial GPR" v=${fmt(G.GPR,0)} u="V" sub=${'IG = '+fmt(G.IG/1000,2)+' kA (Df '+fmt(G.Df,3)+')'}/>
       <${Stat} l="Conductor de la malla" v=${'#'+G.cs[0]} u="Cu desnudo" sub=${'Mín. por falla '+fmt(G.Amm,1)+' mm² · Tabla 250-66: #'+G.t66[0]}/><${Stat} l="Cable total de la malla" v=${fmt(G.Lc,0)} u="m" sub=${G.nPX+' × '+G.nPY+' conductores · +'+fmt(G.Lbj,0)+' m de bajantes'}/>
       <${Stat} l="Varillas" v=${G.nr} u=${'× '+G.rl+' m'} sub=${'Longitud enterrada '+fmt(G.LR,0)+' m'}/><${Stat} l="Área de la malla" v=${fmt(G.A,0)} u="m²" sub=${'Perímetro '+fmt(G.Lp,0)+' m'}/><${Stat} l="Factor Cs de la capa" v=${fmt(G.Cs,3)} u=""/><${Stat} l="Soldaduras exotérmicas" v=${G.welds} u="pza"/></div>
     <div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Tensiones calculadas contra tolerables (personas de 50 y 70 kg)</div>
@@ -1733,87 +2573,438 @@ function Ups({s,RS,ex,dp}){
       <${Stat} l="Planta comercial" v=${U.kg} u="kVA" sub=${'Requerida '+fmt(U.req)+' kVA · '+fmt(U.kw,0)+' kW'}/><${Stat} l="Corriente de la planta" v=${fmt(U.Ig,0)} u="A" sub=${U.mm?'Arranque mayor: '+U.mm.nombre+' ('+fmt(U.sk,1)+' kVA)':''}/></div>
     <${Inc} ex=${ex} dp=${dp} k="u"/></div>`;
 }
-function Fv3D({V,f,onCap}){
-  const mount=useRef(null),stRef=useRef({rotY:.65,rotX:.55,dist:26,drag:false,lx:0,ly:0,cam:null,ren:null});
+function sunPos(latDeg,doy,hr){
+  const rad=Math.PI/180,phi=(+latDeg||25.8)*rad;
+  const dec=23.45*rad*Math.sin(2*Math.PI*(284+doy)/365);
+  const H=(hr-12)*15*rad;
+  const sinA=Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(H);
+  const alt=Math.asin(Math.max(-1,Math.min(1,sinA)));
+  const cosA=Math.cos(alt);
+  let cosAz=cosA>1e-5?(Math.sin(dec)-Math.sin(alt)*Math.sin(phi))/(cosA*Math.cos(phi)):0;
+  cosAz=Math.max(-1,Math.min(1,cosAz));
+  let az=Math.acos(cosAz);
+  if(H>0)az=2*Math.PI-az;
+  return{alt,az,altDeg:alt/rad,azDeg:az/rad,x:Math.cos(alt)*Math.sin(az),y:Math.sin(alt),z:-Math.cos(alt)*Math.cos(az)};
+}
+const SUN_DATES=[['355','Solsticio Invierno (21 Dic)'],['80','Equinoccio (21 Mar / Sep)'],['172','Solsticio Verano (21 Jun)'],['15','Enero'],['46','Febrero'],['74','Marzo'],['105','Abril'],['135','Mayo'],['166','Junio'],['196','Julio'],['227','Agosto'],['258','Septiembre'],['288','Octubre'],['319','Noviembre'],['349','Diciembre']];
+const OBS_DEF={
+  arbol:{tipo:'arbol',nombre:'Árbol',base:'suelo',w:4.5,d:4.5,h:8.5,rot:0},
+  casa:{tipo:'casa',nombre:'Casa vecina',base:'suelo',w:8,d:7,h:6.5,rot:0},
+  muro:{tipo:'muro',nombre:'Muro / Edificio',base:'suelo',w:6,d:2,h:7,rot:0},
+  tinaco:{tipo:'tinaco',nombre:'Tinaco',base:'azotea',w:1.3,d:1.3,h:2.2,rot:0},
+  poste:{tipo:'poste',nombre:'Poste / Antena',base:'suelo',w:0.4,d:0.4,h:10,rot:0}
+};
+const fmtHr=h=>{const hh=Math.floor(h),mm=Math.round((h-hh)*60);return String(hh).padStart(2,'0')+':'+String(mm%60).padStart(2,'0')};
+
+function Fv3D({V,f,sw,onCap}){
+  const mount=useRef(null),stRef=useRef({rotY:.62,rotX:.52,dist:30,drag:false,dragObs:null,dragPan:null,lx:0,ly:0,cam:null,ren:null,scene:null,sunL:null,ambL:null,hemiL:null,sunM:null,arcL:null,panels:[],occs:[],obsMeshes:[],panMeshes:[],obsMap:{},ring:null,sp:null,R:34});
+  const cbRef=useRef({});
+  const [hora,setHora]=useState(10.5),[doy,setDoy]=useState('355'),[play,setPlay]=useState(false),[hiSh,setHiSh]=useState(true),[moveGrp,setMoveGrp]=useState(false);
+  const [tel,setTel]=useState({alt:0,az:180,sh:0,tot:0});
+  const obs=Array.isArray(f.obs)?f.obs:[],panPos=(f.panPos&&typeof f.panPos==='object')?f.panPos:{};
+  const obsKey=JSON.stringify(obs),panKey=JSON.stringify(panPos),hasPanMov=Object.keys(panPos).length>0;
   const setView=(rx,ry,d)=>{const st=stRef.current;st.rotX=rx;st.rotY=ry;if(d)st.dist=d};
+
+  const addObs=tp=>{
+    const b=OBS_DEF[tp]||OBS_DEF.arbol,n=obs.length,L=V.lsup||20,A=V.asup||12;
+    let x=0,z=0;
+    if(tp==='arbol'){x=Math.round((L/2+3.5+(n%3)*2)*10)/10;z=Math.round((A/2+2-(n%4)*3)*10)/10}
+    else if(tp==='casa'){x=Math.round((-L/2-5.5)*10)/10;z=Math.round(((n%3)-1)*6*10)/10}
+    else if(tp==='muro'){x=0;z=Math.round((A/2+3+(n%2)*2)*10)/10}
+    else if(tp==='tinaco'){x=Math.round((-L/2+1.8+(n%3)*2)*10)/10;z=Math.round((-A/2+1.8)*10)/10}
+    else{x=Math.round((L/2+2)*10)/10;z=Math.round((A/2+1.5)*10)/10}
+    const id=Date.now()+Math.floor(Math.random()*1000);
+    sw({obs:[...obs,{...b,id,x,z}]});
+  };
+  const updObs=(id,p)=>sw({obs:obs.map(o=>o.id===id?{...o,...p}:o)});
+  const delObs=id=>sw({obs:obs.filter(o=>o.id!==id)});
+  const updPanPos=patch=>sw({panPos:{...panPos,...patch}});
+  cbRef.current={updObs,updPanPos,hiSh,setTel,moveGrp};
+
+  useEffect(()=>{
+    if(!play)return;
+    const iv=setInterval(()=>setHora(h=>{const nx=h+.12;return nx>18.5?5.8:nx}),65);
+    return()=>clearInterval(iv);
+  },[play]);
+
   useEffect(()=>{
     const el=mount.current;if(!el||!window.THREE)return;
-    const T=window.THREE,W=el.clientWidth||640,H=340;
-    const scene=new T.Scene();scene.background=new T.Color(0x0d1530);
-    const cam=new T.PerspectiveCamera(42,W/H,.1,500);
+    const T=window.THREE,W=el.clientWidth||640,H=400;
+    const scene=new T.Scene();scene.background=new T.Color(0x87b8e8);
+    const cam=new T.PerspectiveCamera(42,W/H,.2,400);
     const ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
     ren.setSize(W,H);ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
     el.innerHTML='';el.appendChild(ren.domElement);
-    stRef.current.cam=cam;stRef.current.ren=ren;
 
-    scene.add(new T.AmbientLight(0xffffff,.72));
-    const dir=new T.DirectionalLight(0xfff4e0,.95);dir.position.set(18,28,22);scene.add(dir);
-    scene.add(new T.GridHelper(60,30,0x293762,0x18234a));
+    const ambL=new T.AmbientLight(0xffffff,.38);scene.add(ambL);
+    const hemiL=new T.HemisphereLight(0xdbeafe,0x475569,.42);scene.add(hemiL);
+    const sunL=new T.DirectionalLight(0xfff7e6,1.25);sunL.castShadow=true;
+    sunL.shadow.mapSize.width=2048;sunL.shadow.mapSize.height=2048;
+    const L=V.lsup||20,A=V.asup||12,pr=V.pretil||0,hEd=V.hEdif||3.2;
+    const dS=Math.max(L,A,30)*1.15;
+    sunL.shadow.camera.left=-dS;sunL.shadow.camera.right=dS;sunL.shadow.camera.top=dS;sunL.shadow.camera.bottom=-dS;
+    sunL.shadow.camera.near=1;sunL.shadow.camera.far=160;sunL.shadow.bias=-.0008;sunL.shadow.normalBias=.04;
+    scene.add(sunL);scene.add(sunL.target);
 
-    const L=V.lsup,A=V.asup,pr=V.pretil;
-    const roof=new T.Mesh(new T.BoxGeometry(L,.3,A),new T.MeshStandardMaterial({color:0x64748b,roughness:.85}));
-    roof.position.y=-.15;scene.add(roof);
+    /* Terreno y grilla */
+    const gnd=new T.Mesh(new T.PlaneGeometry(140,140),new T.MeshStandardMaterial({color:0x6b845e,roughness:.95}));
+    gnd.rotation.x=-Math.PI/2;gnd.position.y=-hEd;gnd.receiveShadow=true;scene.add(gnd);
+    const grd=new T.GridHelper(100,50,0x4c6142,0x59704e);grd.position.y=-hEd+.02;scene.add(grd);
+
+    /* Edificio principal y azotea */
+    const bldg=new T.Mesh(new T.BoxGeometry(L,hEd,A),new T.MeshStandardMaterial({color:0xdce3ec,roughness:.85}));
+    bldg.position.y=-hEd/2-.15;bldg.castShadow=true;bldg.receiveShadow=true;scene.add(bldg);
+    const roof=new T.Mesh(new T.BoxGeometry(L+.2,.3,A+.2),new T.MeshStandardMaterial({color:0x7c8a9b,roughness:.85}));
+    roof.position.y=-.15;roof.castShadow=true;roof.receiveShadow=true;scene.add(roof);
+
+    const occs=[];
     if(pr>0){
       const pm=new T.MeshStandardMaterial({color:0x94a3b8,roughness:.8});
-      const w1=new T.Mesh(new T.BoxGeometry(L,pr,.2),pm);w1.position.set(0,pr/2,A/2);scene.add(w1);
-      const w2=new T.Mesh(new T.BoxGeometry(L,pr,.2),pm);w2.position.set(0,pr/2,-A/2);scene.add(w2);
-      const w3=new T.Mesh(new T.BoxGeometry(.2,pr,A),pm);w3.position.set(L/2,pr/2,0);scene.add(w3);
-      const w4=new T.Mesh(new T.BoxGeometry(.2,pr,A),pm);w4.position.set(-L/2,pr/2,0);scene.add(w4);
+      [[L,pr,.22,0,pr/2,A/2],[L,pr,.22,0,pr/2,-A/2],[.22,pr,A,L/2,pr/2,0],[.22,pr,A,-L/2,pr/2,0]].forEach(b=>{
+        const m=new T.Mesh(new T.BoxGeometry(b[0],b[1],b[2]),pm);m.position.set(b[3],b[4],b[5]);m.castShadow=true;m.receiveShadow=true;scene.add(m);occs.push(m);
+      });
     }
 
+    /* Rosa de los vientos (N, S, E, O) */
+    const mkLbl=(txt,col)=>{
+      const c=document.createElement('canvas');c.width=96;c.height=96;const x=c.getContext('2d');
+      x.fillStyle='rgba(15,23,42,0.78)';x.beginPath();x.arc(48,48,38,0,Math.PI*2);x.fill();
+      x.strokeStyle=col;x.lineWidth=4;x.stroke();
+      x.fillStyle='#fff';x.font='bold 42px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,48,51);
+      const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true}));sp.scale.set(2.4,2.4,1);return sp;
+    };
+    const rC=Math.max(L,A)/2+3.5;
+    [['N',0,-rC,'#ef4444'],['S',0,rC,'#f59e0b'],['E',rC,0,'#38bdf8'],['O',-rC,0,'#a78bfa']].forEach(([t,cx,cz,col])=>{
+      const sp=mkLbl(t,col);sp.position.set(cx,-hEd+1.4,cz);scene.add(sp);
+    });
+
+    /* Paneles solares (arrastrables individualmente o en bloque sobre la azotea) */
     const th=(V.incl||26)*Math.PI/180,pGeo=new T.BoxGeometry(V.wMod*.96,.05,V.hMod*.96);
-    const pMat=new T.MeshStandardMaterial({color:0x1e3a8a,metalness:.35,roughness:.25});
-    const fMat=new T.MeshStandardMaterial({color:0xe2e8f0,metalness:.7,roughness:.3});
+    const fMat=new T.MeshStandardMaterial({color:0xe2e8f0,metalness:.65,roughness:.3});
     const mg=+f.margen||1,xStart=-L/2+mg+V.wMod/2,zStart=-A/2+mg+(V.hMod*Math.cos(th))/2;
-    let drawn=0;
+    const panels=[],panMeshes=[];let drawn=0;
     for(let r=0;r<V.filas&&drawn<V.pan;r++){
       for(let c=0;c<V.cols&&drawn<V.pan;c++){
-        const grp=new T.Group();
-        const pan=new T.Mesh(pGeo,pMat);pan.rotation.x=th;grp.add(pan);
+        const idx=drawn,grp=new T.Group();
+        const pMat=new T.MeshStandardMaterial({color:0x1e3a8a,metalness:.3,roughness:.28});
+        const pan=new T.Mesh(pGeo,pMat);pan.rotation.x=th;pan.castShadow=true;pan.receiveShadow=true;pan.userData.panIdx=idx;grp.add(pan);panMeshes.push(pan);
         const hRear=V.hMod*Math.sin(th)+.15;
         const leg=new T.Mesh(new T.BoxGeometry(.06,hRear,.06),fMat);
-        leg.position.set(0,hRear/2-.15,-(V.hMod*Math.cos(th))/2+.08);grp.add(leg);
+        leg.position.set(0,hRear/2-.15,-(V.hMod*Math.cos(th))/2+.08);leg.castShadow=true;leg.userData.panIdx=idx;grp.add(leg);panMeshes.push(leg);
         if(f.orient==='Norte')grp.rotation.y=Math.PI;
         else if(f.orient==='Este-Oeste')grp.rotation.y=c%2?Math.PI/2:-Math.PI/2;
-        grp.position.set(xStart+c*V.wMod,.22+(V.hMod*Math.sin(th))/2,zStart+r*V.pitch);
-        scene.add(grp);drawn++;
+        const ov=panPos[idx];
+        const px=ov&&ov.x!=null?+ov.x:(xStart+c*V.wMod),py=.22+(V.hMod*Math.sin(th))/2,pz=ov&&ov.z!=null?+ov.z:(zStart+r*V.pitch);
+        grp.position.set(px,py,pz);scene.add(grp);
+        panels.push({idx,grp,mat:pMat,py,pos:new T.Vector3(px,py+.08,pz)});drawn++;
       }
     }
+
+    /* Obstáculos del entorno (árboles, casas, muros, tinacos, postes) — arrastrables con el cursor */
+    const obsMeshes=[],obsMap={};
+    const addMesh=(g,m,x,y,z,oid)=>{m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.obsId=oid;g.add(m);occs.push(m);obsMeshes.push(m)};
+    obs.forEach(o=>{
+      const g=new T.Group(),y0=o.base==='azotea'?0:-hEd,w=Math.max(.3,+o.w||3),d=Math.max(.3,+o.d||w),h=Math.max(.5,+o.h||5);
+      if(o.tipo==='arbol'){
+        const trH=h*.42,trR=Math.max(.15,w*.11);
+        addMesh(g,new T.Mesh(new T.CylinderGeometry(trR*.75,trR,trH,10),new T.MeshStandardMaterial({color:0x6b4423,roughness:.9})),0,trH/2,0,o.id);
+        const crR=w*.48,crY=trH+(h-trH)*.45;
+        const fm1=new T.MeshStandardMaterial({color:0x2d6a3e,roughness:.85}),fm2=new T.MeshStandardMaterial({color:0x3a7d4c,roughness:.85});
+        addMesh(g,new T.Mesh(new T.DodecahedronGeometry(crR,1),fm1),0,crY,0,o.id);
+        addMesh(g,new T.Mesh(new T.DodecahedronGeometry(crR*.72,1),fm2),crR*.42,crY-crR*.15,crR*.22,o.id);
+        addMesh(g,new T.Mesh(new T.DodecahedronGeometry(crR*.68,1),fm2),-crR*.38,crY-crR*.1,-crR*.22,o.id);
+        addMesh(g,new T.Mesh(new T.DodecahedronGeometry(crR*.6,1),fm1),0,h-crR*.55,0,o.id);
+      }else if(o.tipo==='casa'){
+        const bh=h*.72,rh=h*.28;
+        addMesh(g,new T.Mesh(new T.BoxGeometry(w,bh,d),new T.MeshStandardMaterial({color:0xe6dcc8,roughness:.85})),0,bh/2,0,o.id);
+        const rf=new T.Mesh(new T.ConeGeometry(Math.hypot(w,d)*.54,rh,4),new T.MeshStandardMaterial({color:0x9e4c36,roughness:.8}));
+        rf.rotation.y=Math.PI/4;addMesh(g,rf,0,bh+rh/2,0,o.id);
+        const wm=new T.MeshStandardMaterial({color:0x334155,roughness:.3,metalness:.4});
+        [-w*.25,w*.25].forEach(wx=>{const win=new T.Mesh(new T.BoxGeometry(w*.18,bh*.28,.08),wm);win.position.set(wx,bh*.55,d/2+.02);win.userData.obsId=o.id;g.add(win);obsMeshes.push(win)});
+      }else if(o.tipo==='tinaco'){
+        const sh=h*.35,th2=h*.65,r=w/2;
+        addMesh(g,new T.Mesh(new T.BoxGeometry(w*.85,sh,w*.85),new T.MeshStandardMaterial({color:0x64748b,roughness:.8})),0,sh/2,0,o.id);
+        addMesh(g,new T.Mesh(new T.CylinderGeometry(r,r,th2,16),new T.MeshStandardMaterial({color:0x1e293b,roughness:.6})),0,sh+th2/2,0,o.id);
+      }else if(o.tipo==='poste'){
+        addMesh(g,new T.Mesh(new T.CylinderGeometry(w*.4,w*.5,h,10),new T.MeshStandardMaterial({color:0x64748b,metalness:.5,roughness:.5})),0,h/2,0,o.id);
+      }else{
+        addMesh(g,new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:0x94a3b8,roughness:.85})),0,h/2,0,o.id);
+      }
+      g.position.set(+o.x||0,y0,+o.z||0);g.rotation.y=(+o.rot||0)*Math.PI/180;
+      scene.add(g);
+      obsMap[o.id]={grp:g,y0,r:Math.max(w,d)*.65};
+    });
+
+    /* Aro guía al arrastrar un obstáculo */
+    const ring=new T.Mesh(new T.RingGeometry(.85,1.08,32),new T.MeshBasicMaterial({color:0xf59e0b,side:T.DoubleSide,transparent:true,opacity:.9}));
+    ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);
+
+    /* Esfera del Sol y arco de trayectoria solar */
+    const sunM=new T.Mesh(new T.SphereGeometry(1.3,20,20),new T.MeshBasicMaterial({color:0xfde047}));
+    scene.add(sunM);
+    const arcGeo=new T.BufferGeometry(),arcMat=new T.LineBasicMaterial({color:0xfbbf24,transparent:true,opacity:.75});
+    const arcL=new T.Line(arcGeo,arcMat);scene.add(arcL);
+
+    const R=Math.max(L,A,28)*1.15;
+    Object.assign(stRef.current,{cam,ren,scene,sunL,ambL,hemiL,sunM,arcL,panels,occs,obsMeshes,panMeshes,obsMap,ring,R,dragObs:null,dragPan:null});
 
     let raf=0;
     const tick=()=>{
       const st=stRef.current;
       cam.position.x=st.dist*Math.sin(st.rotY)*Math.cos(st.rotX);
-      cam.position.y=Math.max(1.5,st.dist*Math.sin(st.rotX));
+      cam.position.y=Math.max(1.2,st.dist*Math.sin(st.rotX));
       cam.position.z=st.dist*Math.cos(st.rotY)*Math.cos(st.rotX);
       cam.lookAt(0,0,0);ren.render(scene,cam);raf=requestAnimationFrame(tick);
     };
     tick();
-    const dn=e=>{const p=e.touches?e.touches[0]:e;stRef.current.drag=true;stRef.current.lx=p.clientX;stRef.current.ly=p.clientY};
-    const mv=e=>{if(!stRef.current.drag)return;const p=e.touches?e.touches[0]:e;stRef.current.rotY-=(p.clientX-stRef.current.lx)*.008;stRef.current.rotX=Math.max(.12,Math.min(1.48,stRef.current.rotX+(p.clientY-stRef.current.ly)*.008));stRef.current.lx=p.clientX;stRef.current.ly=p.clientY};
-    const upE=()=>{stRef.current.drag=false};
-    const wh=e=>{e.preventDefault();stRef.current.dist=Math.max(8,Math.min(80,stRef.current.dist+e.deltaY*.02))};
-    const dom=ren.domElement;
+
+    const dom=ren.domElement,rcPtr=new T.Raycaster(),vHit=new T.Vector3(),ndc=new T.Vector2();
+    const toRay=p=>{const r=dom.getBoundingClientRect();ndc.set(((p.clientX-r.left)/r.width)*2-1,-((p.clientY-r.top)/r.height)*2+1);rcPtr.setFromCamera(ndc,cam)};
+    const pickTargets=st=>st.obsMeshes.concat(st.panMeshes);
+    const reShade=()=>{
+      const st=stRef.current,sp=st.sp,cb=cbRef.current;
+      if(!sp||!st.panels.length)return;
+      let sh=0;const tot=st.panels.length;
+      if(sp.altDeg>0){
+        const dir=new T.Vector3(sp.x,sp.y,sp.z).normalize(),rc=new T.Raycaster();
+        scene.updateMatrixWorld(true);
+        st.panels.forEach(p=>{rc.set(p.pos,dir);const hit=st.occs.length?rc.intersectObjects(st.occs,false).length>0:false;if(hit)sh++;p.mat.emissive.setHex(hit&&cb.hiSh?0x7c2d12:0x000000)});
+      }
+      cb.setTel&&cb.setTel({alt:sp.altDeg,az:sp.azDeg,sh,tot});
+    };
+    const limX=Math.max(.5,L/2-V.wMod/2-.15),limZ=Math.max(.5,A/2-(V.hMod*Math.cos(th))/2-.15);
+    const dn=e=>{
+      const p=e.touches?e.touches[0]:e,st=stRef.current;
+      toRay(p);
+      const tgs=pickTargets(st),hits=tgs.length?rcPtr.intersectObjects(tgs,false):[];
+      if(hits.length){
+        const ud=hits[0].object.userData;
+        if(ud.obsId!=null){
+          const info=st.obsMap[ud.obsId];
+          if(info){
+            const pl=new T.Plane(new T.Vector3(0,1,0),-info.y0);
+            if(rcPtr.ray.intersectPlane(pl,vHit)){
+              if(e.cancelable)e.preventDefault();
+              st.dragObs={id:ud.obsId,grp:info.grp,y0:info.y0,pl,ox:info.grp.position.x-vHit.x,oz:info.grp.position.z-vHit.z,moved:false};
+              ring.material.color.setHex(0xf59e0b);ring.scale.set(info.r,info.r,1);ring.position.set(info.grp.position.x,info.y0+.06,info.grp.position.z);ring.visible=true;
+              dom.style.cursor='grabbing';
+              return;
+            }
+          }
+        }else if(ud.panIdx!=null){
+          const pm=st.panels[ud.panIdx];
+          if(pm){
+            const pl=new T.Plane(new T.Vector3(0,1,0),0);
+            if(rcPtr.ray.intersectPlane(pl,vHit)){
+              if(e.cancelable)e.preventDefault();
+              const all=!!cbRef.current.moveGrp;
+              st.dragPan={idx:ud.panIdx,all,pl,sx:vHit.x,sz:vHit.z,init:st.panels.map(q=>({x:q.grp.position.x,z:q.grp.position.z})),moved:false};
+              ring.material.color.setHex(0x38bdf8);ring.scale.set(Math.max(V.wMod,V.hMod)*.65,Math.max(V.wMod,V.hMod)*.65,1);ring.position.set(pm.grp.position.x,.06,pm.grp.position.z);ring.visible=true;
+              dom.style.cursor='grabbing';
+              return;
+            }
+          }
+        }
+      }
+      st.drag=true;st.lx=p.clientX;st.ly=p.clientY;dom.style.cursor='grabbing';
+    };
+    const mv=e=>{
+      const p=e.touches?e.touches[0]:e,st=stRef.current;
+      if(st.dragObs){
+        if(e.cancelable)e.preventDefault();
+        toRay(p);
+        if(rcPtr.ray.intersectPlane(st.dragObs.pl,vHit)){
+          const nx=Math.max(-55,Math.min(55,Math.round((vHit.x+st.dragObs.ox)*10)/10));
+          const nz=Math.max(-55,Math.min(55,Math.round((vHit.z+st.dragObs.oz)*10)/10));
+          st.dragObs.grp.position.x=nx;st.dragObs.grp.position.z=nz;st.dragObs.moved=true;
+          ring.position.set(nx,st.dragObs.y0+.06,nz);
+          reShade();
+        }
+        return;
+      }
+      if(st.dragPan){
+        if(e.cancelable)e.preventDefault();
+        toRay(p);
+        if(rcPtr.ray.intersectPlane(st.dragPan.pl,vHit)){
+          const dx=vHit.x-st.dragPan.sx,dz=vHit.z-st.dragPan.sz;
+          if(st.dragPan.all){
+            st.panels.forEach((q,i)=>{
+              const b=st.dragPan.init[i];
+              const nx=Math.max(-limX,Math.min(limX,Math.round((b.x+dx)*100)/100));
+              const nz=Math.max(-limZ,Math.min(limZ,Math.round((b.z+dz)*100)/100));
+              q.grp.position.x=nx;q.grp.position.z=nz;q.pos.set(nx,q.py+.08,nz);
+            });
+            const pm=st.panels[st.dragPan.idx];ring.position.set(pm.grp.position.x,.06,pm.grp.position.z);
+          }else{
+            const q=st.panels[st.dragPan.idx],b=st.dragPan.init[st.dragPan.idx];
+            const nx=Math.max(-limX,Math.min(limX,Math.round((b.x+dx)*100)/100));
+            const nz=Math.max(-limZ,Math.min(limZ,Math.round((b.z+dz)*100)/100));
+            q.grp.position.x=nx;q.grp.position.z=nz;q.pos.set(nx,q.py+.08,nz);
+            ring.position.set(nx,.06,nz);
+          }
+          st.dragPan.moved=true;
+          reShade();
+        }
+        return;
+      }
+      if(st.drag){
+        st.rotY-=(p.clientX-st.lx)*.008;st.rotX=Math.max(.1,Math.min(1.48,st.rotX+(p.clientY-st.ly)*.008));st.lx=p.clientX;st.ly=p.clientY;
+        return;
+      }
+      if(!e.touches&&e.target===dom){
+        toRay(p);
+        const tgs=pickTargets(st);
+        dom.style.cursor=(tgs.length&&rcPtr.intersectObjects(tgs,false).length)?'move':'grab';
+      }
+    };
+    const upE=()=>{
+      const st=stRef.current;
+      if(st.dragObs){
+        const d=st.dragObs;st.dragObs=null;ring.visible=false;dom.style.cursor='grab';
+        if(d.moved&&cbRef.current.updObs){
+          cbRef.current.updObs(d.id,{x:String(d.grp.position.x),z:String(d.grp.position.z)});
+        }
+      }
+      if(st.dragPan){
+        const d=st.dragPan;st.dragPan=null;ring.visible=false;dom.style.cursor='grab';
+        if(d.moved&&cbRef.current.updPanPos){
+          const patch={};
+          if(d.all){st.panels.forEach(q=>{patch[q.idx]={x:q.grp.position.x,z:q.grp.position.z}})}
+          else{const q=st.panels[d.idx];patch[q.idx]={x:q.grp.position.x,z:q.grp.position.z}}
+          cbRef.current.updPanPos(patch);
+        }
+      }
+      if(st.drag){st.drag=false;dom.style.cursor='grab'}
+    };
+    const wh=e=>{e.preventDefault();stRef.current.dist=Math.max(10,Math.min(95,stRef.current.dist+e.deltaY*.025))};
     dom.addEventListener('mousedown',dn);window.addEventListener('mousemove',mv);window.addEventListener('mouseup',upE);
-    dom.addEventListener('touchstart',dn,{passive:true});dom.addEventListener('touchmove',mv,{passive:true});window.addEventListener('touchend',upE);
+    dom.addEventListener('touchstart',dn,{passive:false});dom.addEventListener('touchmove',mv,{passive:false});window.addEventListener('touchend',upE);
     dom.addEventListener('wheel',wh,{passive:false});
     return()=>{cancelAnimationFrame(raf);dom.removeEventListener('mousedown',dn);window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',upE);dom.removeEventListener('touchstart',dn);dom.removeEventListener('touchmove',mv);window.removeEventListener('touchend',upE);dom.removeEventListener('wheel',wh);ren.dispose()};
-  },[V.lsup,V.asup,V.pretil,V.incl,V.hMod,V.wMod,V.pitch,f.margen,f.orient,V.pan,V.filas,V.cols]);
+  },[V.lsup,V.asup,V.pretil,V.hEdif,V.incl,V.hMod,V.wMod,V.pitch,f.margen,f.orient,V.pan,V.filas,V.cols,obsKey,panKey]);
+
+  /* Actualización ligera del Sol, cielo, arco solar y sombreado por raycasting */
+  useEffect(()=>{
+    const st=stRef.current,T=window.THREE;
+    if(!st.scene||!st.sunL||!T)return;
+    const lat=+f.lat||25.8,d=+doy||355,R=st.R||34;
+    const sp=sunPos(lat,d,hora);st.sp=sp;
+    /* Arco solar del día */
+    const pts=[];
+    for(let h=5;h<=19.5;h+=.25){const p=sunPos(lat,d,h);if(p.altDeg>0)pts.push(new T.Vector3(p.x*R,p.y*R,p.z*R))}
+    st.arcL.geometry.dispose();st.arcL.geometry=new T.BufferGeometry().setFromPoints(pts);
+
+    /* Posición de luz y color de cielo según elevación solar */
+    const upS=sp.altDeg>0;
+    st.sunM.visible=upS;
+    if(upS){
+      st.sunM.position.set(sp.x*R,sp.y*R,sp.z*R);
+      st.sunL.position.set(sp.x*R*1.4,Math.max(1.5,sp.y*R*1.4),sp.z*R*1.4);
+      const k=Math.min(1,sp.altDeg/35);
+      st.sunL.intensity=.35+1.05*k;
+      st.sunL.color.setRGB(1,.72+.26*k,.45+.48*k);
+      st.ambL.intensity=.22+.24*k;
+      st.scene.background.setRGB(.18+.36*k,.28+.46*k,.45+.48*k);
+    }else{
+      st.sunL.intensity=0;st.ambL.intensity=.18;st.scene.background.setHex(0x0f172a);
+    }
+
+    /* Análisis de sombreado real por raycasting desde cada módulo hacia el Sol */
+    let sh=0;const tot=st.panels.length;
+    if(upS&&tot>0){
+      const dir=new T.Vector3(sp.x,sp.y,sp.z).normalize(),rc=new T.Raycaster();
+      st.scene.updateMatrixWorld(true);
+      st.panels.forEach(p=>{
+        rc.set(p.pos,dir);
+        const hit=st.occs.length?rc.intersectObjects(st.occs,false).length>0:false;
+        if(hit)sh++;
+        p.mat.emissive.setHex(hit&&hiSh?0x7c2d12:0x000000);
+      });
+    }else{
+      st.panels.forEach(p=>p.mat.emissive.setHex(0x000000));
+    }
+    setTel({alt:sp.altDeg,az:sp.azDeg,sh,tot});
+  },[hora,doy,f.lat,hiSh,obsKey,panKey,V.lsup,V.asup,V.pretil,V.hEdif,V.incl,V.pan,V.filas,V.cols]);
 
   const cap=()=>{if(stRef.current.ren){onCap(stRef.current.ren.domElement.toDataURL('image/png'))}};
   const dl=async()=>{if(!stRef.current.ren)return;const u=stRef.current.ren.domElement.toDataURL('image/png');onCap(u);const b=await (await fetch(u)).blob();await saveFile({filename:'render-fotovoltaico-3d.png',data:b})};
-  return html`<div className="space-y-2">
+  const shPct=tel.tot?Math.round(tel.sh/tel.tot*100):0;
+
+  return html`<div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap gap-1.5">
-        <${Btn} onClick=${()=>setView(.55,.65,26)}>Perspectiva 3D<//>
-        <${Btn} onClick=${()=>setView(1.48,0,28)}>Vista Planta<//>
-        <${Btn} onClick=${()=>setView(.18,1.57,26)}>Vista Lateral<//>
+        <${Btn} onClick=${()=>setView(.52,.62,30)}>Perspectiva 3D<//>
+        <${Btn} onClick=${()=>setView(1.48,0,34)}>Vista Planta<//>
+        <${Btn} onClick=${()=>setView(.18,1.57,30)}>Vista Lateral<//>
+        <${Btn} onClick=${()=>setView(.45,2.5,32)}>Vista Sur<//>
       </div>
-      <${Btn} c=${1} onClick=${cap}>Capturar Render para Memoria PDF<//>
-      <${Btn} onClick=${dl}>Descargar imagen PNG<//>
+      <div className="flex flex-wrap gap-1.5">
+        <${Btn} c=${moveGrp?1:0} onClick=${()=>setMoveGrp(m=>!m)}>${moveGrp?'Arrastrar: Arreglo completo':'Arrastrar: Módulo individual'}<//>
+        ${hasPanMov&&html`<${Btn} onClick=${()=>sw({panPos:{}})}>Restablecer módulos<//>`}
+        <${Btn} c=${1} onClick=${cap}>Capturar Render para Memoria PDF<//>
+        <${Btn} onClick=${dl}>Descargar PNG<//>
+      </div>
     </div>
-    <div ref=${mount} className="w-full rounded-lg overflow-hidden border border-gray-300 cursor-grab active:cursor-grabbing" style=${{height:'340px'}}></div>
-    <div className="text-xs text-gray-500">Arrastra con el ratón o dedo para rotar 360° y usa la rueda para acercar/alejar. Mostrando ${Math.min(V.pan,V.nMax)} de ${V.pan} módulos en ${V.filas} filas × ${V.cols} columnas.</div>
+
+    <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs font-semibold text-amber-900">☀ Simulación Solar en Tiempo Real (Lat. ${f.lat||'25.8'}°)</div>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select className="rounded border border-amber-300 bg-white px-2 py-1 text-xs" value=${doy} onChange=${e=>setDoy(e.target.value)}>${SUN_DATES.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select>
+          <${Btn} c=${play?1:0} onClick=${()=>setPlay(p=>!p)}>${play?'⏸ Pausar':'▶ Simular día'}<//>
+          <${Btn} onClick=${()=>{setPlay(false);setHora(8.5)}}>08:30<//>
+          <${Btn} onClick=${()=>{setPlay(false);setHora(12)}}>12:00<//>
+          <${Btn} onClick=${()=>{setPlay(false);setHora(16)}}>16:00<//>
+        </div>
+      </div>
+      <div className="flex items-center gap-3">
+        <span className="text-xs font-mono font-semibold text-amber-900 w-12">${fmtHr(hora)}</span>
+        <input type="range" min="5.5" max="18.5" step="0.1" value=${hora} onInput=${e=>{setPlay(false);setHora(+e.target.value)}} className="flex-1 accent-amber-600"/>
+        <label className="flex items-center gap-1.5 text-xs text-gray-700 whitespace-nowrap"><input type="checkbox" checked=${hiSh} onChange=${e=>setHiSh(e.target.checked)}/> Resaltar sombreados</label>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-700">
+        <span>Elevación solar: <strong className="font-mono">${tel.alt>0?fmt(tel.alt,1)+'°':'Noche'}</strong></span>
+        <span>Azimut: <strong className="font-mono">${fmt(tel.az,0)}°</strong></span>
+        <span className=${cx('font-medium',tel.alt<=0?'text-gray-500':tel.sh>0?'text-red-700':'text-green-800')}>${tel.alt<=0?'☾ Sol bajo el horizonte':(tel.sh>0?'⚠ Módulos sombreados: '+tel.sh+' / '+tel.tot+' ('+shPct+' %)':'✓ Sin sombras de obstáculos ni pretil (0 %)')}</span>
+      </div>
+    </div>
+
+    <div ref=${mount} className="w-full rounded-lg overflow-hidden border border-gray-300 cursor-grab active:cursor-grabbing" style=${{height:'400px'}}></div>
+    <div className="text-xs text-gray-500">Arrastra cualquier módulo solar, árbol, casa o elemento directamente con el cursor para moverlo (las sombras se actualizan en vivo); arrastra el fondo para rotar 360° y usa la rueda para acercar/alejar. Orientación: N (−Z), S (+Z), E (+X), O (−X). Mostrando ${Math.min(V.pan,V.nMax)} de ${V.pan} módulos en ${V.filas} filas × ${V.cols} columnas.</div>
+
+    <div className="rounded-lg border border-gray-200 bg-gray-50/70 p-3 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs font-semibold text-green-900">Entorno 3D y Obstáculos de Sombra (árboles, casas, muros, tinacos)</div>
+        <div className="flex flex-wrap gap-1.5">
+          <${Btn} onClick=${()=>addObs('arbol')}>+ Árbol<//>
+          <${Btn} onClick=${()=>addObs('casa')}>+ Casa<//>
+          <${Btn} onClick=${()=>addObs('muro')}>+ Muro / Edificio<//>
+          <${Btn} onClick=${()=>addObs('tinaco')}>+ Tinaco<//>
+          <${Btn} onClick=${()=>addObs('poste')}>+ Poste<//>
+          ${obs.length>0&&html`<${Btn} onClick=${()=>sw({obs:[]})}>Limpiar todo<//>`}
+        </div>
+      </div>
+      ${obs.length===0?html`<div className="text-xs text-gray-500">Agrega árboles, casas vecinas, muros o tinacos para simular sus sombras reales sobre los paneles a lo largo del día.</div>`:html`
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead><tr className="text-left text-gray-600 border-b border-gray-200">
+            <th className="py-1 pr-2">Elemento</th><th className="py-1 px-1">Nivel</th><th className="py-1 px-1">X E/O (m)</th><th className="py-1 px-1">Z S/N (m)</th><th className="py-1 px-1">Ancho/Ø (m)</th><th className="py-1 px-1">Fondo (m)</th><th className="py-1 px-1">Alto (m)</th><th className="py-1 px-1">Giro (°)</th><th className="py-1"></th>
+          </tr></thead>
+          <tbody>${obs.map(o=>html`<tr key=${o.id} className="border-t border-gray-100">
+            <td className="py-1 pr-2 font-medium whitespace-nowrap">${o.nombre||o.tipo}</td>
+            <td className="py-1 px-1"><select className="rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs" value=${o.base||'suelo'} onChange=${e=>updObs(o.id,{base:e.target.value})}><option value="suelo">Suelo</option><option value="azotea">Azotea</option></select></td>
+            <td className="py-1 px-1"><input type="number" step="0.5" className="w-16 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-mono" value=${o.x} onChange=${e=>updObs(o.id,{x:e.target.value})}/></td>
+            <td className="py-1 px-1"><input type="number" step="0.5" className="w-16 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-mono" value=${o.z} onChange=${e=>updObs(o.id,{z:e.target.value})}/></td>
+            <td className="py-1 px-1"><input type="number" step="0.5" min="0.3" className="w-16 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-mono" value=${o.w} onChange=${e=>updObs(o.id,{w:e.target.value})}/></td>
+            <td className="py-1 px-1"><input type="number" step="0.5" min="0.3" className="w-16 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-mono" value=${o.d} onChange=${e=>updObs(o.id,{d:e.target.value})}/></td>
+            <td className="py-1 px-1"><input type="number" step="0.5" min="0.5" className="w-16 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-mono" value=${o.h} onChange=${e=>updObs(o.id,{h:e.target.value})}/></td>
+            <td className="py-1 px-1"><input type="number" step="15" className="w-14 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-mono" value=${o.rot||0} onChange=${e=>updObs(o.id,{rot:e.target.value})}/></td>
+            <td className="py-1 pl-1"><button onClick=${()=>delObs(o.id)} className="text-gray-400 hover:text-red-600" title="Eliminar">✕</button></td>
+          </tr>`)}</tbody>
+        </table>
+      </div>`}
+    </div>
   </div>`;
 }
 
@@ -1854,17 +3045,39 @@ function Fv({s,RS,TR,ex,dp,trG}){
     logEv('dxf');trG&&trG.bump();setDxfMsg('✓ Unifilar Fotovoltaico (.dxf) exportado.');
   }catch(e){setDxfMsg('No se pudo exportar el DXF.')}};
 
+  const hspMin=Math.min(...hspm);
+  const setBatTipo=tp=>{
+    if(tp==='litio')sw({batTipo:tp,dod:'0.8',etaBat:'0.95',batV:'48',batAh:'100'});
+    else if(tp==='opzs')sw({batTipo:tp,dod:'0.6',etaBat:'0.85',batV:'12',batAh:'250'});
+    else sw({batTipo:tp,dod:'0.5',etaBat:'0.85',batV:'12',batAh:'200'});
+  };
+
   return html`<div className="space-y-4 max-w-5xl">
+    <div className=${cx(card,'p-4 flex flex-wrap items-center justify-between gap-3')}>
+      <div>
+        <div className="text-sm font-semibold text-green-900">Modalidad del Sistema Fotovoltaico</div>
+        <div className="text-xs text-gray-500">${V.isAis?'Sistema Autónomo / Aislado de la red con banco de baterías (NOM-001-SEDE-2012 Art. 690 y 480).':'Sistema Interconectado a la red eléctrica CFE con medición bidireccional (NOM-001-SEDE-2012 Art. 690 y 705).'}</div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <${Btn} c=${!V.isAis?1:0} onClick=${()=>sw({modo:'interconectado'})}>Interconectado a la red (On-Grid)<//>
+        <${Btn} c=${V.isAis?1:0} onClick=${()=>sw({modo:'aislado'})}>Sistema Aislado (Off-Grid)<//>
+      </div>
+    </div>
+
     <div className=${cx(card,'p-5 space-y-4')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><div className="text-sm font-semibold text-green-900">1. Recurso Solar Satelital (NASA POWER) y Temperatura</div>
         <div className="text-xs text-gray-500">Fuente actual: <span className="font-mono text-green-900">${f.fuente||'Base Referencial Local ('+s.datos.ciudad+')'}</span></div></div>
-        <${Btn} c=${1} onClick=${fetchNasa} disabled=${busy}>${busy?'Consultando…':'Consultar datos NASA POWER'}<//>
+        <div className="flex flex-wrap gap-2">
+          ${V.isAis&&html`<${Btn} onClick=${()=>{sw({hsp:String(Number(hspMin).toFixed(2))});setNMsg('✓ Se aplicó el HSP del mes crítico ('+fmt(hspMin,2)+' kWh/m²/día) recomendado para sistemas aislados.')}}>Usar mes crítico (${fmt(hspMin,1)} HSP)<//>`}
+          <${Btn} c=${1} onClick=${fetchNasa} disabled=${busy}>${busy?'Consultando…':'Consultar datos NASA POWER'}<//>
+        </div>
       </div>
       <div className="grid sm:grid-cols-4 gap-3">
         <${Fld} l="Ciudad de referencia"><select className=${inp} value=${s.datos.ciudad} onChange=${e=>{const c=CIUDADES.find(x=>x[0]===e.target.value);dp({t:'dset',p:{ciudad:e.target.value}});if(c){const ls=localSol(c[0]);sw({lat:String(c[1]),lon:String(c[2]),hsp:String(ls.hsp),hspm:ls.hspm,tminm:ls.tmin,tmaxm:ls.tmax,tmin:String(Math.min(...ls.tmin)),fuente:'Base Referencial Local'})}}}>${CIUDADES.map(c=>html`<option key=${c[0]} value=${c[0]}>${c[0]}</option>`)}</select><//>
-        ${N('Latitud (°)','lat','0.01')}${N('Longitud (°)','lon','0.01')}${N('HSP promedio anual (kWh/m²/día)','hsp','0.1')}
+        ${N('Latitud (°)','lat','0.01')}${N('Longitud (°)','lon','0.01')}${N(V.isAis?'HSP de diseño (kWh/m²/día)':'HSP promedio anual (kWh/m²/día)','hsp','0.1')}
       </div>
+      <div className="text-xs text-gray-500">Nota: si no está tu ciudad en la lista, solo ingresa la <strong>Latitud</strong> y <strong>Longitud</strong> y presiona <strong>Consultar datos NASA POWER</strong> para actualizar y obtener los valores reales de tu ubicación.</div>
       ${nMsg&&html`<div className="text-xs text-green-800 font-medium">${nMsg}</div>`}
       <div className="overflow-x-auto"><table className="w-full text-xs font-mono"><thead className="bg-gray-50"><tr><th className="px-2 py-1 text-left">Mes</th>${MESES.map(m=>html`<th key=${m} className="px-2 py-1 text-center">${m}</th>`)}</tr></thead>
       <tbody><tr className="border-t border-gray-100"><td className="px-2 py-1 font-sans font-medium">HSP</td>${hspm.map((v,i)=>html`<td key=${i} className="px-2 py-1 text-center">${fmt(v,1)}</td>`)}</tr>
@@ -1873,26 +3086,53 @@ function Fv({s,RS,TR,ex,dp,trG}){
     </div>
 
     <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
-      <div className="sm:col-span-3 text-sm font-semibold text-green-900">2. Dimensionamiento Eléctrico (Art. 690 y 705)</div>
-      ${N('Consumo mensual (kWh)','kwh')}${N('Factor de desempeño (PR)','pr','0.01')}${N('Potencia del módulo (W)','pm')}${N('Vmp (V)','vmp','0.1')}${N('Voc (V)','voc','0.1')}${N('Isc (A)','isc','0.1')}${N('Coef. de temperatura Voc (%/°C)','cv','0.01')}${N('Temperatura mínima (°C)','tmin')}${N('Temperatura de celda (°C)','tcel')}
-      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Inversor e Interconexión</div>
-      ${N('Vdc máx. inversor (V)','vmax')}${N('Vmín. MPPT (V)','vmin')}${N('Vmáx. MPPT (V)','vmx')}
-      ${N('Número de entradas MPPT','mppt','1')}
-      <${Fld} l="Marca / modelo inversor"><input className=${inp} value=${f.invMarca||''} placeholder="Fronius / Huawei / Growatt" onChange=${e=>sw({invMarca:e.target.value})}/><//>
-      <${Fld} l="Tablero de interconexión (Art. 705-12)"><select className=${inp} value=${f.cnx||''} onChange=${e=>sw({cnx:e.target.value})}><option value="">Auto (${F.bd.id})</option>${s.tabs.map(b=>html`<option key=${b.id} value=${b.id}>${bn(s.tabs,b.id)}</option>`)}</select><//>
-      ${N('Capacidad de barras del tablero (A, vacío = '+F.R.main+' A)','bus')}
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">2. Dimensionamiento Eléctrico (${V.isAis?'Sistema Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705'})</div>
+      ${V.isAis?html`${N('Consumo diario requerido (kWh/día)','kwhDia','0.5')}${N('Potencia pico simultánea (kW)','pPico','0.5')}`:N('Consumo mensual (kWh)','kwh')}
+      ${N('Factor de desempeño (PR)','pr','0.01')}${N('Potencia del módulo (W)','pm')}${N('Vmp (V)','vmp','0.1')}${N('Voc (V)','voc','0.1')}${N('Isc (A)','isc','0.1')}${N('Coef. de temperatura Voc (%/°C)','cv','0.01')}${N('Temperatura mínima (°C)','tmin')}${N('Temperatura de celda (°C)','tcel')}
+
+      ${V.isAis?html`
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Controlador de Carga y Banco de Baterías (Art. 480 y 690-71)</div>
+        <${Fld} l="Tipo de controlador de carga"><select className=${inp} value=${f.ctrlTipo||'MPPT'} onChange=${e=>sw({ctrlTipo:e.target.value})}>${Opts(['MPPT','PWM'])}</select><//>
+        ${N('Vdc máx. controlador (V)','ctrlVmax')}${N('Vmín. MPPT controlador (V)','ctrlVmin')}${N('Vmáx. MPPT controlador (V)','ctrlVmx')}
+        <${Fld} l="Tensión del banco de baterías (Vcd)"><select className=${inp} value=${f.vBat||'48'} onChange=${e=>sw({vBat:e.target.value})}><option value="12">12 Vcd</option><option value="24">24 Vcd</option><option value="48">48 Vcd (recomendado)</option><option value="96">96 Vcd</option></select><//>
+        ${N('Días de autonomía','diasAut','1')}
+        <${Fld} l="Tecnología de baterías"><select className=${inp} value=${f.batTipo||'litio'} onChange=${e=>setBatTipo(e.target.value)}><option value="litio">Litio LiFePO₄ (DoD 80 %)</option><option value="agm">Plomo-Ácido AGM / Gel (DoD 50 %)</option><option value="opzs">Tubular estacionaria OPzS (DoD 60 %)</option></select><//>
+        ${N('Profundidad de descarga (DoD)','dod','0.05')}${N('Eficiencia ida-vuelta baterías','etaBat','0.01')}${N('Eficiencia inversor aislado','etaInv','0.01')}
+        <${Fld} l="Tensión unitaria por batería"><select className=${inp} value=${f.batV||'48'} onChange=${e=>sw({batV:e.target.value})}><option value="12">12 V</option><option value="24">24 V</option><option value="48">48 V (rack LiFePO₄)</option></select><//>
+        ${N('Capacidad unitaria batería (Ah)','batAh','10')}
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Inversor Aislado (Onda Senoidal Pura · Art. 690-10)</div>
+        <${Fld} l="Tensión de salida CA"><select className=${inp} value=${f.vacAis||'127'} onChange=${e=>sw({vacAis:e.target.value})}><option value="127">127 V CA · 1F-2H</option><option value="220-2F">220/127 V CA · 2F-3H</option><option value="220-3F">220Y/127 V CA · 3F-4H</option></select><//>
+        <${Fld} l="Marca / modelo inversor aislado"><input className=${inp} value=${f.invMarca||''} placeholder="Victron / Growatt Off-Grid / SRNE" onChange=${e=>sw({invMarca:e.target.value})}/><//>
+      `:html`
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900">Inversor e Interconexión</div>
+        ${N('Vdc máx. inversor (V)','vmax')}${N('Vmín. MPPT (V)','vmin')}${N('Vmáx. MPPT (V)','vmx')}
+        ${N('Número de entradas MPPT','mppt','1')}
+        <${Fld} l="Marca / modelo inversor"><input className=${inp} value=${f.invMarca||''} placeholder="Fronius / Huawei / Growatt" onChange=${e=>sw({invMarca:e.target.value})}/><//>
+        <${Fld} l="Tablero de interconexión (Art. 705-12)"><select className=${inp} value=${f.cnx||''} onChange=${e=>sw({cnx:e.target.value})}><option value="">Auto (${F.bd.id})</option>${s.tabs.map(b=>html`<option key=${b.id} value=${b.id}>${bn(s.tabs,b.id)}</option>`)}</select><//>
+        ${N('Capacidad de barras del tablero (A, vacío = '+F.R.main+' A)','bus')}
+      `}
     </div>
-    <${Msg} ok=${V.okS}>${V.okS?'✓ '+V.ns+' módulos por string (rango permitido '+V.nmin+' a '+V.nmax+').':'⚠ El string no alcanza el voltaje mínimo del MPPT: revisa los datos del módulo o del inversor.'}<//>
+    <${Msg} ok=${V.okS}>${V.okS?'✓ '+V.ns+' módulos por string (rango permitido '+V.nmin+' a '+V.nmax+', Voc en frío '+fmt(F.vocS,0)+' V ≤ '+V.vMaxIn+' Vdc máx.).':'⚠ El arreglo excede Vdc máx. ('+fmt(F.vocS,0)+' V > '+V.vMaxIn+' V) o no alcanza el mínimo MPPT: ajusta módulos o tensión del '+(V.isAis?'controlador':'inversor')+'.'}<//>
     <div className="grid sm:grid-cols-3 gap-3">
-      <${Stat} l="Potencia requerida" v=${fmt(V.kwp)} u="kWp" sub=${V.np+' módulos'}/><${Stat} l="Arreglo" v=${V.str+' × '+V.ns} u="strings × módulos" sub=${V.pan+' módulos · '+fmt(V.kwr)+' kWp'}/><${Stat} l="Generación estimada" v=${fmt(V.gen,0)} u="kWh/mes"/>
-      <${Stat} l="Voc en frío / Vmp en calor" v=${fmt(V.vc,1)+' / '+fmt(V.vh,1)} u="V"/><${Stat} l="Inversor" v=${V.inv} u="kW" sub=${'I CA '+fmt(V.iac,1)+' A · ITM '+V.iacP+' A (125 %)'}/>
-      <${Stat} l="Protección y conductor CD" v=${V.ifd} u="A" sub=${'156 % de Isc: '+fmt(V.idc,1)+' A (690-8)'}/></div>
-    <${Msg} ok=${F.ok120}>${F.ok120?'✓ Regla del 120 % en barras (Art. 705-12(D)(2)): ITM principal ('+F.R.main+' A) + ITM FV ('+V.iacP+' A) = '+F.sum+' A ≤ '+fmt(F.lim,0)+' A (barras '+F.busA+' A).':'⚠ Regla del 120 % excedida: '+F.sum+' A > '+fmt(F.lim,0)+' A. Aumenta capacidad de barras o interconecta en lado suministro.'}<//>
+      <${Stat} l="Potencia FV requerida" v=${fmt(V.kwp)} u="kWp" sub=${V.np+' módulos'}/><${Stat} l="Arreglo FV" v=${V.str+' × '+V.ns} u="strings × módulos" sub=${V.pan+' módulos · '+fmt(V.kwr)+' kWp'}/><${Stat} l=${V.isAis?'Generación útil diaria':'Generación estimada'} v=${V.isAis?fmt(V.genDia,1):fmt(V.gen,0)} u=${V.isAis?'kWh/día':'kWh/mes'} sub=${V.isAis?fmt(V.gen,0)+' kWh/mes (demanda '+fmt(V.kwhDia,1)+' kWh/día)':''}/>
+      <${Stat} l="Voc en frío / Vmp en calor" v=${fmt(V.vc,1)+' / '+fmt(V.vh,1)} u="V"/><${Stat} l=${V.isAis?'Inversor aislado':'Inversor'} v=${V.inv} u="kW" sub=${'I CA '+fmt(V.iac,1)+' A · ITM '+F.poles+'P-'+V.iacP+' A (125 %)'}/>
+      <${Stat} l="Protección y conductor CD" v=${V.ifd} u="A" sub=${'156 % de Isc: '+fmt(V.idc,1)+' A · PV Wire #'+F.calDC}/>
+      ${V.isAis&&html`
+        <${Stat} l=${'Controlador '+V.ctrlTipo} v=${V.iCtrl} u=${'A · '+V.vBat+' Vcd'} sub=${'Prot. salida CD '+V.iCtrlProt+' A · Cond. #'+F.calCtrl+' Cu'}/>
+        <${Stat} l="Banco de baterías (Art. 480)" v=${V.batTot} u=${'× '+V.batV+' V '+V.batAh+' Ah'} sub=${V.batSer+'S × '+V.batPar+'P · '+V.ahTot+' Ah ('+fmt(V.kwhBatTot,1)+' kWh · '+V.diasAut+' días)'}/>
+        <${Stat} l="Prot. CD baterías → inversor" v=${V.iBatProt} u="A CD" sub=${'I máx. '+fmt(V.iBatMax,1)+' A · '+(F.batParC>1?F.batParC+'×':'')+'#'+F.calBat+' AWG Cu'}/>
+      `}
+    </div>
+    ${V.isAis
+      ? html`<${Msg} ok=${V.genDia>=V.kwhDia}>${V.genDia>=V.kwhDia?'✓ Sistema autónomo balanceado (Art. 690-10 y 480): genera '+fmt(V.genDia,1)+' kWh/día útiles frente a '+fmt(V.kwhDia,1)+' kWh/día requeridos, con respaldo de '+V.diasAut+' días ('+fmt(V.kwhBatTot,1)+' kWh totales en baterías). No requiere interconexión CFE.':'⚠ La generación útil diaria ('+fmt(V.genDia,1)+' kWh/día) es menor al consumo diario ('+fmt(V.kwhDia,1)+' kWh/día).'}<//>`
+      : html`<${Msg} ok=${F.ok120}>${F.ok120?'✓ Regla del 120 % en barras (Art. 705-12(D)(2)): ITM principal ('+F.R.main+' A) + ITM FV ('+V.iacP+' A) = '+F.sum+' A ≤ '+fmt(F.lim,0)+' A (barras '+F.busA+' A).':'⚠ Regla del 120 % excedida: '+F.sum+' A > '+fmt(F.lim,0)+' A. Aumenta capacidad de barras o interconecta en lado suministro.'}<//>`
+    }
 
     <div className=${cx(card,'p-5 space-y-4')}>
-      <div className="text-sm font-semibold text-green-900">3. Distribución en Azotea, Cálculo Anti-Sombras y Render 3D</div>
+      <div className="text-sm font-semibold text-green-900">3. Distribución en Azotea, Entorno 3D, Simulación Solar y Sombras</div>
       <div className="grid sm:grid-cols-4 gap-3">
-        ${N('Largo disponible azotea (m)','lsup','0.5')}${N('Ancho disponible azotea (m)','asup','0.5')}${N('Altura de pretil (m)','pretil','0.1')}${N('Inclinación paneles (°)','incl','1')}
+        ${N('Largo disponible azotea (m)','lsup','0.5')}${N('Ancho disponible azotea (m)','asup','0.5')}${N('Altura edificación (m)','hEdif','0.2')}${N('Altura de pretil (m)','pretil','0.1')}
+        ${N('Inclinación paneles (°)','incl','1')}
         <${Fld} l="Orientación"><select className=${inp} value=${f.orient} onChange=${e=>sw({orient:e.target.value})}>${Opts(['Sur','Este-Oeste','Norte'])}</select><//>
         <${Fld} l="Disposición módulo"><select className=${inp} value=${f.disp} onChange=${e=>sw({disp:e.target.value})}>${Opts(['Vertical','Horizontal'])}</select><//>
         ${N('Largo módulo (m)','pl','0.01')}${N('Ancho módulo (m)','pa','0.01')}
@@ -1902,17 +3142,17 @@ function Fv({s,RS,TR,ex,dp,trG}){
         <${Stat} l="Capacidad máxima en superficie" v=${V.nMax} u="módulos" sub=${V.filas+' filas × '+V.cols+' columnas'}/>
         <${Stat} l="Módulos del proyecto" v=${V.pan} u="módulos" sub=${V.okArea?'✓ Caben en el área disponible':'⚠ Excede el área disponible'}/>
       </div>
-      <${Fv3D} V=${V} f=${f} onCap=${img=>{sw({renderImg:img});setNMsg('✓ Imagen 3D capturada para la Memoria de Cálculo PDF.')}}/>
+      <${Fv3D} V=${V} f=${f} sw=${sw} onCap=${img=>{sw({renderImg:img});setNMsg('✓ Imagen 3D capturada para la Memoria de Cálculo PDF.')}}/>
       ${f.renderImg&&html`<div className="text-xs text-green-800">✓ Vista 3D guardada lista para incrustarse en el PDF.</div>`}
     </div>
 
     <div className=${cx(card,'p-5 space-y-3')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-semibold text-green-900">4. Diagrama Unifilar Fotovoltaico (Art. 690 y 705)</div>
+        <div className="text-sm font-semibold text-green-900">4. Diagrama Unifilar Fotovoltaico (${V.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705'})</div>
         <div className="flex items-center gap-2"><${Btn} c=${1} onClick=${expFvDxf}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar Unifilar FV (.dxf)</span><//><span className="text-xs text-gray-500">${dxfMsg}</span></div>
       </div>
       <div className="overflow-auto border border-gray-200 rounded-lg p-2 bg-white">
-        <svg viewBox="0 0 540 390" width="540" height="390" fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none'}}>
+        <svg viewBox=${V.isAis?'0 0 640 475':'0 0 540 390'} width=${V.isAis?'640':'540'} height=${V.isAis?'475':'390'} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none'}}>
           ${fvPrims.map(g=>html`<g key=${g.k}>${g.prims.map(Pr)}</g>`)}
         </svg>
       </div>
@@ -2223,15 +3463,19 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   if(ex.u.inc){const U=upsCalc(ex,s,RS);T('VI.8 UPS y planta de emergencia (Art. '+ex.u.sys+')',['Concepto','Resultado'],[['Sistema',SYS[ex.u.sys]],['UPS requerido / comercial',f(U.kva)+' kVA / '+U.ups+' kVA'],['Corriente DC',f(U.I,1)+' A'],['Banco de baterias',f(U.ah,0)+' Ah, '+U.nb+' baterias de 12 V, autonomia '+ex.u.min+' min'],['Planta requerida / comercial',f(U.req)+' kVA / '+U.kg+' kVA ('+f(U.kw,0)+' kW)'],['Corriente de la planta',f(U.Ig,0)+' A']])}
   if(ex.d.inc){const D=dcCalc(ex,s);T('VI.9 Fuente de '+D.V+' Vcd (Art. 725, 480 y '+ex.d.sys+')',['Concepto','Calculo o criterio','Resultado'],[['Corriente total de las cargas','Suma de valor x cantidad (W / '+D.V+' V si esta en W)',f(D.itot,2)+' A'],['Con simultaneidad y reserva',ex.d.sim+' % y +'+ex.d.res+' %',f(D.ireq,2)+' A'],['Fuente comercial','Incluye carga de baterias (C/10)',D.sel+' A, '+D.V+' Vcd'+(D.units===2?' x 2 (1+1)':'')],['Entrada de CA',ex.d.vac+' V, FP '+ex.d.fp+', eficiencia '+ex.d.eta+' %','I nominal '+f(D.iacR,2)+' A, ITM '+D.itmAC+' A, conductor #'+D.cac+' Cu'],['Salida de CD','Proteccion 125 % de la carga; caida maxima 3 %','ITM CD '+D.pdc+' A, conductor #'+D.cdc+' Cu, caida '+f(D.drop,2)+' %'],['Baterias',D.bat?'Ah = I x t / profundidad x factor de envejecimiento':'Sin baterias',D.bat?f(D.ah,1)+' Ah -> '+D.ahS*D.ns+' Ah, '+D.nb+' x 12 V en serie':'-'],['Sistema',SYS[ex.d.sys],'Art. '+ex.d.sys]])}
   if(ex.f.inc){const F=fvCalc(ex,s),FI=fvInfo(s,RS,TR),ff=ex.f,loc=localSol(d.ciudad),hm=ff.hspm&&ff.hspm.length===12?ff.hspm:loc.hspm,tn=ff.tminm&&ff.tminm.length===12?ff.tminm:loc.tmin,tx=ff.tmaxm&&ff.tmaxm.length===12?ff.tmaxm:loc.tmax,fu=ff.fuente||'Base Referencial Local';
-    T('VI.10 Sistema fotovoltaico (Art. 690 y 705)',['Concepto','Resultado'],[['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp'],['Inversor / corriente CA',F.inv+' kW / '+f(F.iac,1)+' A'],['ITM de salida (125 %, Art. 690-8(B))',F.iacP+' A'],['Proteccion y conductor CD (156 % de Isc)',F.ifd+' A / '+f(F.idc,1)+' A'],['Generacion estimada',f(F.gen,0)+' kWh/mes'],['Superficie y estructura',F.lsup+' x '+F.asup+' m, pretil '+f(F.pretil,2)+' m, inclinacion '+f(F.incl,0)+' grados'],['Distancia entre filas (21 dic)',f(F.dFilas,2)+' m (paso '+f(F.pitch,2)+' m)'],['Modulos que caben / requeridos',F.nMax+' / '+F.pan+(F.okArea?' (cabe)':' (NO CABE: reducir modulos o ampliar area)')],['Interconexion CFE (Art. 705-12)',FI.bd.id+' - regla 120 %: '+FI.sum+' A '+(FI.ok120?'<=':'>')+' '+f(FI.lim,0)+' A']]);
+    const fvRows=[['Modalidad del sistema',F.isAis?'Sistema Fotovoltaico Aislado / Autonomo (Art. 690 y 480)':'Sistema Fotovoltaico Interconectado a la Red (Art. 690 y 705)'],['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp']];
+    if(F.isAis){fvRows.push(['Consumo diario / Generacion util',f(F.kwhDia,1)+' kWh/dia / '+f(F.genDia,1)+' kWh/dia ('+f(F.gen,0)+' kWh/mes)'],['Controlador de carga ('+F.ctrlTipo+')',F.iCtrl+' A / '+F.vBat+' Vcd (prot. salida '+F.iCtrlProt+' A, cond. #'+FI.calCtrl+' Cu)'],['Banco de baterias (Art. 480)',F.batTot+' pzas de '+F.batV+' V '+F.batAh+' Ah ('+F.batSer+'S x '+F.batPar+'P) = '+F.ahTot+' Ah ('+f(F.kwhBatTot,1)+' kWh)'],['Autonomia / DoD / Tecnologia',F.diasAut+' dias · DoD '+Math.round(F.dod*100)+' % · '+(ff.batTipo==='litio'?'LiFePO4':ff.batTipo==='opzs'?'OPzS':'AGM/Gel')],['Proteccion y cond. CD baterias',F.iBatProt+' A (125 % de '+f(F.iBatMax,1)+' A) · '+(FI.batParC>1?FI.batParC+'x':'')+'#'+FI.calBat+' AWG Cu'],['Inversor aislado / salida CA',F.inv+' kW · '+F.vacLbl+' · I = '+f(F.iac,1)+' A · ITM '+FI.poles+'P-'+F.iacP+' A'])}
+    else{fvRows.push(['Inversor / corriente CA',F.inv+' kW / '+f(F.iac,1)+' A'],['ITM de salida (125 %, Art. 690-8(B))',F.iacP+' A'],['Generacion estimada',f(F.gen,0)+' kWh/mes'],['Interconexion CFE (Art. 705-12)',FI.bd.id+' - regla 120 %: '+FI.sum+' A '+(FI.ok120?'<=':'>')+' '+f(FI.lim,0)+' A'])}
+    fvRows.push(['Proteccion y conductor CD (156 % de Isc)',F.ifd+' A / '+f(F.idc,1)+' A'],['Superficie y estructura',F.lsup+' x '+F.asup+' m, pretil '+f(F.pretil,2)+' m, inclinacion '+f(F.incl,0)+' grados'],['Distancia entre filas (21 dic)',f(F.dFilas,2)+' m (paso '+f(F.pitch,2)+' m)'],['Modulos que caben / requeridos',F.nMax+' / '+F.pan+(F.okArea?' (cabe)':' (NO CABE: reducir modulos o ampliar area)')]);
+    T('VI.10 Sistema fotovoltaico ('+(F.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705')+')',['Concepto','Resultado'],fvRows);
     T('Datos solares mensuales ('+fu+')',['Dato'].concat(MESES),[['HSP kWh/m2/dia'].concat(hm.map(x=>f(x,2))),['T min (C)'].concat(tn.map(x=>f(x,0))),['T max (C)'].concat(tx.map(x=>f(x,0)))]);
-    if(ff.renderImg){k.nl(210);const yy=k.gy();k.doc.addImage(ff.renderImg,'PNG',40,yy,340,180);k.sy(yy+192);P('Figura: distribucion 3D de paneles fotovoltaicos en la superficie, con separacion anti-sombras.')}
-    const fg=[],ad=(kk,ed,...pp)=>fg.push({k:kk,ed,prims:pp});fvUni(ad,FI,s,20,20);uniSheet(k,'Diagrama unifilar fotovoltaico (Art. 690 y 705)',fg)}
+    if(ff.renderImg){k.nl(210);const yy=k.gy();k.doc.addImage(ff.renderImg,'PNG',40,yy,340,180);k.sy(yy+192);P('Figura: distribucion 3D de paneles fotovoltaicos en la superficie con entorno y simulacion solar.')}
+    const fg=[],ad=(kk,ed,...pp)=>fg.push({k:kk,ed,prims:pp});fvUni(ad,FI,s,20,20);uniSheet(k,'Diagrama unifilar fotovoltaico ('+(F.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705')+')',fg)}
 
   /* ===== PEC 7.2 Fraccion VII: Cortocircuito 3F, Falla Fase-Tierra (1F-T y 2F-T), Tierra y Caida de Tension ===== */
   k.H('PEC 7.2 Fraccion VII - Calculos de Cortocircuito, Falla a Tierra, Puesta a Tierra y Caida de Tension',1);
   if(IC){
-    T('VII.1 Impedancias de secuencia y cortocircuito trifasico (PEC 7.2-VII.1 / Art. 110-9, 110-10 / IEEE 141)',['Elemento','R (mohm)','X (mohm)','Z (mohm)','X/R','Z0 / Z1'],IC.el.map(x=>[x.n,mo(x.R),mo(x.X),mo(Math.hypot(x.R,x.X)),f(x.X/x.R,1),x.Z0==null?'-':f(x.Z0,1)]));
+    T('VII.1 Impedancias de secuencia y cortocircuito trifasico ('+(ICC_MET[IC.met||'ieee141']||ICC_MET.ieee141).n+')',['Elemento','R (mohm)','X (mohm)','Z (mohm)','X/R','Z0 / Z1'],IC.el.map(x=>[x.n,mo(x.R),mo(x.X),mo(Math.hypot(x.R,x.X)),f(x.X/x.R,1),x.Z0==null?'-':f(x.Z0,1)]));
     P(IC.f3?'Metodo de componentes simetricas (IEEE 141): impedancias de secuencia positiva (Z1), negativa (Z2 = Z1) y cero (Z0) referidas a cada barra. Cortocircuito trifasico: Icc 3F = V / (raiz(3) x |Z1|). Corriente asimetrica pico: I pico = raiz(2) x k x Icc 3F, con k = 1.02 + 0.98 e^(-3/(X/R)). Motores > 50 HP aportan 4 x FLC en su tablero.':'Sistema monofasico / bifasico: impedancia de lazo de falla referida a cada barra desde la fuente y los alimentadores (Cap. 9 Tabla 9).');
     T('VII.1 Resultados de cortocircuito trifasico y verificacion de capacidad interruptiva (AIC)',['Nodo / Tablero','Tension (V)','Z1 eq (mohm)','X/R','Icc 3F (kA)','Aporte mot. (kA)','I pico (kA)','ITM AIC (kA)','Req. (kA)','Dictamen'],IC.nodes.map(n=>[n.n,n.V,f(n.z,1),f(n.xr,1),IC.f3?kA(n.i3t):'N/A',kA(n.im),kA(n.ipk),n.aic,n.req,n.ok?'CUMPLE':'ADVERTENCIA: subir AIC']));
     T('VII.2 Calculos de corriente de falla de fase a tierra: monofasico y bifasico (PEC 7.2-VII.2)',['Nodo / Tablero','Tension (V)','Z1 (mohm)','Z0 (mohm)','Icc 1F-T monofasico (kA)','Icc 2F-T bifasico a tierra (kA)','Icc 2F entre fases (kA)','I falla max. (kA)','Dictamen AIC'],IC.nodes.map(n=>[n.n,n.V,f(n.z,1),f(n.z0,1),kA(n.i1),n.i2>0?kA(n.i2):'N/A',n.i2ll>0?kA(n.i2ll):'N/A',kA(n.imax),n.ok?'CUMPLE ('+n.aic+' >= '+n.req+' kA)':'ADVERTENCIA: subir AIC']));
@@ -2239,10 +3483,11 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   }
   if(ES.on){
     const G=gridCalc(s,RS,TR,ex);
-    T('VII.3 Sistema de puesta a tierra y malla de tierra (PEC 7.2-VII.3 / Art. 250 / IEEE Std 80)',['Parametro','Valor'],[['Resistividad aparente del terreno',G.rho+' ohm-m'],['Capa superficial (grava)','rho s = '+G.rhos+' ohm-m, espesor '+G.hs+' m'],['Geometria de la malla',G.Lx+' m x '+G.Ly+' m = '+f(G.A,0)+' m2, enterrada a '+G.h+' m'],['Espaciamiento entre conductores',G.D+' m ('+G.nPX+' conductores en X y '+G.nPY+' en Y)'],['Tiempo de despeje de la falla',G.tf+' s'],['Corriente de falla a tierra Ig',f(G.Iff,2)+' kA (Icc 1F-T del nodo 0 o valor capturado)'],['Factor de division Sf / factor de decremento Df',G.Sf+' / '+f(G.Df,3)],['Corriente en la malla IG',f(G.IG/1000,2)+' kA']]);
+    T('VII.3 Sistema de puesta a tierra y malla de tierra ('+(GRID_MET[G.met||'sverak']||GRID_MET.sverak).n+')',['Parametro','Valor'],[['Metodo seleccionado',(GRID_MET[G.met||'sverak']||GRID_MET.sverak).n],['Resistividad aparente del terreno',G.met==='twolayer'?'rho1 = '+G.rho+' ohm-m (H = '+G.H1+' m), rho2 = '+G.rho2+' ohm-m -> rho eq = '+f(G.rhoEff,1)+' ohm-m':G.rho+' ohm-m'],['Capa superficial (grava)','rho s = '+G.rhos+' ohm-m, espesor '+G.hs+' m'],['Geometria de la malla',G.Lx+' m x '+G.Ly+' m = '+f(G.A,0)+' m2, enterrada a '+G.h+' m'],['Espaciamiento entre conductores',G.D+' m ('+G.nPX+' conductores en X y '+G.nPY+' en Y)'],['Tiempo de despeje de la falla',G.tf+' s'],['Corriente de falla a tierra Ig',f(G.Iff,2)+' kA (Icc 1F-T del nodo 0 o valor capturado)'],['Factor de division Sf / factor de decremento Df',G.Sf+' / '+f(G.Df,3)],['Corriente en la malla IG',f(G.IG/1000,2)+' kA']]);
     T('Seleccion de conductor y electrodos de malla',['Concepto','Calculo o criterio','Resultado'],[['Area minima por falla','Onderdonk, cobre recocido, Tm 1083 C, Ta 40 C',f(G.Amm,1)+' mm2'],['Minimo normativo','Tabla 250-66 segun el conductor del servicio','#'+G.t66[0]+' Cu ('+G.t66[1]+' mm2)'],['Conductor seleccionado','Maximo de lo anterior y 2/0 AWG como minimo mecanico',G.cs[0]+' Cu desnudo ('+G.cs[1]+' mm2)'],['Longitud de conductores de la malla','nX x Lx + nY x Ly',f(G.Lc,0)+' m'],['Bajantes a equipos',G.nbj+' x 3 m',f(G.Lbj,0)+' m'],['Longitud total de cable a suministrar','Malla x 1.05 + bajantes',f(G.cuTot,0)+' m'],['Varillas Copperweld',G.nr+' piezas de '+ex.g.rd+' pulg x '+G.rl+' m','Longitud enterrada '+f(G.LR,0)+' m'],['Longitud total enterrada LT','Lc + Lr',f(G.LT,0)+' m'],['Resistencia de la malla Rg','Sverak: rho [1/LT + 1/raiz(20A) (1 + 1/(1 + h raiz(20/A)))]',f(G.Rg,2)+' ohm (limite '+G.rlim+' ohm): '+(G.okR?'CUMPLE':'ALERTA, ampliar la malla o agregar varillas')],['Soldaduras exotermicas','Cruces + varillas + bajantes',G.welds+' pzas'],['Grava de capa superficial','A x hs x 1.1',f(G.gravel,1)+' m3']]);
     T('Tensiones de paso y contacto: calculada contra tolerable',['Concepto','Calculada (V)','Tolerable 50 kg (V)','Tolerable 70 kg (V)','Dictamen'],[['Tension de contacto (Em)',f(G.Em,0),f(G.Et50,0),f(G.Et70,0),G.okT?'CUMPLE':'NO CUMPLE'],['Tension de paso (Es)',f(G.Es,0),f(G.Ep50,0),f(G.Ep70,0),G.okP?'CUMPLE':'NO CUMPLE'],['Elevacion de potencial de tierra (GPR)',f(G.GPR,0),'-','-',G.GPR<G.Et70?'GPR menor que la tension de contacto tolerable':'Verificar Em y Es'],['Factor Cs de la capa superficial',f(G.Cs,3),'-','-','-']]);
     P('Tolerables segun IEEE 80: Econtacto = (1000 + 1.5 Cs rho s) x 0.116 / raiz(ts) para 50 kg y x 0.157 / raiz(ts) para 70 kg; Epaso = (1000 + 6 Cs rho s) con los mismos factores. Dictamen general: '+(G.ok?'la malla cumple resistencia, tension de contacto y tension de paso.':'la malla NO cumple todo lo requerido; ampliar la malla, reducir el espaciamiento, agregar varillas o mejorar la capa superficial.'));
+    if(ex.g&&ex.g.renderImg){k.nl(210);const yy=k.gy();k.doc.addImage(ex.g.renderImg,'PNG',40,yy,340,185);k.sy(yy+197);P('Figura: diseño y render 3D de la malla de puesta a tierra ('+G.Lx+' x '+G.Ly+' m, '+G.nPX+' x '+G.nPY+' conductores #'+G.cs[0]+' Cu, '+G.nr+' varillas Copperweld de '+G.rl+' m).')}
   }else{
     P('VII.3 Puesta a tierra (PEC 7.2-VII.3 / Art. 250): Proyecto con potencia instalada de '+f(ES.inst,1)+' kW (<= 100 kW). Se aplican conductores de puesta a tierra de equipos conforme a la Tabla 250-122 indicados en las tablas VI.2 y VI.5, y electrodo de puesta a tierra conforme al Art. 250-50 y Tabla 250-66. Para incluir estudio de malla IEEE 80, active estudios avanzados en la pestana Datos.');
   }
@@ -2324,7 +3569,7 @@ function Gauges({nm,s,RS,TR}){
   if(nm==='Malla de tierra'){const m=gridCalc(s,RS,TR,ex);g(Math.min(m.Rg,10),10,'Resistencia de la malla','Ω (límite '+m.rlim+')',!m.okR);g(m.Em/Math.min(m.Et50,m.Et70)*100,100,'Contacto / tolerable','%',!m.okT);g(m.Es/Math.min(m.Ep50,m.Ep70)*100,100,'Paso / tolerable','%',!m.okP)}
   if(nm==='Capacitores'){const c=capCalc(RS,s,ex);g(c.fp*100,100,'Factor de potencia','% (meta 95)',c.low);g(c.q,c.bank||Math.max(c.q,1),'kVAR a compensar',c.bank?'de '+c.bank+' kVAR':'sin banco',false)}
   if(nm==='UPS y Plantas'){const u=upsCalc(ex,s,RS);g(u.kva/u.ups*100,100,'Uso del UPS','% de '+u.ups+' kVA',u.kva>u.ups);g(u.req/u.kg*100,100,'Uso de la planta','% de '+u.kg+' kVA',u.req>u.kg)}
-  if(nm==='Fotovoltaico'){const v=fvCalc(ex,s);g(v.ns*v.vc/(+ex.f.vmax||1)*100,100,'Voc en frío / Vdc máx.','%',v.ns*v.vc>+ex.f.vmax);g(v.kwr/v.inv,1.5,'Relación CD/CA','ideal 1.1 a 1.3',v.kwr/v.inv>1.5)}
+  if(nm==='Fotovoltaico'){const v=fvCalc(ex,s);g(v.ns*v.vc/(v.vMaxIn||1)*100,100,'Voc en frío / Vdc máx.','%',v.ns*v.vc>v.vMaxIn);if(v.isAis){g(v.genDia/(v.kwhDia||1)*100,120,'Generación / Consumo diario','%',v.genDia<v.kwhDia)}else{g(v.kwr/v.inv,1.5,'Relación CD/CA','ideal 1.1 a 1.3',v.kwr/v.inv>1.5)}}
   if(nm==='Presupuesto'){const M=mats(s,TR,ex,RS),pr=M.filter(m=>+ex.p.pr[m.k]>0).length;g(pr,M.length,'Conceptos con precio','de '+M.length,false)}
   return G.length?html`<div className=${cx(card,'px-4 py-3 flex flex-wrap items-center gap-x-8 gap-y-3')}>${G}</div>`:null;
 }
@@ -2594,7 +3839,7 @@ function Admin(){
 }
 
 /* ---------- Pantalla de acceso ---------- */
-const pack=s=>({tabs:s.tabs,cargas:s.cargas,datos:s.datos,tr:s.tr,ex:{...s.ex,f:{...s.ex.f,renderImg:''}},proy:{...s.proy,logo:null}});
+const pack=s=>({tabs:s.tabs,cargas:s.cargas,datos:s.datos,tr:s.tr,ex:{...s.ex,f:{...s.ex.f,renderImg:''},g:{...s.ex.g,renderImg:''}},proy:{...s.proy,logo:null}});
 async function saveProject(st,uid,pj,nombre,asNew){
   const data=pack(st),name=(nombre||'').trim().slice(0,120)||'Proyecto sin nombre';
   if(pj.id&&!asNew){const r=await sb.from('projects').update({nombre:name,data,updated_at:new Date().toISOString()}).eq('id',pj.id).select('id,nombre').single();return r.error?{error:r.error.message}:{pj:{id:r.data.id,nombre:r.data.nombre},snap:JSON.stringify(data)}}
@@ -2702,6 +3947,7 @@ function App({prof,onOut}){
   else if(nm==='Presupuesto')body=html`<${Pres} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} trG=${trG}/>`;
   else if(nm==='Memoria de Cálculo')body=html`<${Mem} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} ov=${ov} trG=${trG}/>`;
   else if(nm==='Tableros')body=html`<${Tableros} s=${s} dp=${dp} RS=${RS} TR=${TR} tb=${tb} setTb=${setTb}/>`;
+  else if(nm==='Coordinación')body=html`<${CoordinacionTab} s=${s} dp=${dp} RS=${RS} TR=${TR}/>`;
   else if(nm==='Cuadro de Cargas')body=html`<${Cuadro} s=${s} dp=${dp} RS=${RS} TR=${TR} tb=${tb} setTb=${setTb} setTab=${setTab} trG=${trG}/>`;
   else if(nm==='Catálogo')body=html`<${Catalogo} s=${s} dp=${dp} RS=${RS} TR=${TR}/>`;
   else if(nm==='Diagrama Unifilar')body=html`<${Unifilar} s=${s} RS=${RS} TR=${TR} ov=${ov} setOv=${setOv} dp=${dp} trG=${trG}/>`;
@@ -2723,7 +3969,7 @@ function App({prof,onOut}){
       <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto" style=${{maxWidth:'1800px'}}>${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(t)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',t===nm?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
     <main className="max-w-6xl mx-auto px-4 py-5 space-y-4" style=${{maxWidth:'1800px'}}>
       ${s.log&&html`<div key=${s.log.n} className="flash text-sm bg-green-50 border border-green-200 text-green-900 rounded-lg px-4 py-2 block w-full">${s.log.txt}${s.log.casc&&!sinSub&&' Transformador resultante: '+TR.sel+' kVA.'}</div>`}
-      ${nm!=='Diagrama Unifilar'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&nm!=='Tableros'&&nm!=='Catálogo'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
+      ${nm!=='Diagrama Unifilar'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&nm!=='Tableros'&&nm!=='Coordinación'&&nm!=='Catálogo'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
       ${body}</main>
     ${pOpen&&html`<${ProjPanel} s=${s} dp=${dp} prof=${prof} pj=${pj} setPj=${setPj} setSaved=${setSaved} dirty=${dirty} auto=${auto} setAuto=${setAuto} onClose=${()=>setPOpen(false)}/>`}
     ${tOpen&&html`<div className="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(8,12,30,.6)'}} onClick=${e=>{if(e.target===e.currentTarget)setTOpen(false)}}><div className=${cx(card,'w-full max-w-md p-2')} role="dialog" aria-label="Pago por transferencia"><${TransfBox} email=${prof.email} onClose=${()=>setTOpen(false)}/></div></div>`}</div>`;
