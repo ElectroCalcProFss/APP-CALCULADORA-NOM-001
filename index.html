@@ -386,9 +386,15 @@ const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F
 const isSinSub=d=>d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda');
 const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',medBT:'none',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
 const PV_MODS=[
-  {id:'ja550',n:'JA Solar JAM72S30 · 550 W',pm:'550',vmp:'41.96',voc:'49.9',isc:'14',cv:'-0.275',pl:'2.278',pa:'1.134'},
+  {id:'leapton550',n:'Leapton LP182-72-MH · 550 W',pm:'550',vmp:'41.6',voc:'49.8',isc:'13.99',cv:'-0.27',pl:'2.279',pa:'1.134'},
+  {id:'leapton580',n:'Leapton LP182-78-MH · 580 W',pm:'580',vmp:'44.4',voc:'53.3',isc:'13.81',cv:'-0.26',pl:'2.443',pa:'1.134'},
   {id:'longi555',n:'LONGi Hi-MO 5 · 555 W',pm:'555',vmp:'42.1',voc:'49.95',isc:'14.05',cv:'-0.27',pl:'2.278',pa:'1.134'},
+  {id:'longi580',n:'LONGi Hi-MO X6 · 580 W',pm:'580',vmp:'44.06',voc:'52.21',isc:'14.2',cv:'-0.26',pl:'2.278',pa:'1.134'},
+  {id:'longi600',n:'LONGi Hi-MO 7 · 600 W',pm:'600',vmp:'43.9',voc:'52.22',isc:'14.49',cv:'-0.25',pl:'2.382',pa:'1.134'},
+  {id:'ja550',n:'JA Solar JAM72S30 · 550 W',pm:'550',vmp:'41.96',voc:'49.9',isc:'14',cv:'-0.275',pl:'2.278',pa:'1.134'},
   {id:'trina580',n:'Trina Vertex · 580 W',pm:'580',vmp:'38.4',voc:'46.2',isc:'15.86',cv:'-0.25',pl:'2.384',pa:'1.096'},
+  {id:'astro580',n:'Astronergy Astro N5 · 580 W',pm:'580',vmp:'43.11',voc:'51.3',isc:'14.28',cv:'-0.25',pl:'2.278',pa:'1.134'},
+  {id:'tw580',n:'TW Solar (Tongwei) TWMND · 580 W',pm:'580',vmp:'43.93',voc:'52.3',isc:'13.85',cv:'-0.25',pl:'2.278',pa:'1.134'},
   {id:'canadian590',n:'Canadian Solar HiKu6 · 590 W',pm:'590',vmp:'44.3',voc:'52.7',isc:'14.05',cv:'-0.26',pl:'2.465',pa:'1.134'},
   {id:'jinko610',n:'Jinko Tiger Neo N-Type · 610 W',pm:'610',vmp:'45.75',voc:'54.44',isc:'14.1',cv:'-0.25',pl:'2.465',pa:'1.134'},
   {id:'risen650',n:'Risen Titan · 650 W',pm:'650',vmp:'37.5',voc:'45.1',isc:'18.4',cv:'-0.25',pl:'2.384',pa:'1.303'},
@@ -398,11 +404,20 @@ const PV_MODS=[
 ];
 const PV_INVS=[
   {id:'growatt5k',n:'Growatt MIN 5000TL-XH (5 kW · 2 MPPT)',kw:5,vmax:'550',vmin:'80',vmx:'500',mppt:'2',marca:'Growatt MIN 5000TL-XH (5 kW)'},
+  {id:'solis5k',n:'Solis S5-GR3P5K (5 kW · 2 MPPT)',kw:5,vmax:'1100',vmin:'160',vmx:'1000',mppt:'2',marca:'Solis S5-GR3P5K (5 kW)'},
+  {id:'goodwe5k',n:'GoodWe GW5000D-NS (5 kW · 2 MPPT)',kw:5,vmax:'600',vmin:'80',vmx:'550',mppt:'2',marca:'GoodWe GW5000D-NS (5 kW)'},
   {id:'fronius8k',n:'Fronius Primo 8.2-1 (8.2 kW · 2 MPPT)',kw:8.2,vmax:'1000',vmin:'200',vmx:'800',mppt:'2',marca:'Fronius Primo 8.2-1 (8.2 kW)'},
   {id:'huawei10k',n:'Huawei SUN2000-10KTL-M1 (10 kW · 2 MPPT)',kw:10,vmax:'1100',vmin:'140',vmx:'980',mppt:'2',marca:'Huawei SUN2000-10KTL-M1 (10 kW)'},
+  {id:'solis10k',n:'Solis S5-GR3P10K (10 kW · 2 MPPT)',kw:10,vmax:'1100',vmin:'160',vmx:'1000',mppt:'2',marca:'Solis S5-GR3P10K (10 kW)'},
+  {id:'goodwe10k',n:'GoodWe GW10K-SDT-20 (10 kW · 2 MPPT)',kw:10,vmax:'1100',vmin:'140',vmx:'950',mppt:'2',marca:'GoodWe GW10K-SDT-20 (10 kW)'},
+  {id:'deye10k',n:'Deye SUN-10K-G05 (10 kW · 2 MPPT)',kw:10,vmax:'1000',vmin:'200',vmx:'850',mppt:'2',marca:'Deye SUN-10K-G05 (10 kW)'},
   {id:'fronius15k',n:'Fronius Symo 15.0-3 (15 kW · 2 MPPT)',kw:15,vmax:'1000',vmin:'200',vmx:'800',mppt:'2',marca:'Fronius Symo 15.0-3 (15 kW)'},
   {id:'huawei20k',n:'Huawei SUN2000-20KTL-M2 (20 kW · 2 MPPT)',kw:20,vmax:'1080',vmin:'200',vmx:'1000',mppt:'2',marca:'Huawei SUN2000-20KTL-M2 (20 kW)'},
+  {id:'solis20k',n:'Solis S5-GR3P20K (20 kW · 2 MPPT)',kw:20,vmax:'1100',vmin:'160',vmx:'1000',mppt:'2',marca:'Solis S5-GR3P20K (20 kW)'},
+  {id:'goodwe20k',n:'GoodWe GW20K-SDT-20 (20 kW · 2 MPPT)',kw:20,vmax:'1100',vmin:'140',vmx:'950',mppt:'2',marca:'GoodWe GW20K-SDT-20 (20 kW)'},
+  {id:'deye20k',n:'Deye SUN-20K-G05 (20 kW · 2 MPPT)',kw:20,vmax:'1100',vmin:'200',vmx:'1000',mppt:'2',marca:'Deye SUN-20K-G05 (20 kW)'},
   {id:'huawei30k',n:'Huawei SUN2000-30KTL-M3 (30 kW · 4 MPPT)',kw:30,vmax:'1100',vmin:'200',vmx:'1000',mppt:'4',marca:'Huawei SUN2000-30KTL-M3 (30 kW)'},
+  {id:'solis30k',n:'Solis S5-GC30K (30 kW · 3 MPPT)',kw:30,vmax:'1100',vmin:'200',vmx:'1000',mppt:'3',marca:'Solis S5-GC30K (30 kW)'},
   {id:'sungrow50k',n:'Sungrow SG50CX-P2 (50 kW · 5 MPPT)',kw:50,vmax:'1100',vmin:'200',vmx:'1000',mppt:'5',marca:'Sungrow SG50CX-P2 (50 kW)'},
   {id:'huawei100k',n:'Huawei SUN2000-100KTL-M2 (100 kW · 10 MPPT)',kw:100,vmax:'1100',vmin:'200',vmx:'1000',mppt:'10',marca:'Huawei SUN2000-100KTL-M2 (100 kW)'},
   {id:'manual',n:'Manual (capturar parámetros)'}
@@ -421,6 +436,7 @@ const PV_INVS_AIS=[
   {id:'victron3k',n:'Victron MultiPlus-II 48/3000 (3 kW · 48 V · 127 V)',kw:3,vBat:'48',vacAis:'127',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',marca:'Victron MultiPlus-II 48/3000 (3 kW)'},
   {id:'victron5k',n:'Victron MultiPlus-II 48/5000 (5 kW · 48 V · 127 V)',kw:5,vBat:'48',vacAis:'127',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',marca:'Victron MultiPlus-II 48/5000 (5 kW)'},
   {id:'growatt5k_off',n:'Growatt SPF 5000 ES (5 kW · 48 V · 220 V 2F)',kw:5,vBat:'48',vacAis:'220-2F',ctrlVmax:'450',ctrlVmin:'120',ctrlVmx:'430',marca:'Growatt SPF 5000 ES (5 kW)'},
+  {id:'deye8k_off',n:'Deye SUN-8K-SG01LP1 (8 kW · 48 V · 220 V 2F)',kw:8,vBat:'48',vacAis:'220-2F',ctrlVmax:'500',ctrlVmin:'125',ctrlVmx:'425',marca:'Deye SUN-8K-SG01LP1 (8 kW)'},
   {id:'srne10k',n:'SRNE HESP 10 kW Split-Phase (10 kW · 48 V · 220 V 2F)',kw:10,vBat:'48',vacAis:'220-2F',ctrlVmax:'500',ctrlVmin:'125',ctrlVmx:'425',marca:'SRNE HESP 10 kW (48 V)'},
   {id:'manual',n:'Manual (capturar parámetros)'}
 ];
