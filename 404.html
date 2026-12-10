@@ -441,7 +441,7 @@ const PV_INVS_AIS=[
   {id:'manual',n:'Manual (capturar parámetros)'}
 ];
 const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
-  f:{inc:false,modo:'interconectado',panelId:'manual',invId:'manual',tipoInv:'string',microCh:'4',microKw:'2.0',lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',hEdif:'3.2',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',kwhDia:'15',pPico:'3',diasAut:'2',vBat:'48',batTipo:'litio',dod:'0.8',etaInv:'0.92',etaBat:'0.95',batV:'48',batAh:'100',ctrlTipo:'MPPT',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',vacAis:'127',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',obs:[],panPos:{},renderImg:''},
+  f:{inc:false,modo:'interconectado',panelId:'manual',invId:'manual',tipoInv:'string',microCh:'4',microKw:'2.0',estTipo:'losa_anclaje',estMat:'aluminio',rielL:'4.2',viento:'120',pesoMod:'28',recTipo:'bimestral',recKwh:['','','','','',''],recCob:'100',lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',hEdif:'3.2',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',kwhDia:'15',pPico:'3',diasAut:'2',vBat:'48',batTipo:'litio',dod:'0.8',etaInv:'0.92',etaBat:'0.95',batV:'48',batAh:'100',ctrlTipo:'MPPT',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',vacAis:'127',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',obs:[],panPos:{},renderImg:''},
   c:{fo:'0.95',fm:''},
   pl:{L:'30',A:'20',pos:{},ac:null,lbl:{},loads:{}},
   e:{inc:false,met:'ieee141',mva:'250',xrs:'8',xrt:'',z0t:'1',k0:'3',lines:{},aic:{}},
@@ -2220,7 +2220,23 @@ function fvCalc(ex,s){
   const cols=Math.max(0,Math.floor(uL/wMod)),filas=Math.max(0,Math.floor((uA-hMod*Math.cos(th))/pitch)+1),nMax=cols*filas;
   const genDia=isAis?(kwr*hsp*pr*etaInv*etaBat):(kwr*hsp*pr),gen=genDia*30;
   const okS=isMicro?(vc<=vMaxIn&&vh>=vMinIn&&vMaxIn>=40):(ns>=nmin&&nmax>=1&&ns*vc<=vMaxIn);
-  return{isAis,isMicro,modo:isAis?'aislado':'interconectado',kwhDia,kwp,np,vc,vh,vMaxIn,vMinIn,nmax,nmin,ns,str,pan,kwr,nMicro,microCh,microKw,nInv,inv,iac,vacA,polA,vacLbl,okS,gen,genDia,idc:N('isc',14)*1.56,ifd:up(FUS,N('isc',14)*1.56),iacP,ibus:N('bus')?1.2*N('bus'):0,vBat,diasAut,dod,etaInv,etaBat,eBatKwh,ahReq,batV,batAh,batSer,batPar,batTot,ahTot,kwhBatTot,ctrlTipo,iCtrlCalc,iCtrl,iCtrlProt,iBatMax,iBatProt,dFilas,pitch,cols,filas,nMax,okArea:nMax>=pan,hMod,wMod,incl,lsup,asup,hEdif:N('hEdif',3.2),pretil:N('pretil',.8)};
+  const estTipo=f.estTipo||'losa_anclaje',estMat=f.estMat||'aluminio',rielL=Math.max(2,N('rielL',4.2)||4.2),viento=Math.max(60,N('viento',120)||120),pesoMod=Math.max(10,N('pesoMod',28)||28);
+  const actFilas=cols>0?Math.max(1,Math.min(filas||1,Math.ceil(pan/cols))):1,baseCols=Math.floor(pan/actFilas),remCols=pan%actFilas;
+  const spanMax=viento>=140?1.2:(viento>=110?1.4:1.6);
+  let mRielTot=0,splices=0,midClamps=0,endClamps=0,apoyosTot=0;
+  for(let r=0;r<actFilas;r++){
+    const mRow=baseCols+(r<remCols?1:0),lFila=mRow*(wMod+.02)+.10;
+    mRielTot+=2*lFila;splices+=2*Math.max(0,Math.ceil(lFila/rielL)-1);midClamps+=2*Math.max(0,mRow-1);endClamps+=4;
+    apoyosTot+=Math.max(2,Math.ceil(lFila/spanMax)+1);
+  }
+  const nRieles=Math.ceil((mRielTot*1.05)/rielL),lFeet=incl>5?2*apoyosTot:apoyosTot;
+  const anclajes=estTipo==='losa_lastre'?0:2*lFeet,lugGnd=2*actFilas,weeb=pan;
+  const vMs=viento/3.6,qz=.613*vMs*vMs,areaTot=pan*hMod*wMod,cp=Math.min(1.3,.4+Math.sin(th)),fVientoKg=(qz*areaTot*cp)/9.81;
+  const pesoModsKg=pan*pesoMod,pesoEstKg=mRielTot*(estMat==='aluminio'?1.15:2.1)+lFeet*1.4;
+  const lastreTot=estTipo==='losa_lastre'?Math.max(0,Math.round(fVientoKg*1.5-pesoModsKg-pesoEstKg)):0,bloques20=Math.ceil(lastreTot/20);
+  const pesoTotalAzotea=Math.round(pesoModsKg+pesoEstKg+lastreTot),cargaM2=+(pesoTotalAzotea/Math.max(1,areaTot)).toFixed(1);
+  const est={estTipo,estMat,rielL,viento,pesoMod,actFilas,spanMax,mRielTot:+mRielTot.toFixed(1),nRieles,splices,midClamps,endClamps,apoyosTot,lFeet,anclajes,lugGnd,weeb,fVientoKg:Math.round(fVientoKg),pesoModsKg:Math.round(pesoModsKg),pesoEstKg:Math.round(pesoEstKg),lastreTot,bloques20,pesoTotalAzotea,cargaM2};
+  return{isAis,isMicro,modo:isAis?'aislado':'interconectado',kwhDia,kwp,np,vc,vh,vMaxIn,vMinIn,nmax,nmin,ns,str,pan,kwr,nMicro,microCh,microKw,nInv,inv,iac,vacA,polA,vacLbl,okS,gen,genDia,idc:N('isc',14)*1.56,ifd:up(FUS,N('isc',14)*1.56),iacP,ibus:N('bus')?1.2*N('bus'):0,vBat,diasAut,dod,etaInv,etaBat,eBatKwh,ahReq,batV,batAh,batSer,batPar,batTot,ahTot,kwhBatTot,ctrlTipo,iCtrlCalc,iCtrl,iCtrlProt,iBatMax,iBatProt,dFilas,pitch,cols,filas,nMax,okArea:nMax>=pan,hMod,wMod,incl,lsup,asup,hEdif:N('hEdif',3.2),pretil:N('pretil',.8),est};
 }
 function mats(s,TR,ex,RS){
   const M={},add=(k,d,u,q,refPr)=>{const r=(M[k]=M[k]||{k,d,u,q:0,refPr:0});r.q+=q;if(refPr&&!r.refPr)r.refPr=refPr};
@@ -2248,7 +2264,17 @@ function mats(s,TR,ex,RS){
   if(ex.u.inc){const u=upsCalc(ex,s,RS);add('ups','UPS '+u.ups+' kVA','pza',1);add('bat','Baterías 12 V ('+fmt(u.ah,0)+' Ah)','pza',u.nb);add('pl','Planta de emergencia '+u.kg+' kVA','pza',1)}
   if(ex.d.inc){const D=dcCalc(ex,s);add('fdc','Fuente de '+D.V+' Vcd, '+D.sel+' A','pza',D.units);add('iac','ITM de entrada de la fuente '+D.itmAC+' A','pza',D.units);add('idc','Protección de salida '+D.pdc+' A CD','pza',1);if(D.bat){add('bdc','Batería 12 V ('+D.ahS+' Ah)','pza',D.nb*D.ns)}}
   if(estOn(s,RS).on){const G=gridCalc(s,RS,TR,ex);add('mc','Cable de cobre desnudo cal. '+G.cs[0]+' (malla y bajantes)','m',G.cuTot);add('vr','Varilla Copperweld '+ex.g.rd+'" x '+G.rl+' m','pza',G.nr);add('sx','Conexión con soldadura exotérmica','pza',G.welds);if(G.hs>0)add('gv','Grava triturada de capa superficial','m3',G.gravel)}
-  if(ex.f.inc){const v=fvCalc(ex,s),pm=ex.f.panelId&&ex.f.panelId!=='manual'?PV_MODS.find(x=>x.id===ex.f.panelId):null;add('pv','Módulo FV '+ex.f.pm+' W'+(pm?' ('+pm.n.split(' ·')[0]+')':''),'pza',v.pan);if(v.isMicro){add('inv','Microinversor '+(ex.f.invMarca||v.microKw+' kW ('+v.microCh+' MPPT)'),'pza',v.nMicro);add('busMicro','Cable troncal CA, conectores y tapas para microinversores','jgo',1)}else if(v.isAis){add('invAis','Inversor aislado onda senoidal pura '+(ex.f.invMarca||v.inv+' kW')+' ('+v.vBat+' Vcd / '+v.vacLbl+')','pza',v.nInv||1);add('ctrlFv','Controlador de carga '+v.ctrlTipo+' '+v.iCtrl+' A / '+v.vBat+' Vcd','pza',1);add('batFv','Batería solar '+v.batV+' V · '+v.batAh+' Ah ('+(ex.f.batTipo==='litio'?'LiFePO4':ex.f.batTipo==='opzs'?'OPzS':'AGM/Gel')+')','pza',v.batTot);add('pbatFv','Desconectador / Fusible CD banco de baterías '+v.iBatProt+' A','pza',1)}else{add('inv','Inversor interconectado '+(ex.f.invMarca||v.inv+' kW'),'pza',v.nInv||1)}}
+  if(ex.f.inc){const v=fvCalc(ex,s),pm=ex.f.panelId&&ex.f.panelId!=='manual'?PV_MODS.find(x=>x.id===ex.f.panelId):null,E=v.est;add('pv','Módulo FV '+ex.f.pm+' W'+(pm?' ('+pm.n.split(' ·')[0]+')':''),'pza',v.pan);if(v.isMicro){add('inv','Microinversor '+(ex.f.invMarca||v.microKw+' kW ('+v.microCh+' MPPT)'),'pza',v.nMicro);add('busMicro','Cable troncal CA, conectores y tapas para microinversores','jgo',1)}else if(v.isAis){add('invAis','Inversor aislado onda senoidal pura '+(ex.f.invMarca||v.inv+' kW')+' ('+v.vBat+' Vcd / '+v.vacLbl+')','pza',v.nInv||1);add('ctrlFv','Controlador de carga '+v.ctrlTipo+' '+v.iCtrl+' A / '+v.vBat+' Vcd','pza',1);add('batFv','Batería solar '+v.batV+' V · '+v.batAh+' Ah ('+(ex.f.batTipo==='litio'?'LiFePO4':ex.f.batTipo==='opzs'?'OPzS':'AGM/Gel')+')','pza',v.batTot);add('pbatFv','Desconectador / Fusible CD banco de baterías '+v.iBatProt+' A','pza',1)}else{add('inv','Inversor interconectado '+(ex.f.invMarca||v.inv+' kW'),'pza',v.nInv||1)}
+    add('estRiel','Riel estructural FV '+(E.estMat==='aluminio'?'aluminio anodizado':'acero galvanizado')+' tramo '+E.rielL+' m','pza',E.nRieles);
+    if(E.splices>0)add('estSpl','Unión / empalme de riel estructural (Splice)','pza',E.splices);
+    if(E.midClamps>0)add('estMid','Abrazadera intermedia (Mid Clamp)','pza',E.midClamps);
+    add('estEnd','Abrazadera terminal (End Clamp)','pza',E.endClamps);
+    add('estAp',v.incl>5?('Juego de pata/triángulo inclinación '+v.incl+'° y L-foot'):'Soporte L-foot coplanar','jgo',E.apoyosTot);
+    if(E.estTipo==='losa_lastre')add('estLas','Bloque de lastre de concreto 20 kg (sin perforación)','pza',E.bloques20);
+    else if(E.estTipo==='losa_anclaje')add('estAnc','Taquete expansivo inox. + sellador poliuretano (par)','jgo',E.lFeet);
+    else add('estAnc','Pija autotaladrante con sello EPDM para lámina','pza',E.anclajes);
+    add('estGnd','Zapata bimetálica de puesta a tierra (Art. 690-43)','pza',E.lugGnd);
+    add('estWeeb','Arandela equipotencial para marco FV (WEEB)','pza',E.weeb)}
   return Object.values(M);
 }
 function pTot(s,TR,ex,RS){
@@ -3176,6 +3202,63 @@ function Fv({s,RS,TR,ex,dp,trG}){
       <tr className="border-t border-gray-100"><td className="px-2 py-1 font-sans">T máx (°C)</td>${tmaxm.map((v,i)=>html`<td key=${i} className="px-2 py-1 text-center">${fmt(v,0)}</td>`)}</tr></tbody></table></div>
     </div>
 
+    <div className=${cx(card,'p-5 space-y-4')}>
+      ${(()=>{
+        const recTipo=f.recTipo||'bimestral',recN=recTipo==='bimestral'?6:12;
+        const recLbls=recTipo==='bimestral'?['Bim 1 (Ene-Feb)','Bim 2 (Mar-Abr)','Bim 3 (May-Jun)','Bim 4 (Jul-Ago)','Bim 5 (Sep-Oct)','Bim 6 (Nov-Dic)']:MESES;
+        const recArr=Array.from({length:recN},(_,i)=>(f.recKwh&&f.recKwh[i]!=null)?f.recKwh[i]:'');
+        const recVals=recArr.map(v=>+v).filter(v=>v>0);
+        const recSum=recVals.reduce((a,b)=>a+b,0),recPromPer=recVals.length?(recSum/recVals.length):0;
+        const recPromMes=recTipo==='bimestral'?(recPromPer/2):recPromPer,recAnual=recPromMes*12;
+        const recCob=Math.max(10,Math.min(120,+(f.recCob||100)||100)),recKwhDis=recPromMes*(recCob/100);
+        const recModEst=recKwhDis>0?Math.max(1,Math.ceil((recKwhDis/(30*(+f.hsp||5.5)*(+f.pr||0.8)))*1000/(+f.pm||550))):0;
+        const recKwpEst=recModEst*(+f.pm||550)/1000;
+        const applyRec=(arr,tipo,cob)=>{
+          const vals=(arr||recArr).map(v=>+v).filter(v=>v>0);if(!vals.length)return;
+          const pm=(vals.reduce((a,b)=>a+b,0)/vals.length)/((tipo||recTipo)==='bimestral'?2:1);
+          const kd=pm*((cob??recCob)/100);
+          sw(V.isAis?{kwhDia:String((kd/30).toFixed(1))}:{kwh:String(Math.round(kd))});
+        };
+        const parseNums=(txt,tipo)=>{
+          const t=tipo||recTipo,n=t==='bimestral'?6:12;
+          const nums=(txt||'').replace(/,/g,' ').match(/\d+(?:\.\d+)?/g);
+          if(!nums||!nums.length){setNMsg('⚠ No se encontraron valores numéricos de kWh en el archivo o texto.');return;}
+          const nxt=Array.from({length:n},(_,i)=>nums[i]||'');
+          sw({recKwh:nxt});applyRec(nxt,t);
+          setNMsg('✓ Se cargaron '+Math.min(nums.length,n)+' periodos de recibo y se actualizó el consumo de diseño.');
+        };
+        return html`
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div><div className="text-sm font-semibold text-green-900">Historial de Recibos CFE (Consumo Real → Estimado de Módulos)</div>
+            <div className="text-xs text-gray-500">Captura los kWh de tus recibos o sube un archivo <code>.csv/.txt</code> para calcular el promedio real sin errores de cálculo.</div></div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-xs font-medium text-gray-700">
+                Subir CSV / TXT
+                <input type="file" accept=".csv,.txt" className="hidden" onChange=${e=>{const fl=e.target.files&&e.target.files[0];if(!fl)return;const rd=new FileReader();rd.onload=ev=>parseNums(String(ev.target.result||''));rd.readAsText(fl);e.target.value='';}}/>
+              </label>
+              ${recVals.length>0&&html`<${Btn} c=${1} onClick=${()=>{applyRec();setNMsg('✓ Se aplicó el promedio de recibos ('+Math.round(recKwhDis)+' kWh/mes) al dimensionamiento.')}}>Aplicar ${Math.round(recKwhDis)} kWh/mes al diseño<//>`}
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-4 gap-3">
+            <${Fld} l="Periodicidad del recibo CFE"><select className=${inp} value=${recTipo} onChange=${e=>{const t=e.target.value,n=t==='bimestral'?6:12;sw({recTipo:t,recKwh:Array.from({length:n},(_,i)=>recArr[i]||'')})}}><option value="bimestral">Bimestral (6 recibos/año · Doméstico/PDBT)</option><option value="mensual">Mensual (12 recibos/año · GDMTH/GDMTO)</option></select><//>
+            ${N('Cobertura solar deseada (%)','recCob','5')}
+            <${Fld} l="Pegar consumos (ej. 450 520 890 910…)" cls="sm:col-span-2"><input className=${inp} placeholder="Pega los kWh separados por espacio o coma y presiona Enter" onKeyDown=${e=>{if(e.key==='Enter'){e.preventDefault();parseNums(e.target.value);e.target.value='';}}} onBlur=${e=>{if(e.target.value.trim()){parseNums(e.target.value);e.target.value='';}}}/><//>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+            ${recLbls.map((lb,i)=>html`<${Fld} key=${lb} l=${lb+' (kWh)'}><input type="number" min="0" step="any" className=${inp} value=${recArr[i]} placeholder="0" onChange=${e=>{const nxt=[...recArr];nxt[i]=e.target.value;sw({recKwh:nxt})}}/><//>`)}
+          </div>
+          ${recVals.length>0?html`
+            <div className="grid sm:grid-cols-4 gap-3 pt-1">
+              <${Stat} l="Promedio mensual real" v=${fmt(recPromMes,0)} u="kWh/mes" sub=${recVals.length+' de '+recN+' periodos · '+fmt(recAnual,0)+' kWh/año'}/>
+              <${Stat} l="Consumo objetivo (${recCob} %)" v=${fmt(recKwhDis,0)} u="kWh/mes" sub=${fmt(recKwhDis/30,1)+' kWh/día'}/>
+              <${Stat} l="Módulos estimados" v=${recModEst} u=${'pzas ('+f.pm+' W)'} sub=${fmt(recKwpEst,2)+' kWp instalados'}/>
+              <${Stat} l="Pico / Mínimo en recibos" v=${fmt(recMax,0)+' / '+fmt(Math.min(...recVals),0)} u="kWh" sub=${'por periodo '+(recTipo==='bimestral'?'bimestral':'mensual')}/>
+            </div>
+          `:html`<div className="text-xs text-gray-500">Ingresa al menos un periodo de recibo (en kWh) para obtener el promedio mensual y el estimado automático de módulos.</div>`}
+        `;
+      })()}
+    </div>
+
     <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
       <div className="sm:col-span-3 text-sm font-semibold text-green-900">2. Dimensionamiento Eléctrico (${V.isAis?'Sistema Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705'})</div>
       <${Fld} l="Panel solar comercial (catálogo)" cls="sm:col-span-2"><select className=${inp} value=${f.panelId||'manual'} onChange=${e=>{const id=e.target.value,m=PV_MODS.find(x=>x.id===id);if(m&&id!=='manual')sw({panelId:id,pm:m.pm,vmp:m.vmp,voc:m.voc,isc:m.isc,cv:m.cv,pl:m.pl,pa:m.pa});else sw({panelId:'manual'});}}>${PV_MODS.map(m=>html`<option key=${m.id} value=${m.id}>${m.n}</option>`)}</select><//>
@@ -3244,6 +3327,22 @@ function Fv({s,RS,TR,ex,dp,trG}){
         <${Stat} l="Distancia mínima entre filas" v=${fmt(V.dFilas,2)} u="m" sub=${'Paso total (pitch): '+fmt(V.pitch,2)+' m (Solsticio 21 Dic)'}/>
         <${Stat} l="Capacidad máxima en superficie" v=${V.nMax} u="módulos" sub=${V.filas+' filas × '+V.cols+' columnas'}/>
         <${Stat} l="Módulos del proyecto" v=${V.pan} u="módulos" sub=${V.okArea?'✓ Caben en el área disponible':'⚠ Excede el área disponible'}/>
+      </div>
+      <div className="pt-3 border-t border-gray-200 space-y-3">
+        <div className="text-sm font-semibold text-green-900">Cálculo de Estructura de Montaje FV (Viento y Cargas · Art. 690-43)</div>
+        <div className="grid sm:grid-cols-5 gap-3">
+          <${Fld} l="Tipo de montaje" cls="sm:col-span-2"><select className=${inp} value=${f.estTipo||'losa_anclaje'} onChange=${e=>sw({estTipo:e.target.value})}><option value="losa_anclaje">Losa concreto (anclaje mecánico)</option><option value="losa_lastre">Losa concreto (lastrada / sin perforar)</option><option value="lamina">Techumbre metálica / lámina</option></select><//>
+          <${Fld} l="Material rieles"><select className=${inp} value=${f.estMat||'aluminio'} onChange=${e=>sw({estMat:e.target.value})}><option value="aluminio">Aluminio 6005-T5</option><option value="galvanizado">Acero galvanizado</option></select><//>
+          <${Fld} l="Largo riel (m)"><select className=${inp} value=${f.rielL||'4.2'} onChange=${e=>sw({rielL:e.target.value})}><option value="4.2">4.20 m</option><option value="4.8">4.80 m</option><option value="6.0">6.00 m</option></select><//>
+          ${N('Viento diseño (km/h)','viento','5')}
+          ${N('Peso/módulo (kg)','pesoMod','0.5')}
+        </div>
+        <div className="grid sm:grid-cols-3 gap-3">
+          <${Stat} l="Rieles y abrazaderas" v=${V.est.nRieles} u=${'tramos ('+V.est.rielL+' m)'} sub=${V.est.mRielTot+' m totales · '+V.est.midClamps+' Mid + '+V.est.endClamps+' End + '+V.est.splices+' uniones'}/>
+          <${Stat} l="Apoyos / fijación" v=${V.est.apoyosTot} u="apoyos" sub=${'Claro máx. '+fmt(V.est.spanMax,1)+' m ('+V.est.viento+' km/h) · '+(V.est.estTipo==='losa_lastre'?(V.est.bloques20+' bloques 20 kg ('+V.est.lastreTot+' kg)'):(V.est.anclajes+' fijaciones'))}/>
+          <${Stat} l="Carga sobre azotea" v=${V.est.pesoTotalAzotea} u="kg" sub=${V.est.cargaM2+' kg/m² (módulos '+V.est.pesoModsKg+' + est. '+V.est.pesoEstKg+(V.est.lastreTot?' + lastre '+V.est.lastreTot:'')+' kg)'}/>
+        </div>
+        <div className="text-xs text-gray-600">Puesta a tierra de estructura (Art. 690-43): <strong>${V.est.lugGnd}</strong> zapatas bimetálicas y <strong>${V.est.weeb}</strong> arandelas equipotenciales WEEB (todo incluido automáticamente en Presupuesto y Memoria).</div>
       </div>
       <${Fv3D} V=${V} f=${f} sw=${sw} onCap=${img=>{sw({renderImg:img});setNMsg('✓ Imagen 3D capturada para la Memoria de Cálculo PDF.')}}/>
       ${f.renderImg&&html`<div className="text-xs text-green-800">✓ Vista 3D guardada lista para incrustarse en el PDF.</div>`}
@@ -3594,7 +3693,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
     const fvRows=[['Modalidad del sistema',F.isAis?'Sistema Fotovoltaico Aislado / Autonomo (Art. 690 y 480)':(F.isMicro?'Sistema Fotovoltaico Interconectado con Microinversores (Art. 690 y 705)':'Sistema Fotovoltaico Interconectado a la Red (Art. 690 y 705)')],['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos de '+ff.pm+' W)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],F.isMicro?['Microinversores (MPPT por modulo)',F.nMicro+' pzas x '+F.microKw+' kW ('+F.microCh+' canales MPPT c/u)'+(ff.invMarca?' · '+ff.invMarca:'')]:['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.isMicro?(F.pan+' modulos ('+f(F.kwr)+' kWp) · Apagado rapido nativo Art. 690-12'):(F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp')]];
     if(F.isAis){fvRows.push(['Consumo diario / Generacion util',f(F.kwhDia,1)+' kWh/dia / '+f(F.genDia,1)+' kWh/dia ('+f(F.gen,0)+' kWh/mes)'],['Controlador de carga ('+F.ctrlTipo+')',F.iCtrl+' A / '+F.vBat+' Vcd (prot. salida '+F.iCtrlProt+' A, cond. #'+FI.calCtrl+' Cu)'],['Banco de baterias (Art. 480)',F.batTot+' pzas de '+F.batV+' V '+F.batAh+' Ah ('+F.batSer+'S x '+F.batPar+'P) = '+F.ahTot+' Ah ('+f(F.kwhBatTot,1)+' kWh)'],['Autonomia / DoD / Tecnologia',F.diasAut+' dias · DoD '+Math.round(F.dod*100)+' % · '+(ff.batTipo==='litio'?'LiFePO4':ff.batTipo==='opzs'?'OPzS':'AGM/Gel')],['Proteccion y cond. CD baterias',F.iBatProt+' A (125 % de '+f(F.iBatMax,1)+' A) · '+(FI.batParC>1?FI.batParC+'x':'')+'#'+FI.calBat+' AWG Cu'],['Inversor aislado / salida CA',F.inv+' kW · '+F.vacLbl+' · I = '+f(F.iac,1)+' A · ITM '+FI.poles+'P-'+F.iacP+' A'])}
     else{fvRows.push([F.isMicro?'Potencia total microinversores / I CA':'Inversor / corriente CA',F.inv+' kW / '+f(F.iac,1)+' A'+(F.nInv>1&&!F.isMicro?' ('+F.nInv+' uds)':'')],['ITM de salida (125 %, Art. 690-8(B))',F.iacP+' A'],['Generacion estimada',f(F.gen,0)+' kWh/mes'],['Interconexion CFE (Art. 705-12)',FI.bd.id+' - regla 120 %: '+FI.sum+' A '+(FI.ok120?'<=':'>')+' '+f(FI.lim,0)+' A'])}
-    fvRows.push([F.isMicro?'Cableado CD / Bus troncal CA':'Proteccion y conductor CD (156 % de Isc)',F.isMicro?('CD integrado <= '+F.vMaxIn+' Vcd · Bus CA #'+FI.calAC+' Cu, EMT '+FI.tAC[1]+' mm'):(F.ifd+' A / '+f(F.idc,1)+' A')],['Superficie y estructura',F.lsup+' x '+F.asup+' m, pretil '+f(F.pretil,2)+' m, inclinacion '+f(F.incl,0)+' grados'],['Distancia entre filas (21 dic)',f(F.dFilas,2)+' m (paso '+f(F.pitch,2)+' m)'],['Modulos que caben / requeridos',F.nMax+' / '+F.pan+(F.okArea?' (cabe)':' (NO CABE: reducir modulos o ampliar area)')]);
+    fvRows.push([F.isMicro?'Cableado CD / Bus troncal CA':'Proteccion y conductor CD (156 % de Isc)',F.isMicro?('CD integrado <= '+F.vMaxIn+' Vcd · Bus CA #'+FI.calAC+' Cu, EMT '+FI.tAC[1]+' mm'):(F.ifd+' A / '+f(F.idc,1)+' A')],['Superficie y estructura',F.lsup+' x '+F.asup+' m, pretil '+f(F.pretil,2)+' m, inclinacion '+f(F.incl,0)+' grados'],['Distancia entre filas (21 dic)',f(F.dFilas,2)+' m (paso '+f(F.pitch,2)+' m)'],['Modulos que caben / requeridos',F.nMax+' / '+F.pan+(F.okArea?' (cabe)':' (NO CABE: reducir modulos o ampliar area)')],['Estructura de montaje FV',(F.est.estTipo==='losa_lastre'?'Losa lastrada sin perforar':(F.est.estTipo==='lamina'?'Techumbre lamina':'Losa concreto con anclaje'))+' · '+(F.est.estMat==='aluminio'?'Aluminio 6005-T5':'Acero galv.')+' (viento '+F.est.viento+' km/h, claro max '+f(F.est.spanMax,1)+' m)'],['Rieles, abrazaderas y apoyos',F.est.nRieles+' rieles de '+F.est.rielL+' m ('+F.est.mRielTot+' m), '+F.est.midClamps+' Mid + '+F.est.endClamps+' End clamps, '+F.est.apoyosTot+' apoyos, '+F.est.lugGnd+' zapatas tierra'],['Peso total / carga en azotea',F.est.pesoTotalAzotea+' kg ('+F.est.cargaM2+' kg/m2)'+(F.est.lastreTot?' - incluye '+F.est.lastreTot+' kg lastre ('+F.est.bloques20+' bloques 20 kg)':'')]);
     T('VI.10 Sistema fotovoltaico ('+(F.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705')+')',['Concepto','Resultado'],fvRows);
     T('Datos solares mensuales ('+fu+')',['Dato'].concat(MESES),[['HSP kWh/m2/dia'].concat(hm.map(x=>f(x,2))),['T min (C)'].concat(tn.map(x=>f(x,0))),['T max (C)'].concat(tx.map(x=>f(x,0)))]);
     if(ff.renderImg){k.nl(210);const yy=k.gy();k.doc.addImage(ff.renderImg,'PNG',40,yy,340,180);k.sy(yy+192);P('Figura: distribucion 3D de paneles fotovoltaicos en la superficie con entorno y simulacion solar.')}
