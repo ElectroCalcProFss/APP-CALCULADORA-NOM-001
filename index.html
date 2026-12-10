@@ -3925,10 +3925,16 @@ function pdfKit(py,memo,trial,mCfg){
   const curW=()=>doc.internal.pageSize.getWidth(),curH=()=>doc.internal.pageSize.getHeight();
   const paintBg=()=>{const pw=curW(),ph=curH();doc.saveGraphicsState();doc.setFillColor(...C_P);doc.rect(0,0,pw,ph,'F');doc.restoreGraphicsState()};
   paintBg();const _addP=doc.addPage.bind(doc);doc.addPage=(...a)=>{const r=_addP(...a);paintBg();return r};
-  const nl=n=>{if(y>curH()-n){doc.addPage();y=70}};
+  const nl=n=>{if(y>curH()-Math.max(n,56)){doc.addPage();y=70}};
   const H=(t,top)=>{nl(120);if(top)toc.push([S(t),doc.internal.getCurrentPageInfo().pageNumber]);doc.setFont('helvetica','bold');doc.setFontSize(top?12:10);doc.setTextColor(...C_N);doc.text(S(t),40,y);if(top){doc.setDrawColor(...C_A);doc.setLineWidth(1.2);doc.line(40,y+4,curW()-40,y+4);y+=14}else y+=8};
   const P=t=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...C_S);doc.splitTextToSize(S(t),curW()-80).forEach(x=>{nl(60);doc.text(x,40,y);y+=11});y+=6};
-  const T=(t,head,body,top,opt)=>{H(t,top);doc.autoTable({startY:y,head:[head.map(S)],body:body.map(r=>r.map(S)),theme:'grid',styles:{fontSize:(opt&&opt.fs)||7.5,cellPadding:(opt&&opt.pad)||3,lineColor:C_L,lineWidth:.4,textColor:[40,48,60],fillColor:C_P},headStyles:{fillColor:C_N,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:C_Z},didParseCell:opt&&opt.boldLast?d=>{if(d.section==='body'&&d.row.index===body.length-1){d.cell.styles.fontStyle='bold';d.cell.styles.fillColor=C_Z}}:undefined,margin:{left:opt&&opt.mx||40,right:opt&&opt.mx||40,top:70}});y=doc.lastAutoTable.finalY+16};
+  const T=(t,head,body,top,opt)=>{
+    const fs=(opt&&opt.fs)||7.5,pad=(opt&&opt.pad)||3,mx=(opt&&opt.mx)||40,rowH=fs*1.45+pad*2,estH=44+body.length*rowH,avail=curH()-54-y,maxPageH=curH()-124;
+    if(y>72&&((estH<=maxPageH&&estH>avail)||avail<44+Math.min(body.length,6)*rowH)){doc.addPage();y=70}
+    H(t,top);
+    doc.autoTable({startY:y,head:[head.map(S)],body:body.map(r=>r.map(S)),theme:'grid',showHead:'everyPage',rowPageBreak:'avoid',styles:{fontSize:fs,cellPadding:pad,lineColor:C_L,lineWidth:.4,textColor:[40,48,60],fillColor:C_P,overflow:'linebreak'},headStyles:{fillColor:C_N,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:C_Z},didParseCell:opt&&opt.boldLast?d=>{if(d.section==='body'&&d.row.index===body.length-1){d.cell.styles.fontStyle='bold';d.cell.styles.fillColor=C_Z}}:undefined,margin:{left:mx,right:mx,top:70,bottom:54}});
+    y=doc.lastAutoTable.finalY+16;
+  };
   const cover=(title,sub,rows)=>{
     doc.setFillColor(...C_N);doc.rect(0,0,W,12,'F');doc.rect(0,Ph-12,W,12,'F');
     if(py.logo){const[w,h]=fitLogo(py.logo,180,80);doc.addImage(py.logo.d,'PNG',40,44,w,h)}
