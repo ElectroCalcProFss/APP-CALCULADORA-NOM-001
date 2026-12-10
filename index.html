@@ -85,7 +85,7 @@ const isBlockDist=(s,b)=>!!(b&&b.tipo==='TG'&&b.from==='main'&&s&&s.tr&&s.tr.dis
 const isDirectBus=(s,b)=>!!(b&&(isBlockDist(s,b)||b.directoBarras));
 const upstreamProt=(s,RS,TR,b)=>{if(!b||b.from==='main')return TR.pS;if(b.from[0]==='X'){const l=s.cargas.find(x=>x.id===+b.from.slice(2));return l&&s.circ[l.id]&&s.circ[l.id].ts?s.circ[l.id].ts.isec:TR.pS}const p=s.tabs.find(t=>t.id===b.from);if(!p)return TR.pS;return isDirectBus(s,p)?upstreamProt(s,RS,TR,p):(RS[p.id]?RS[p.id].main:TR.pS)};
 const feederProt=(s,RS,TR,b)=>{const R=RS[b.id];if(!R)return 0;if(isDirectBus(s,b))return upstreamProt(s,RS,TR,b);if(b.from==='main'&&!isSinSub(s.datos)&&s.tabs.filter(x=>x.from==='main').length===1)return Math.max(R.main,TR.pS);return R.main};
-const TABS=['Datos','Transformador','Tableros','Coordinación','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Catálogo','Diagrama Unifilar','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
+const TABS=['Datos','Transformador','Tableros','Coordinación','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Catálogo','Diagrama Unifilar','Corte de Subestación','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
 const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','transformador seco','otros'];
 const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
 /* arranque: [múltiplo de I de arranque, factor de protección sobre FLC (criterio de diseño; máx. 250 % Art. 430-52)] */
@@ -194,6 +194,7 @@ const ICO={'Tableros':['M4 3h16v18H4z','M8 7h8','M8 11h3','M13 11h3','M8 15h3','
 'Canalizaciones':['M3 9h18v6H3z','M8 9v6','M16 9v6'],
 'Cuadro de Cargas':['M4 4h16v16H4z','M4 10h16','M10 4v16'],
 'Diagrama Unifilar':['M12 3v5','M12 8H6v5','M12 8h6v5','M4 13h4v4H4z','M16 13h4v4h-4z'],
+'Corte de Subestación':['M3 20h18','M6 20V8h12v12','M9 8V4h6v4','M10 12h4','M10 16h4','M4 12h2','M18 12h2'],
 'UPS y Plantas':['M3 8h15v8H3z','M18 11h3v2h-3','M6 11v2','M9 11v2'],
 'Capacitores':['M12 3v7','M12 14v7','M6 10h12','M6 14h12'],
 'Fotovoltaico':['M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0','M12 2v3','M12 19v3','M2 12h3','M19 12h3','M5 5l2 2','M17 17l2 2','M5 19l2-2','M17 7l2-2'],
@@ -1376,12 +1377,24 @@ function Cuadro({s,dp,RS,TR,tb,setTb,setTab,trG}){
     R.L.forEach(l=>{const c=s.circ[l.id];rows.push([CID[l.id],l.nombre,l.tipo,c.tri?'ABC':part(l,c,R.ph).map(x=>x[0]).join(''),l.valor,l.unidad,c.kVA.toFixed(2),c.Id.toFixed(2),'#'+c.cal+' '+c.mat,c.prot])});
     saveCsv('cuadro-cargas-'+tb+'.csv',rows,setMsg,trG);
   };
+  const expDxfOne=async()=>{if(!chkExp(trG,setMsg))return;try{
+    const FG=buildCuadrosDxf(s,RS,TR,[b]);
+    await saveFile({filename:'cuadro-cargas-'+tb+'.zip',data:zipOne('cuadro-cargas-'+tb+'.dxf',dxf(FG))});logEv('dxf');trG&&trG.bump();
+    setMsg('Listo: Cuadro de Cargas de '+bn(s.tabs,tb)+' exportado para AutoCAD (.dxf en .zip).');
+  }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
+  const expDxfAll=async()=>{if(!chkExp(trG,setMsg))return;try{
+    const FG=buildCuadrosDxf(s,RS,TR,orderedTabs(s.tabs));
+    await saveFile({filename:'cuadros-de-carga-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('cuadros-de-carga.dxf',dxf(FG))});logEv('dxf');trG&&trG.bump();
+    setMsg('Listo: Todos los Cuadros de Cargas por tablero exportados para AutoCAD (.dxf en .zip).');
+  }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   return html`<div className="space-y-4">
     <div className="flex flex-wrap items-center gap-2">
-      ${s.tabs.map(bb=>html`<button key=${bb.id} onClick=${()=>setTb(bb.id)} className=${cx('px-3 py-1.5 rounded-lg text-sm border',bb.id===tb?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className=${cx('mr-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold',bb.id===tb?'bg-green-700 text-white':bb.tipo==='TG'?'bg-green-100 text-green-900':'bg-gray-100 text-gray-600')}>${bb.tipo}</span>${bn(s.tabs,bb.id)}</button>`)}
+      ${orderedTabs(s.tabs).map((bb,idx)=>html`<button key=${bb.id} onClick=${()=>setTb(bb.id)} className=${cx('px-3 py-1.5 rounded-lg text-sm border',bb.id===tb?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className=${cx('mr-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold',bb.id===tb?'bg-green-700 text-white':bb.tipo==='TG'?'bg-green-100 text-green-900':'bg-gray-100 text-gray-600')}>#${idx+1} ${bb.tipo}</span>${bn(s.tabs,bb.id)}</button>`)}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         ${setTab&&html`<${Btn} onClick=${()=>setTab('Tableros')}>Gestionar tableros →<//>`}
         <${Btn} onClick=${expCsv}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>Excel (.csv)</span><//>
+        <${Btn} onClick=${expDxfOne}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>AutoCAD (.dxf)</span><//>
+        <${Btn} c=${1} onClick=${expDxfAll}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>Todos a AutoCAD (.dxf)</span><//>
         <button onClick=${()=>dp({t:'bal',tab:tb})} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-800 text-white text-sm font-medium hover:bg-green-900"><${Ic} n="bal"/>Balancear fases</button></div></div>
     ${msg&&html`<div className="text-xs text-gray-500">${msg}</div>`}
     <div className="text-xs bg-green-50/70 border border-green-200 rounded-lg px-3 py-2 text-green-900 flex flex-wrap gap-x-4 gap-y-1">
@@ -1658,20 +1671,86 @@ const PH={Canalizaciones:'Ocupación de tubo conduit y charola: Cap. 9 (Tablas 4
 const NR={'Tensión plena':'ARR. PLENO','Tensión reducida':'ARR. REDUC.','Arrancador suave':'ARR. SUAVE','Variador de frecuencia':'VFD'};
 const Ln=(a,b,c,d,w)=>['l',a,b,c,d,w],Tx=(x,y,t,an,z)=>['t',x,y,t,an||'middle',z||10],Ci=(x,y,r)=>['c',x,y,r],Re=(x,y,w,h)=>['r',x,y,w,h],Im=(x,y,w,h,u)=>['i',x,y,w,h,u];
 const brk=(x,y)=>[Ln(x,y,x,y+6),Ln(x,y+6,x+9,y+17),Ln(x,y+20,x,y+26),Ln(x-5,y+20,x+5,y+20)];
-function build(s,RS,TR){
+const orderedTabs=tabs=>[...tabs.filter(t=>t.tipo==='TG'),...tabs.filter(t=>t.tipo!=='TG')];
+const CC_COLS=[['Cto.',44],['Tab.',46],['Descripcion / Tipo',195],['V / F',64],['Pot.',58],['FP',34],['FA (kVA)',54],['FB (kVA)',54],['FC (kVA)',54],['kW / kVA',76],['I / Id (A)',74],['ITM (A / kA)',84],['Conductores (F+N+T / Aisl.)',175],['Amp. (A)',52],['Canalizacion',100],['L (m)',38],['dV (%)',46]];
+const CC_W=CC_COLS.reduce((a,c)=>a+c[1],0);
+function drawCuadroBoard(g,s,RS,TR,b,idx,x0,y0,CID,aicFn){
+  const R=RS[b.id];if(!R)return{w:CC_W,h:0};
+  const ctTxt=tabCatTxt(b,s),pl=boardPoles(s,RS,b.id),ex=s.ex,d=s.datos,W=CC_W,kP='cc__'+b.id+'__';
+  const kAOf=(bid,amp)=>aicFn?aicFn(bid,amp):aicDef(amp);
+  const rows=[];
+  s.tabs.filter(t=>t.from===b.id).forEach(ch=>{
+    const Rc=RS[ch.id];if(!Rc)return;
+    const protF=feederProt(s,RS,TR,ch),fd=feederSpec(ex.e,ch.id,protF,20,+d.temp||30);
+    const sy2=bsys(s.tabs,s.cargas,d)[ch.id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(protF),fp=(ex.e.lines||{})[ch.id]||{};
+    const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),par=fd.par>1?fd.par+'x':'',row=CT.find(q=>q[0]===fd.cal)||CT[0];
+    const dr=(svc.nf===3?Math.sqrt(3):2)*Rc.Ia*row[7]*fd.len/1000/fd.par/sy2.ll*100;
+    const fA=Rc.ph.includes('A')?fmt(Rc.P.A,2):'-',fB=Rc.ph.includes('B')?fmt(Rc.P.B,2):'-',fC=Rc.ph.includes('C')?fmt(Rc.P.C,2):'-';
+    const condTxt=par+svc.nf+'#'+fd.cal+(svc.n?'+'+par+'1#'+fd.cal+'N':'')+'+1#'+gn+'T Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C';
+    rows.push(['ALIM',ch.id,'Tablero '+bn(s.tabs,ch.id),Rc.ll+'V / '+Rc.f+'F',fmt(Rc.dem,1)+' kVA','-',fA,fB,fC,fmt(Rc.demKW,2)+' / '+fmt(Rc.dem,2),fmt(Rc.Ia,1)+' / '+fmt(Rc.Ia,1),(Rc.f===3?'3P-':Rc.ph.length===1?'1P-':'2P-')+protF+'A / '+kAOf(ch.id,protF)+'kA',condTxt,fmt(fd.amp||0,1),cn.txt.slice(0,18),fd.len,fmt(dr,2)+'%']);
+  });
+  R.L.forEach(l=>{
+    const c=s.circ[l.id],pol=c.tri?3:c.ll?2:1,cn=canal(l,c,gA(s,l)),V=c.tri||c.ll?R.ll:R.ln;
+    const pm=Object.fromEntries(part(l,c,R.ph));
+    const fA=pm.A!=null?fmt(pm.A,2):'-',fB=pm.B!=null?fmt(pm.B,2):'-',fC=pm.C!=null?fmt(pm.C,2):'-';
+    const condTxt=cn.nf+'#'+c.cal+(c.tri||c.ll||cn.nn===0?'':'+1#'+c.cal+'N')+'+1#'+c.gn+'T '+c.mat+' '+c.ais+' '+c.col+'C';
+    rows.push([CID[l.id],b.id,(l.nombre+' ('+l.tipo+')').slice(0,34),V+'V / '+l.fases+'F',l.valor+' '+l.unidad,l.fp||1,fA,fB,fC,fmt(c.kW,2)+' / '+fmt(c.kVA,2),fmt(c.I,1)+' / '+fmt(c.Id,1),pol+'P-'+c.prot+'A / '+kAOf(b.id,R.main)+'kA',condTxt,fmt(c.amp,1),l.tTipo+' '+DN[cn.si][1]+'mm ('+DN[cn.si][0]+'")',l.long,fmt(c.e,2)+'%']);
+  });
+  if(!rows.length)rows.push(['-',b.id,'Sin circuitos asignados','-','-','-','-','-','-','0.00 / 0.00','0.0 / 0.0','-','-','-','-','-','-']);
+  const hTit=26,hSub=20,hCol=22,hRow=19,hTot=22,H=hTit+hSub+hCol+rows.length*hRow+hTot;
+  const yCol=y0+hTit+hSub,yRows=yCol+hCol,yTot=yRows+rows.length*hRow;
+  const lines=[Re(x0,y0,W,H),Ln(x0,y0+hTit,x0+W,y0+hTit),Ln(x0,yCol,x0+W,yCol),Ln(x0,yRows,x0+W,yRows),Ln(x0,yTot,x0+W,yTot)];
+  let cx=x0;
+  CC_COLS.forEach((c,ci)=>{if(ci>0)lines.push(Ln(cx,yCol,cx,yTot));cx+=c[1]});
+  rows.forEach((_,ri)=>{if(ri<rows.length-1)lines.push(Ln(x0,yRows+(ri+1)*hRow,x0+W,yRows+(ri+1)*hRow))});
+  g(kP+'box',false,...lines);
+  const tipoLbl=b.tipo==='TG'?'TABLERO GENERAL':'TABLERO DE DISTRIBUCION';
+  g(kP+'tit',true,Tx(x0+10,y0+18,'CUADRO DE CARGAS '+(idx+1)+' · '+bn(s.tabs,b.id).toUpperCase()+' ('+tipoLbl+')','start',11.5));
+  const subTxt=(R.f===3?'3F-4H':R.ph.length===1?'1F-2H':'1F-3H')+' '+R.ll+'/'+R.ln+' V · Demanda max: '+fmt(R.dem)+' kVA · I alim: '+fmt(R.Ia,1)+' A · ITM ppal: '+(R.f===3?'3P':R.ph.length===1?'1P':'2P')+'-'+R.main+' A · Polos '+pl.occ+'/'+pl.com+(ctTxt?' · '+ctTxt:'');
+  g(kP+'sub',true,Tx(x0+10,y0+hTit+14,subTxt.slice(0,155),'start',9));
+  cx=x0;
+  const hTexts=[];
+  CC_COLS.forEach(c=>{hTexts.push(Tx(cx+c[1]/2,yCol+15,c[0],'middle',8.5));cx+=c[1]});
+  g(kP+'hdr',true,...hTexts);
+  rows.forEach((r,ri)=>{
+    cx=x0;const ry=yRows+ri*hRow+13.5,rt=[];
+    r.forEach((val,ci)=>{const al=ci===2||ci===12?'start':'middle',txX=al==='start'?cx+4:cx+CC_COLS[ci][1]/2;rt.push(Tx(txX,ry,String(val),al,8.2));cx+=CC_COLS[ci][1]});
+    g(kP+'r'+ri,true,...rt);
+  });
+  const totCols=[CC_COLS[0][1],CC_COLS[1][1],CC_COLS[2][1]+CC_COLS[3][1]+CC_COLS[4][1]+CC_COLS[5][1],CC_COLS[6][1],CC_COLS[7][1],CC_COLS[8][1],CC_COLS[9][1],CC_COLS[10][1]+CC_COLS[11][1],CC_COLS[12][1]+CC_COLS[13][1]+CC_COLS[14][1]+CC_COLS[15][1]+CC_COLS[16][1]];
+  const totVals=['TOTAL',R.L.length+' ctos.','CARGA CONECTADA TOTAL: '+fmt(R.instKW,2)+' kW / '+fmt(R.inst,2)+' kVA',R.ph.includes('A')?fmt(R.P.A,2):'-',R.ph.includes('B')?fmt(R.P.B,2):'-',R.ph.includes('C')?fmt(R.P.C,2):'-',fmt(R.instKW,2)+' / '+fmt(R.inst,2),'Desb. '+fmt(R.des,1)+' %',R.des<=5?'Cumple <= 5%':'Revisar > 5%'];
+  cx=x0;const tt=[];
+  totVals.forEach((v,i)=>{const al=i===2||i===8?'start':'middle',txX=al==='start'?cx+6:cx+totCols[i]/2;tt.push(Tx(txX,yTot+15,v,al,8.5));cx+=totCols[i]});
+  g(kP+'ft',true,...tt);
+  return{w:W,h:H};
+}
+function buildCuadrosDxf(s,RS,TR,tabs){
+  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),CID=cids(s);
+  g('ttl',true,Tx(40,30,'CUADROS DE CARGA POR TABLERO'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',16));
+  let y=56;
+  tabs.forEach((b,i)=>{
+    const sz=drawCuadroBoard(g,s,RS,TR,b,i,40,y,CID);
+    y+=sz.h+28;
+  });
+  return G;
+}
+function build(s,RS,TR,showCC=true){
   const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims}),PI=190,GAP=80,T=s.tabs,ex=s.ex,d=s.datos,sv=svcInfo(d.tension),sy0=SIS[d.tension],f3=sy0.f===3,CID=cids(s),fvOn=!!ex.f.inc,fm=n=>fmt(n,1);
   const sinT=d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda'),ic=iccCalc(s,RS,TR,ex),nd=id=>ic?ic.nodes.find(n=>n.id===id):null;
   const aicOf=(id,a)=>{const n=nd(id);return n?n.aic:((ex.e.aic||{})[id]||aicDef(a))},kA=v=>fmt(v/1000,1);
   const prL=pr=>{pr=pr||{};const a=[[pr.marca,pr.ajuste].filter(Boolean).join(' · ')];a.push(pr.dif&&pr.dif!=='no'?'ID '+pr.dif+' · '+(pr.clase||'A')+' · '+(pr.ret||'Instantaneo'):'');return a};
   const kidsB=id=>T.filter(t=>t.from===id);
   const xkids=id=>RS[id].L.filter(l=>l.tipo==='transformador seco').map(l=>({l,bs:T.filter(t=>t.from==='X:'+l.id)})).filter(o=>o.bs.length);
+  const oTabs=orderedTabs(T),ccBlks=[];
   const meas={};
-  const measure=(id,n)=>{if(meas[id])return meas[id];const wo=RS[id].L.length*PI+(RS[id].L.length?110:0);let wx=0,wb=0;
+  const measure=(id,n)=>{if(meas[id])return meas[id];const b=T.find(t=>t.id===id),hasK=kidsB(id).length>0||xkids(id).length>0;
+    const wo0=RS[id].L.length*PI+(RS[id].L.length?110:0),wo=(b&&b.tipo==='TG'&&hasK)?wo0:Math.max(wo0,showCC?CC_W+30:0);let wx=0,wb=0;
     if(n<6){xkids(id).forEach(o=>o.bs.forEach(b=>{wx+=GAP+measure(b.id,n+1).w}));kidsB(id).forEach(b=>{wb+=GAP+measure(b.id,n+1).w})}
-    return meas[id]={w:Math.max(360,wo+wx+wb),wo}};
+    return meas[id]={w:Math.max(360,wo+wx+wb),wo,wo0}};
   const tops=T.filter(t=>t.from==='main'),x00=fvOn?430:60;let xs=x00;
   const pos=tops.map(t=>{measure(t.id,0);const p={t,x0:xs};xs+=meas[t.id].w+80;return p});
   const hasMedBT=!sinT&&!!TR.med&&!TR.med.mt,hasMedMT=!sinT&&!!TR.med&&!!TR.med.mt,dyMT=hasMedMT?62:0,dyBT=hasMedBT?64:0,dyM=dyMT+dyBT;
+  const tgCC_h=showCC?T.filter(t=>t.tipo==='TG').reduce((mx,t)=>{const nr=Math.max(1,T.filter(c=>c.from===t.id).length+RS[t.id].L.length);return Math.max(mx,26+20+22+nr*19+22)},0):0;
   /* Preparar Simbología, Nomenclatura y Datos Generales para ubicarlos arriba a la derecha (sin ensanchar el unifilar) */
   const mm=MB(s,RS),kwC=mm.reduce((a,r)=>a+r.instKW,0),kvaC=mm.reduce((a,r)=>a+r.inst,0),kvaD=mm.reduce((a,r)=>a+r.dem,0),kwD=mm.reduce((a,r)=>a+r.demKW,0),sup=+d.sup||0;
   const dif0=q=>!!(q&&q.pr&&q.pr.dif&&q.pr.dif!=='no'),difAny=dif0({pr:s.tr.pr})||T.some(dif0)||s.cargas.some(dif0),hasM=s.cargas.some(l=>isM(l.tipo)),hasTT=s.cargas.some(l=>l.tipo==='transformador seco'),hasVfd=s.cargas.some(l=>isM(l.tipo)&&l.arr==='Variador de frecuencia');
@@ -1683,7 +1762,7 @@ function build(s,RS,TR){
   const rows=[['PROYECTO',s.proy.proyecto||'-'],['CLIENTE',s.proy.cliente||'-'],['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],['SUPERFICIE UTIL',sup?sup+' m2 · '+fmt(kwC*1000/sup,1)+' W/m2':'-'],['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'],['SISTEMA',d.tension],['FECHA / NORMA',(s.proy.fecha||'-')+' · NOM-001-SEDE-2012']];
   const w1=560,w2=460,w3=480,stripW=w1+16+w2+16+w3,simRows=Math.ceil(SIM.length/2),h1=28+simRows*34,h2=28+ABR.length*23,h3=28+rows.length*25,stripH=Math.max(h1,h2,h3);
   const diagR=Math.max(xs-80,820),cx=Math.max((x00+diagR)/2,fvOn?660:460);
-  const fy0=216+dyM,Y0=(fvOn?420:380)+dyM;
+  const fy0=216+dyM,Y0=(fvOn?420:380)+dyM+(tgCC_h?tgCC_h+56:0);
   const W=Math.max(diagR+36,60+stripW+36),nom=d.tension.split(' · ')[0],pg=f3?'3P':'2P';
   g('ttl',true,Tx(60,30,'DIAGRAMA UNIFILAR'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',18));
   g('src',false,Ci(cx,50,13),Tx(cx,54,'CFE','middle',10),Ln(cx,63,cx,sinT?96:hasMedMT?78:86));
@@ -1708,6 +1787,14 @@ function build(s,RS,TR){
   }
   const draw=(id,x0,y0,fy,src)=>{
     const R=RS[id],b=T.find(t=>t.id===id),isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:feederSpec(ex.e,id,protF,b.from==='main'||b.from[0]==='X'?10:20,+d.temp||30);
+    const tgTop=showCC&&b.tipo==='TG';
+    const ccIdx=oTabs.findIndex(t=>t.id===id);
+    if(tgTop){
+      const nrEst=Math.max(1,T.filter(c=>c.from===b.id).length+R.L.length),estH=26+20+22+nrEst*19+22;
+      const ccY0=y0-96-estH,ccX0=Math.max(x0-6,Math.min(x0+w-36-CC_W,bx+160));
+      const ccSz=drawCuadroBoard(g,s,RS,TR,b,ccIdx>=0?ccIdx:0,ccX0,ccY0,CID,aicOf);
+      ccBlks.push({id:'blk-cc-'+b.id,n:'Cuadro de Cargas '+(ccIdx+1)+' ('+b.id+')',x:ccX0,y:ccY0,w:ccSz.w,h:ccSz.h});
+    }
     if(isDir){
       g(id+'-f',false,Ln(bx,fy,bx,y0));
       g(id+'-m',true,Tx(bx+16,y0-50,isBD?'BLOCK DE DISTRIBUCION':'DIRECTO A BARRAS (ZAPATAS)','start',11.5),Tx(bx+16,y0-36,'Protegido por ITM '+protF+' A','start',10.5));
@@ -1744,8 +1831,14 @@ function build(s,RS,TR){
       my=Math.max(my,yb+52);
     });
     const bb=Math.max(my,y0+86)+8;my=bb;
-    const ctTxt=tabCatTxt(b,s);
-    g(id+'-box',false,Re(x0-6,y0-86,w-30,bb-(y0-86)),Tx(x0+6,y0-69,(isBD?'BLOCK DE DISTRIBUCION ('+id+')':bn(T,id))+(ctTxt&&!isBD?' · '+ctTxt:''),'start',14));
+    const ctTxt=tabCatTxt(b,s),boxW=b.tipo==='TG'?w-30:Math.max(m.wo0,360)-30;
+    g(id+'-box',false,Re(x0-6,y0-86,boxW,bb-(y0-86)),Tx(x0+6,y0-69,(isBD?'BLOCK DE DISTRIBUCION ('+id+')':bn(T,id))+(ctTxt&&!isBD?' · '+ctTxt:''),'start',14));
+    if(showCC&&!tgTop){
+      const ccX0=x0-6+Math.max(0,(boxW-CC_W)/2);
+      const ccSz=drawCuadroBoard(g,s,RS,TR,b,ccIdx>=0?ccIdx:0,ccX0,bb+22,CID,aicOf);
+      ccBlks.push({id:'blk-cc-'+b.id,n:'Cuadro de Cargas '+(ccIdx+1)+' ('+b.id+')',x:ccX0,y:bb+22,w:ccSz.w,h:ccSz.h});
+      my=Math.max(my,bb+22+ccSz.h);
+    }
     let xc=x0+m.wo;
     xkids(id).forEach((o,ki)=>{
       const lx=x0+PI*(R.L.indexOf(o.l)+.5);
@@ -1774,7 +1867,7 @@ function build(s,RS,TR){
   g('caj-box',false,Re(lx3,ty0,w3,stripH),Ln(lx3,ty0+28,lx3+w3,ty0+28),Ln(lx3+148,ty0+28,lx3+148,ty0+stripH));
   g('caj-h',true,Tx(lx3+10,ty0+19,'DATOS GENERALES DEL PROYECTO','start',12.5));
   rows.forEach((r,i)=>{g('caj-r'+i,false,Ln(lx3,ty0+28+(i+1)*25,lx3+w3,ty0+28+(i+1)*25));g('caj-t'+i,true,Tx(lx3+10,ty0+28+i*25+16.5,r[0],'start',10),Tx(lx3+156,ty0+28+i*25+16.5,String(r[1]).slice(0,52),'start',11))});
-  const blks=[{id:'blk-sim',n:'Simbología',x:lx1,y:ty0,w:w1,h:stripH},{id:'blk-abr',n:'Nomenclatura',x:lx2,y:ty0,w:w2,h:stripH},{id:'blk-dat',n:'Datos generales',x:lx3,y:ty0,w:w3,h:stripH}];
+  const blks=[...ccBlks,{id:'blk-sim',n:'Simbología',x:lx1,y:ty0,w:w1,h:stripH},{id:'blk-abr',n:'Nomenclatura',x:lx2,y:ty0,w:w2,h:stripH},{id:'blk-dat',n:'Datos generales',x:lx3,y:ty0,w:w3,h:stripH}];
   let H=ty0+stripH+36;
   if(ex.m&&ex.m.locImg){
     const lsz=+(ex.m.locSz||1),wLoc=Math.round(380*lsz),hLoc=Math.round(stripH*lsz);
@@ -1789,13 +1882,22 @@ function build(s,RS,TR){
   g('firma',true,Tx(60,H-14,'Ing. '+(s.proy.ing||'________')+' · Cédula prof. '+(s.proy.ced||'________')+' · Cliente: '+(s.proy.cliente||'________'),'start',13));
   return{G,W,H,blks};
 }
-const blkOf=k=>k==='caj-lgb1'||k==='lgh'||/^lg[st]1_/.test(k)?'blk-sim':k==='caj-lgb2'||k==='lgh2'||/^lgt2_/.test(k)?'blk-abr':k==='caj-box'||k==='caj-h'||/^caj-[rt]\d+$/.test(k)?'blk-dat':k==='caj-loc'||k==='loc-h'||k==='loc-img'?'blk-loc':null;
+const blkOf=k=>{const mc=k.match(/^cc__(.+?)__/);if(mc)return 'blk-cc-'+mc[1];return k==='caj-lgb1'||k==='lgh'||/^lg[st]1_/.test(k)?'blk-sim':k==='caj-lgb2'||k==='lgh2'||/^lgt2_/.test(k)?'blk-abr':k==='caj-box'||k==='caj-h'||/^caj-[rt]\d+$/.test(k)?'blk-dat':k==='caj-loc'||k==='loc-h'||k==='loc-img'?'blk-loc':null};
 const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},bk=blkOf(g.k),bo=(bk&&ov.o[bk])||{},dx=(o.dx||0)+(bo.dx||0),dy=(o.dy||0)+(bo.dy||0);
   return{...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='t'&&o.txt!=null)q[3]=o.txt;if(q[0]==='l'){q[1]+=dx;q[3]+=dx;q[2]+=dy;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}});
 const asc=t=>String(t).replace(/[\u00b7\u2022]/g,'-').replace(/\u00b0/g,'%%d').replace(/\u00b1/g,'%%p').replace(/\u2264/g,'<=').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\s{2,}/g,' ').trim();
 /* Capas: símbolos, circuitos, barras y tableros por separado, y un texto por categoría (se pueden congelar/apagar en AutoCAD) */
-const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-CIRCUITOS',7],['UNIFILAR-BARRAS',1],['UNIFILAR-TABLEROS',4],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8],['UNIFILAR-TEXTOS',2],['TEXTO-TITULOS',2],['TEXTO-ACOMETIDA',5],['TEXTO-TABLEROS',3],['TEXTO-PROTECCIONES',1],['TEXTO-CONDUCTORES',6],['TEXTO-CARGAS',7],['TEXTO-SIMBOLOGIA',8],['TEXTO-NOTAS',2],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-CIRCUITOS',6],['PLANTA-CARGAS',4],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',2]];
+const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-CIRCUITOS',7],['UNIFILAR-BARRAS',1],['UNIFILAR-TABLEROS',4],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8],['UNIFILAR-CUADROS',3],['UNIFILAR-TEXTOS',2],['TEXTO-TITULOS',2],['TEXTO-ACOMETIDA',5],['TEXTO-TABLEROS',3],['TEXTO-PROTECCIONES',1],['TEXTO-CONDUCTORES',6],['TEXTO-CARGAS',7],['TEXTO-SIMBOLOGIA',8],['TEXTO-CUADROS',7],['TEXTO-NOTAS',2],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-CIRCUITOS',6],['PLANTA-CARGAS',4],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',2],['SUB-ESTRUCTURA',8],['SUB-EQUIPOS',3],['SUB-MT',1],['SUB-BT',5],['SUB-TIERRAS',30],['SUB-COTAS',4],['SUB-TEXTOS',2],['SUB-CAJETIN',7]];
 const layerOf=(g,p)=>{const k=g.k,t=p[0]==='t';
+  if(/^sub-est/.test(k))return 'SUB-ESTRUCTURA';
+  if(/^sub-eq/.test(k))return 'SUB-EQUIPOS';
+  if(/^sub-mt/.test(k))return 'SUB-MT';
+  if(/^sub-bt/.test(k))return 'SUB-BT';
+  if(/^sub-tie/.test(k))return 'SUB-TIERRAS';
+  if(/^sub-cot/.test(k))return 'SUB-COTAS';
+  if(/^sub-caj/.test(k))return 'SUB-CAJETIN';
+  if(/^sub-txt/.test(k))return 'SUB-TEXTOS';
+  if(/^cc__/.test(k))return t?'TEXTO-CUADROS':'UNIFILAR-CUADROS';
   if(/^pl-(muro|cota|esc|norte)/.test(k))return 'PLANTA-MUROS';
   if(/^pl-tab/.test(k))return 'PLANTA-TABLEROS';
   if(/^pl-fd/.test(k))return 'PLANTA-ALIMENTADORES';
@@ -1878,7 +1980,7 @@ function PrTable({s,dp}){
       <td className="px-3 py-1.5">${sel(r,'ret',[['Instantáneo','Instantáneo'],['Selectivo 40 ms','Selectivo 40 ms'],['Selectivo 100 ms','Selectivo 100 ms']],'Instantáneo')}</td></tr>`)}</tbody></table></div>`;
 }
 function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
-  const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),[bd,setBd]=useState(null),[showLoc,setShowLoc]=useState(false),box=useRef(null),pan=useRef(null);
+  const [sel,setSel]=useState(null),[msg,setMsg]=useState(''),[zm,setZm]=useState(1.35),[full,setFull]=useState(false),[bd,setBd]=useState(null),[showLoc,setShowLoc]=useState(false),[showCC,setShowCC]=useState(true),box=useRef(null),pan=useRef(null);
   const locM=s.ex.m||{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1};
   const setLoc=p=>dp({t:'ex',k:'m',p});
   const loadLocBlob=blob=>{if(!blob)return;const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const mx=1000,sc=Math.min(1,mx/Math.max(img.width,img.height)),cw=Math.max(1,Math.round(img.width*sc)),ch=Math.max(1,Math.round(img.height*sc)),cv=document.createElement('canvas');cv.width=cw;cv.height=ch;cv.getContext('2d').drawImage(img,0,0,cw,ch);setLoc({locImg:cv.toDataURL('image/jpeg',.88),locW:cw,locH:ch});setMsg('✓ Croquis de ubicación agregado al Unifilar (arrastra su barra superior para acomodarlo).')};img.src=r.result};r.readAsDataURL(blob)};
@@ -1886,7 +1988,7 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
   useEffect(()=>{const onP=e=>{const its=(e.clipboardData&&e.clipboardData.items)||[];for(const it of its){if(it.type&&it.type.startsWith('image/')){e.preventDefault();loadLocBlob(it.getAsFile());return}}};window.addEventListener('paste',onP);return()=>window.removeEventListener('paste',onP)},[]);
   const mapQ=encodeURIComponent([s.proy.domicilio,s.datos.ciudad].filter(Boolean).join(', ')||((s.ex.f&&s.ex.f.lat&&s.ex.f.lon)?s.ex.f.lat+','+s.ex.f.lon:'Mexico'));
   const ovL=bd?{...ov,o:{...ov.o,[bd.id]:{...(ov.o[bd.id]||{}),dx:bd.dx,dy:bd.dy}}}:ov;
-  const B=build(s,RS,TR),FG=fin(B.G,ovL),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
+  const B=build(s,RS,TR,showCC),FG=fin(B.G,ovL),cur=FG.find(g=>g.k===sel),o=ov.o[sel]||{},tp=cur&&cur.prims.find(p=>p[0]==='t');
   const set=p=>setOv(v=>({...v,o:{...v.o,[sel]:{...(v.o[sel]||{}),...p}}}));
   const nud=(x,y)=>set({dx:(o.dx||0)+x,dy:(o.dy||0)+y});
   const cz=z=>Math.max(.3,Math.min(4,z));
@@ -1906,11 +2008,14 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
     await saveFile({filename:'unifilar-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.zip',data:zipOne('unifilar.dxf',txt)});logEv('dxf');trG&&trG.bump();
     setMsg('Listo: descomprime el .zip, abre el .dxf en AutoCAD y escribe ZOOM → E. Los textos están separados por capas (TEXTO-PROTECCIONES, TEXTO-CONDUCTORES, TEXTO-CARGAS...).'+(w?' Aviso: '+w+' texto(s) podrían tocarse; muévelos con el botón de flechas antes de exportar.':''));
   }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
+  const expAll=()=>exportAllDxf(s,RS,TR,ovL,trG,setMsg);
   const add=()=>{const k='n'+((ov.extra||[]).length+1);setOv(v=>({...v,extra:[...(v.extra||[]),{k,x:60,y:B.H-70,txt:'Nota'}]}));setSel(k)};
   return html`<div className=${full?'fixed inset-0 z-50 bg-white flex flex-col gap-2 px-3 pb-3 overflow-hidden':'space-y-3'} style=${full?{paddingTop:'calc(env(safe-area-inset-top,0px) + 12px)'}:undefined}>
     ${!full&&html`<p className="text-sm text-gray-600">Diagrama generado desde las cargas y tableros; si cambias una carga, se actualiza. Arrastra la barra superior de <strong>Simbología</strong>, <strong>Nomenclatura</strong> o <strong>Datos Generales</strong> para mover cada cuadro libremente (doble clic para restablecer) y se guarda también en el PDF y DXF. Haz clic en una etiqueta para editarla; Ctrl + rueda hace zoom y arrastrando el fondo te desplazas.</p>`}
     <div className="flex flex-wrap items-center gap-2">
       <${Btn} c=${1} onClick=${exp}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar a AutoCAD (.dxf)</span><//>
+      <${Btn} onClick=${expAll}><span className="flex items-center gap-2"><${Ic} n="exp"/>Todo en 1 plano (.dxf)</span><//>
+      <${Btn} c=${showCC?1:0} onClick=${()=>setShowCC(v=>!v)}>${showCC?'✓ Cuadros de carga por tablero':'+ Cuadros de carga por tablero'}<//>
       <${Btn} onClick=${add}>+ Nota de texto<//>
       <${Btn} c=${locM.locImg?1:0} onClick=${()=>setShowLoc(v=>!v)}>${locM.locImg?'✓ Ubicación / Mapa':'+ Ubicación / Mapa'}<//>
       <${Btn} onClick=${()=>{setOv({o:{},extra:[]});setSel(null)}}>Restablecer ediciones<//>
@@ -1941,6 +2046,296 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
         ${FG.map(g=>html`<g key=${g.k} data-ed=${g.ed?'1':undefined} onClick=${g.ed?()=>setSel(g.k):null} style=${{cursor:g.ed?'pointer':'default',color:g.k===sel?'var(--a700)':undefined}}>${g.prims.map(Pr)}</g>`)}
         ${(B.blks||[]).map(b=>{const bo=ovL.o[b.id]||{};return html`<rect key=${b.id} data-ed="1" x=${b.x+(bo.dx||0)} y=${b.y+(bo.dy||0)} width=${b.w} height="28" fill="rgba(34,120,60,.12)" stroke="rgba(34,120,60,.45)" strokeDasharray="4 2" strokeWidth="1" style=${{cursor:'move'}} onPointerDown=${bDown(b)} onPointerMove=${bMove} onPointerUp=${bUp} onPointerCancel=${bUp} onDoubleClick=${()=>bReset(b.id)}><title>Arrastra esta barra para mover «${b.n}» (doble clic para restablecer)</title></rect>`})}</svg></div>
     ${!full&&html`<${PrTable} s=${s} dp=${dp}/>`}</div>`;
+}
+
+/* ---------- Corte de Subestación (Tipo Poste, Pedestal y Estación · UVIE / NOM-001-SEDE-2012 / CFE) ---------- */
+function buildCorteSub(s,RS,TR,cfg){
+  const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims});
+  const d=s.datos,sy0=SIS[d.tension],f3=sy0.f===3,kv=+d.kv||13.2,nom=d.tension.split(' · ')[0];
+  const tipo=cfg.tipo||s.tr.sub||'Pedestal';
+  const kvAp=kv<=15?'12 kV':kv<=25?'21 kV':'30 kV';
+  const fusA=cfg.fusible||(Math.max(6,Math.ceil(TR.Ip*1.5))+' A (Tipo K / Limitador)');
+  const tieCal=cfg.tieCal||(tipo==='Poste'?'#4 AWG Cu desnudo':'#2/0 AWG Cu desnudo');
+  const tieR=cfg.tieR||(tipo==='Estación'?'<= 2 Ohms':'<= 10 Ohms (5 Ohms recom.)');
+  const conx=cfg.conexion||(f3?'Delta - Estrella aterrizada (Dyn1)':'Monofasico, secundario aterrizado');
+  const W=1520,H=920;
+  /* Helper cota vertical y horizontal */
+  const cotaV=(k,x,y1,y2,txt,al='end')=>g('sub-cot-'+k,false,Ln(x,y1,x,y2),Ln(x-6,y1,x+6,y1),Ln(x-6,y2,x+6,y2),Ln(x-4,y1+4,x+4,y1-4),Ln(x-4,y2+4,x+4,y2-4),Tx(al==='end'?x-10:x+10,(y1+y2)/2+3,txt,al,9));
+  const cotaH=(k,x1,x2,y,txt)=>g('sub-cot-'+k,false,Ln(x1,y,x2,y),Ln(x1,y-6,x1,y+6),Ln(x2,y-6,x2,y+6),Ln(x1-4,y+4,x1+4,y-4),Ln(x2-4,y+4,x2+4,y-4),Tx((x1+x2)/2,y-7,txt,'middle',9.5));
+  /* Marco exterior y título */
+  g('sub-caj-m',false,Re(20,20,W-40,H-40),Ln(20,62,W-40,62));
+  g('sub-txt-t',true,Tx(40,47,'CORTE DE SUBESTACION ELECTRICA TIPO '+tipo.toUpperCase()+' · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',15.5));
+  g('sub-txt-n',true,Tx(W-40,46,'NOM-001-SEDE-2012 · ESPECIFICACION CFE · REVISION UVIE','end',10.5));
+  const xDraw=40,wDraw=910,yNPT=670;
+  /* Helper: Poste de transición aéreo-subterránea CFE (12.00 m) + Murete de medición + Registro MT */
+  const drawTrans=(rx,regW,txInX)=>{
+    const px=820,topY=92,yCr1=110,yCr2=162,yMuf=250,yEmp=yNPT+112;
+    /* Banqueta y terreno hasta el poste */
+    g('sub-est-banq',false,Re(rx+regW,yNPT-8,px-rx-regW+55,8));
+    g('sub-txt-banq',true,Tx((rx+regW+px)/2+30,yNPT-14,'BANQUETA','middle',8.5));
+    /* Poste PCR-12-750 (12,000 mm) + empotramiento 1,700 mm */
+    g('sub-est-pt',false,Ln(px-7,topY,px-13,yEmp,2),Ln(px+7,topY,px+13,yEmp,2),Ln(px-7,topY,px+7,topY,2),Ln(px-13,yEmp,px+13,yEmp,2),Re(px-22,yNPT,44,112));
+    /* Cruceta superior MT + CCF + Apartarrayos + 3 conos de alivio en abanico */
+    g('sub-est-ptc',false,Re(px-64,yCr1,128,7),Re(px-70,yCr2,140,7));
+    [-54,0,54].forEach((dx,i)=>g('sub-mt-ptf'+i,false,Re(px+dx-4,yCr1-12,8,12),Ci(px+dx,yCr1-15,3),Ln(px+dx,yCr1,px+dx,yCr2,1.5),Re(px+dx-4,yCr2+7,8,24),Ln(px+dx,yCr2+31,px,yMuf,1.8)));
+    g('sub-txt-pt',true,Tx(px,topY-12,'TRANSICION AEREO-SUBTERRANEA (PCR-12-750)','middle',8.5),Tx(px-74,yCr2+18,'CCF + Apartarrayos '+kvAp,'end',8),Tx(px-44,yMuf-8,'Terminales MT','end',8));
+    /* Bajante conduit galvanizado adosado al poste hasta el subsuelo */
+    g('sub-mt-baj',false,Ln(px-4,yMuf,px-4,yNPT+65,2.5),Ln(px-4,yNPT+65,rx+regW,yNPT+82,2.5));
+    g('sub-txt-pvc',true,Tx((px+rx+regW)/2,yNPT+96,'TUBO DE PVC / PAD 4" ('+TR.mv.cls+' #'+TR.mv.cal+')','middle',8.5));
+    /* Cotas en mm del poste de transición */
+    cotaV('pt1',px+68,topY,yCr1,'200','start');
+    cotaV('pt2',px+68,yCr1,yCr2,'850','start');
+    cotaV('pt3',px+68,yCr2,yMuf,'1100','start');
+    cotaV('pt4',px+68,yMuf,yNPT,'8150','start');
+    cotaV('pt5',px+108,topY,yNPT+112,'12000','start');
+    cotaV('pt6',px+68,yNPT,yEmp,'1700','start');
+    /* Murete para medición CFE entre el registro y el poste */
+    const mx=rx+regW+75;
+    g('sub-est-mur',false,Re(mx,yNPT-150,48,142),Re(mx+48,yNPT-128,16,32),Ln(mx+24,yNPT-8,mx+24,yNPT+52,2),Ln(mx+24,yNPT+52,rx+regW,yNPT+52,2));
+    for(let yy=yNPT-135;yy<yNPT-15;yy+=18)g('sub-est-ml'+yy,false,Ln(mx,yy,mx+48,yy));
+    g('sub-txt-mur',true,Tx(mx+24,yNPT-160,'MURETE PARA MEDICION','middle',8.5),Tx(mx+68,yNPT-110,TR.med?TR.med.label.slice(0,18):'BASE 7-200','start',8));
+    /* Registro MT con Aro y Tapa + vuelta (coca) de cable MT */
+    g('sub-est-reg',false,Re(rx,yNPT,regW,105),Re(rx-6,yNPT-6,36,8),Ln(rx+12,yNPT+105,rx+regW-12,yNPT+105));
+    g('sub-mt-coca',false,Ln(rx+regW,yNPT+82,rx+regW-18,yNPT+92,1.8),Ln(rx+regW-18,yNPT+92,rx+18,yNPT+92,1.8),Ln(rx+18,yNPT+92,rx+18,yNPT+30,1.8),Ln(rx+18,yNPT+30,txInX,yNPT+30,1.8),Ln(txInX,yNPT+30,txInX,yNPT-22,2));
+    g('sub-txt-reg',true,Tx(rx+12,yNPT-12,'ARO Y TAPA','start',8),Tx(rx+regW/2,yNPT+56,'REGISTRO MT (CFE)','middle',8.5));
+  };
+
+  if(tipo==='Poste'){
+    /* Línea de terreno (N.P.T. 0.00 m) y subsuelo */
+    g('sub-est-npt',false,Ln(xDraw,yNPT,xDraw+wDraw,yNPT,2.5),Ln(xDraw,yNPT+120,xDraw+wDraw,yNPT+120));
+    for(let hx=xDraw+20;hx<xDraw+wDraw;hx+=28)g('sub-est-h'+hx,false,Ln(hx,yNPT,hx-12,yNPT+14));
+    g('sub-txt-npt',true,Tx(xDraw+12,yNPT-7,'N.P.T. 0.00 m (Nivel de piso terminado)','start',9.5));
+    /* Poste de concreto PCR-12-750 (troncocónico) */
+    const px=420;
+    g('sub-est-poste',false,Ln(px-10,120,px-18,yNPT+110,2),Ln(px+10,120,px+18,yNPT+110,2),Ln(px-10,120,px+10,120,2),Ln(px-18,yNPT+110,px+18,yNPT+110,2),Re(px-28,yNPT,56,110));
+    g('sub-txt-poste',true,Tx(px+26,yNPT+60,'Empotramiento 1.80 m','start',9.5),Tx(px+26,yNPT+74,'Concreto f\'c=150 kg/cm2','start',9));
+    /* Cruceta superior MT (línea aérea CFE) + aisladores */
+    g('sub-est-cr1',false,Re(px-110,152,220,10));
+    [-90,0,90].forEach((dx,i)=>g('sub-mt-a'+i,false,Re(px+dx-6,136,12,16),Ci(px+dx,132,4)));
+    g('sub-mt-lin',false,Ln(xDraw+30,132,px+90,132,2),Ln(px-90,132,px-90,210,1.5),Ln(px,132,px,210,1.5),Ln(px+90,132,px+90,210,1.5));
+    g('sub-txt-mt1',true,Tx(xDraw+40,122,'Acometida aerea MT '+kv+' kV · 3F-3H (CFE)','start',10));
+    /* Cruceta de protecciones: CCF (Cortacircuitos Fusibles) y Apartarrayos */
+    g('sub-est-cr2',false,Re(px-120,215,240,10));
+    [-85,-35,35,85].forEach((dx,i)=>g('sub-mt-p'+i,false,Ln(px+dx,215,px+dx+(dx<0?-12:12),252,2),Re(px+dx-5,210,10,8)));
+    g('sub-txt-ccf',true,Tx(px+132,222,'Cruceta PT-200 + 3 Cortacircuitos Fusibles (CCF)','start',9.5),Tx(px+132,236,'Fusible: '+fusA,'start',9),Tx(px+132,250,'3 Apartarrayos Ox. Metalico '+kvAp+' (10 kA)','start',9));
+    /* Bajantes MT a boquillas del transformador */
+    g('sub-mt-bj',false,Ln(px-85,252,px-58,312,1.5),Ln(px-35,252,px-44,312,1.5),Ln(px+35,252,px-30,312,1.5));
+    /* Transformador tipo poste montado con abrazaderas */
+    g('sub-eq-tr',false,Re(px-82,334,64,96),Ln(px-82,350,px-18,350),Ln(px-82,414,px-18,414),Re(px-18,352,18,8),Re(px-18,402,18,8),Re(px-64,312,8,22),Re(px-50,312,8,22),Re(px-36,312,8,22));
+    g('sub-txt-tr',true,Tx(px-96,368,'Transformador tipo Poste','end',10),Tx(px-96,382,TR.sel+' kVA · '+kv+' kV / '+nom,'end',9.5),Tx(px-96,396,'Z = '+TR.Z+' % · '+conx.slice(0,26),'end',9),Tx(px-96,410,'Montaje con abrazaderas','end',9));
+    /* Bajante BT en tubo conduit galvanizado pared gruesa con mufa + Medición + ITM general */
+    g('sub-bt-baj',false,Ln(px-18,390,px+32,390,2),Ln(px+32,390,px+32,575,2.5),Re(px+26,384,12,12));
+    g('sub-eq-med',false,Re(px+18,520,34,42),Ci(px+35,541,11),Tx(px+35,544,'kWh','middle',8));
+    g('sub-eq-itm',false,Re(px+18,575,38,48),Tx(px+37,596,'ITM','middle',8.5),Tx(px+37,609,TR.pS+'A','middle',8));
+    g('sub-bt-sal',false,Ln(px+37,623,px+37,yNPT+40,2),Ln(px+37,yNPT+40,px+210,yNPT+40,2));
+    g('sub-txt-bt',true,Tx(px+64,536,'Medicion CFE (Base / TC)','start',9.5),Tx(px+64,550,'Altura centro medidor: 1.60 m','start',9),Tx(px+64,590,'ITM Principal '+TR.pS+' A (NEMA 3R)','start',9.5),Tx(px+64,604,'Bajante BT en tubo Galv. Pared Gruesa','start',9),Tx(px+130,yNPT+32,'Hacia Tablero General (BT)','start',9));
+    /* Sistema de puesta a tierra (bajante Cu + registro + electrodo Copperweld 3.05 m) */
+    g('sub-tie-1',false,Ln(px-82,422,px-140,422,1.5),Ln(px-140,422,px-140,yNPT+95,1.5),Re(px-156,yNPT-2,32,26),Ln(px-140,yNPT+24,px-140,yNPT+110,3),Ln(px-152,yNPT+110,px-128,yNPT+110,2));
+    g('sub-txt-tie',true,Tx(px-164,yNPT+14,'Registro de tierra (30x30 cm)','end',9),Tx(px-164,yNPT+48,'Varilla Copperweld 5/8" x 3.05 m','end',9),Tx(px-164,yNPT+62,'Cable '+tieCal,'end',9),Tx(px-164,yNPT+76,'Resistencia '+tieR,'end',9));
+    /* Cotas UVIE */
+    cotaV('h1',135,120,yNPT,'H libre = '+(cfg.altPoste||'10.20')+' m (PCR-12-750)');
+    cotaV('h2',195,334,yNPT,'H trafo = 6.50 m min.');
+    cotaV('h3',195,yNPT,yNPT+110,'Emp. 1.80 m');
+  }else if(tipo==='Pedestal'){
+    const hasTr=cfg.transicion!==false;
+    /* Línea de terreno (N.P.T. 0.00 m) */
+    g('sub-est-npt',false,Ln(xDraw,yNPT,xDraw+wDraw,yNPT,2.5));
+    for(let hx=xDraw+20;hx<xDraw+wDraw;hx+=28)g('sub-est-h'+hx,false,Ln(hx,yNPT,hx-12,yNPT+14));
+    g('sub-txt-npt',true,Tx(xDraw+12,yNPT-7,'N.P.T. 0.00 m (NIVEL DE PISO TERMINADO)','start',9));
+    /* Base de concreto armado (+0.15 m sobre NPT) */
+    const bx=hasTr?115:350,bw=235;
+    g('sub-est-base',false,Re(bx-18,yNPT-22,bw+36,22),Re(bx-18,yNPT,bw+36,36));
+    g('sub-txt-base',true,Tx(bx+bw/2,yNPT+24,'Base concreto (+0.15 m)','middle',8.5));
+    /* Transformador tipo pedestal (gabinete MT + gabinete BT) */
+    const ty=yNPT-22-175;
+    g('sub-eq-tr',false,Re(bx,ty,bw,175),Ln(bx+105,ty,bx+105,yNPT-22),Re(bx+12,ty+24,82,126),Re(bx+118,ty+24,105,126),Ln(bx,ty+16,bx+bw,ty+16));
+    [35,55,75].forEach((dx,i)=>g('sub-mt-co'+i,false,Ci(bx+dx,ty+75,6),Ln(bx+dx,ty+81,bx+dx,yNPT-22,1.5)));
+    [140,165,190,210].forEach((dx,i)=>g('sub-bt-ba'+i,false,Re(bx+dx-4,ty+65,8,28),Ln(bx+dx,ty+93,bx+dx,yNPT+52,1.5)));
+    g('sub-txt-tr',true,Tx(bx+53,ty+42,'COMP. MT','middle',9),Tx(bx+53,ty+55,'Codos 200 A','middle',8),Tx(bx+170,ty+42,'COMP. BT','middle',9),Tx(bx+170,ty+55,nom,'middle',8));
+    g('sub-txt-tr2',true,Tx(bx+bw/2,ty-36,'TRANSFORMADOR TIPO PEDESTAL · '+TR.sel+' kVA','middle',11),Tx(bx+bw/2,ty-20,kv+' kV / '+nom+' · Z = '+TR.Z+' %','middle',9),Tx(bx+bw/2,ty-6,'Fusible limitador '+fusA,'middle',8.5));
+    if(hasTr){
+      drawTrans(bx+bw+30,145,bx+55);
+      g('sub-mt-in',false,Ln(bx+55,yNPT-22,bx+55,yNPT+30,2));
+    }else{
+      const rx=120;
+      g('sub-est-reg',false,Re(rx,yNPT,110,105),Re(rx-6,yNPT-6,122,8),Ln(rx+10,yNPT+105,rx+100,yNPT+105));
+      g('sub-mt-duc',false,Ln(xDraw+10,yNPT+70,rx,yNPT+70,2.5),Ln(rx+110,yNPT+70,bx+55,yNPT+70,2.5),Ln(bx+55,yNPT+70,bx+55,yNPT-22,2.5));
+      g('sub-txt-reg',true,Tx(rx+55,yNPT+44,'REGISTRO MT','middle',9.5),Tx(rx+55,yNPT+122,'Ducto PVC 4" -0.90m','middle',8.5));
+    }
+    /* Bolardos de protección perimetral (altura 1.00 m) */
+    g('sub-est-bol1',false,Re(bx-48,yNPT-90,12,90),Re(bx-48,yNPT,12,24));
+    g('sub-txt-bol',true,Tx(bx-42,yNPT-98,'Bolardo 4"','middle',8));
+    /* Sistema de puesta a tierra */
+    g('sub-tie-m',false,Ln(bx+20,yNPT-22,bx+20,yNPT+120,1.5),Ln(bx-40,yNPT+120,bx+bw+20,yNPT+120,2),Ln(bx-40,yNPT+120,bx-40,yNPT+155,3),Ln(bx+bw+20,yNPT+120,bx+bw+20,yNPT+155,3));
+    g('sub-txt-tie',true,Tx(bx+bw/2,yNPT+140,'Malla de tierra: '+tieCal+' + Varillas Copperweld ('+tieR+')','middle',8.5));
+    /* Cotas UVIE */
+    cotaV('h1',bx-68,ty,yNPT-22,'1.50 m');
+    cotaV('h2',bx-68,yNPT-90,yNPT,'1.00 m');
+    cotaH('w1',bx-48,bx+bw+20,ty-54,'Libramiento frontal min. '+(cfg.libFront||'3.00')+' m (Art. 110-34)');
+  }else{
+    const hasTr=cfg.transicion!==false;
+    /* Subestación Tipo Estación (abierta enmallada o en cuarto eléctrico) */
+    g('sub-est-npt',false,Ln(xDraw,yNPT,xDraw+wDraw,yNPT,2.5));
+    for(let hx=xDraw+20;hx<xDraw+wDraw;hx+=28)g('sub-est-h'+hx,false,Ln(hx,yNPT,hx-12,yNPT+14));
+    g('sub-txt-npt',true,Tx(xDraw+12,yNPT-7,'N.P.T. 0.00 m','start',9.5));
+    const mx1=75,mx2=hasTr?465:860,myTop=yNPT-250;
+    g('sub-est-malla',false,Ln(mx1,yNPT,mx1,myTop,2.5),Ln(mx2,yNPT,mx2,myTop,2.5),Ln(mx1,myTop,mx1-14,myTop-20,1.5),Ln(mx2,myTop,mx2+14,myTop-20,1.5));
+    for(let yy=myTop+25;yy<yNPT;yy+=35)g('sub-est-ml'+yy,false,Ln(mx1-4,yy,mx1+4,yy),Ln(mx2-4,yy,mx2+4,yy));
+    g('sub-txt-mal',true,Tx(mx1+8,myTop-12,'Malla / muro H=2.40 m min. + PELIGRO ALTA TENSION','start',9));
+    const sx=145;
+    g('sub-eq-sec',false,Re(sx-42,yNPT-180,84,180),Ln(sx-42,yNPT-130,sx+42,yNPT-130));
+    g('sub-mt-cuc',false,Ln(sx,yNPT-180,sx,yNPT-220,2),Ln(sx+42,yNPT-105,235,yNPT-105,2));
+    g('sub-txt-sec',true,Tx(sx,yNPT-150,'SECCIONADOR','middle',8.5),Tx(sx,yNPT-112,'Cuchilla+Fus.','middle',8),Tx(sx,yNPT-95,'Apart. '+kvAp,'middle',8));
+    const tx=250,tw=150,ty=yNPT-180;
+    g('sub-est-fosa',false,Re(tx-16,yNPT,tw+32,68),Ln(tx-16,yNPT+14,tx+tw+16,yNPT+14));
+    g('sub-eq-tr',false,Re(tx,ty,tw,180),Re(tx-12,ty+28,12,110),Re(tx+tw,ty+28,12,110),Re(tx+28,ty-30,8,30),Re(tx+68,ty-30,8,30),Re(tx+108,ty-30,8,30));
+    g('sub-mt-boq',false,Ln(sx+42,yNPT-105,tx+32,ty-30,1.5));
+    g('sub-txt-tr',true,Tx(tx+tw/2,ty+72,'TRAFO ESTACION','middle',9.5),Tx(tx+tw/2,ty+90,TR.sel+' kVA · '+kv+'kV/'+nom,'middle',8.5),Tx(tx+tw/2,ty+106,'Z='+TR.Z+'%','middle',8.5));
+    g('sub-txt-fosa',true,Tx(tx+tw/2,yNPT+40,'Fosa aceite (Art. 450-27)','middle',8));
+    if(hasTr){
+      drawTrans(mx2+18,125,sx);
+      g('sub-mt-in',false,Ln(sx,yNPT,sx,yNPT+30,2));
+    }else{
+      const gx=690;
+      g('sub-bt-sal',false,Ln(tx+tw+12,ty+90,gx,ty+90,2.5),Ln(gx,ty+90,gx,yNPT-165,2.5));
+      g('sub-eq-tg',false,Re(gx-15,yNPT-165,105,165),Tx(gx+37,yNPT-100,'TABLERO','middle',10),Tx(gx+37,yNPT-84,'GENERAL BT','middle',10),Tx(gx+37,yNPT-66,'ITM '+TR.pS+' A','middle',9.5));
+    }
+    g('sub-tie-m',false,Ln(mx1,yNPT,mx1,yNPT+110,2),Ln(mx1,yNPT+110,mx2,yNPT+110,2),Ln(mx2,yNPT,mx2,yNPT+110,2),Ln(mx1+40,yNPT+110,mx1+40,yNPT+150,3),Ln(mx2-40,yNPT+110,mx2-40,yNPT+150,3));
+    g('sub-txt-tie',true,Tx((mx1+mx2)/2,yNPT+132,'Malla tierras: '+tieCal+' ('+tieR+')','middle',8.5));
+    cotaV('h1',60,myTop,yNPT,'2.40 m');
+    cotaH('w1',mx1,mx2,myTop-36,'Pasillo frontal min. '+(cfg.libFront||'1.80')+' m (Art. 110-34)');
+  }
+
+  /* Panel derecho: Cuadro de Datos Técnicos para Verificador (UVIE) */
+  const dx=985,dw=W-40-dx,dy=78;
+  const specs=[
+    ['TIPO DE SUBESTACION','Tipo '+tipo+' ('+(f3?'Trifasica':'Monofasica')+')'],
+    ['CAPACIDAD NOMINAL',TR.sel+' kVA'+(TR.Kt>1?' · Factor K-'+TR.Kt:'')],
+    ['TENSION PRIMARIA (MT)',kv+' kV ('+Number(kv*1000).toLocaleString('es-MX')+' V) · Clase '+TR.mv.cls],
+    ['TENSION SECUNDARIA (BT)',nom+' ('+d.tension.split(' · ')[1]+')'],
+    ['CONEXION / IMPEDANCIA',conx.slice(0,28)+' · Z='+TR.Z+'%'],
+    ['CORRIENTE PRIMARIA / SEC.',fmt(TR.Ip,1)+' A (MT)  /  '+fmt(TR.Is,0)+' A (BT)'],
+    ['CORTOCIRCUITO 3F (BT)',fmt(TR.Isc/1000,1)+' kA simetricos'],
+    ['PROTECCION PRIMARIA (MT)',fusA],
+    ['APARTARRAYOS (MT)','Oxido metalico '+kvAp+' · 10 kA'],
+    ['CABLE DE MEDIA TENSION',TR.mvOn?(TR.mv.cls+' #'+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns+' ('+s.tr.mvNiv+')'):'Acometida aerea desnuda / ACSR'],
+    ['PROTECCION GENERAL (BT)','ITM '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'],
+    ['MEDICION CFE',TR.med?TR.med.label:'Segun tarifa CFE (GWH00-11)'],
+    ['SISTEMA DE TIERRAS',tieCal+' · Copperweld 5/8"x3.05m'],
+    ['RESISTENCIA MAX. TIERRA',tieR+' (Art. 250 / 921)'],
+    ['ALTITUD / DERRATEO',d.alt+' msnm · Derrateo '+fmt(TR.der*100,1)+' %'],
+    ['OBSERVACIONES UVIE',cfg.obs||'Cumple NOM-001-SEDE-2012 Art. 110, 250, 450']
+  ];
+  const rH=28,tabH=30+specs.length*rH;
+  const tabL=[Re(dx,dy,dw,tabH),Ln(dx,dy+30,dx+dw,dy+30),Ln(dx+175,dy+30,dx+175,dy+tabH)];
+  specs.forEach((_,i)=>tabL.push(Ln(dx,dy+30+(i+1)*rH,dx+dw,dy+30+(i+1)*rH)));
+  g('sub-caj-tb',false,...tabL);
+  g('sub-txt-tbh',true,Tx(dx+10,dy+20,'DATOS TECNICOS DE LA SUBESTACION (VERIFICACION UVIE)','start',11));
+  specs.forEach((r,i)=>g('sub-txt-r'+i,true,Tx(dx+8,dy+30+i*rH+18,r[0],'start',8.5),Tx(dx+182,dy+30+i*rH+18,String(r[1]).slice(0,44),'start',9)));
+
+  /* Pie de plano / Cajetín del proyecto abajo a la derecha */
+  const cy=dy+tabH+18,ch=H-40-cy;
+  const pRows=[
+    ['PROYECTO',s.proy.proyecto||'-'],
+    ['CLIENTE',s.proy.cliente||'-'],
+    ['DOMICILIO',s.proy.domicilio||s.datos.ciudad||'-'],
+    ['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],
+    ['FECHA / ESCALA',(s.proy.fecha||'-')+' · S/E (ACOTACIONES EN METROS)']
+  ];
+  const cRH=Math.floor((ch-28)/pRows.length);
+  const cL=[Re(dx,cy,dw,ch),Ln(dx,cy+28,dx+dw,cy+28),Ln(dx+145,cy+28,dx+145,cy+ch)];
+  pRows.forEach((_,i)=>{if(i<pRows.length-1)cL.push(Ln(dx,cy+28+(i+1)*cRH,dx+dw,cy+28+(i+1)*cRH))});
+  g('sub-caj-p',false,...cL);
+  g('sub-txt-ph',true,Tx(dx+10,cy+19,'DATOS DEL PROYECTO','start',11));
+  pRows.forEach((r,i)=>g('sub-txt-p'+i,true,Tx(dx+8,cy+28+i*cRH+17,r[0],'start',8.5),Tx(dx+152,cy+28+i*cRH+17,String(r[1]).slice(0,46),'start',9.5)));
+  return{G,W,H};
+}
+
+function shiftPrims(G,dx,dy){
+  return G.map(g=>({...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='l'){q[1]+=dx;q[2]+=dy;q[3]+=dx;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}));
+}
+function buildAllDxf(s,RS,TR,ov){
+  const B1=build(s,RS,TR,true);
+  const FG1=fin(B1.G,ov||{o:{},extra:[]});
+  let W1=B1.W,H1=B1.H;
+  (B1.blks||[]).forEach(b=>{const bo=((ov&&ov.o&&ov.o[b.id])||{});W1=Math.max(W1,b.x+(bo.dx||0)+b.w+40);H1=Math.max(H1,b.y+(bo.dy||0)+b.h+40)});
+  const B2=buildCorteSub(s,RS,TR,(s.ex&&s.ex.subCfg)||{});
+  const B3=planG(s,RS,TR,s.ex,null);
+  const dx1=60,dy1=100,xR=dx1+W1+100,dy2=100,dy3=dy2+B2.H+80;
+  const totalW=Math.max(xR+Math.max(B2.W,B3.W)+60,1800),totalH=Math.max(dy1+H1,dy3+B3.H)+60;
+  const G=[
+    {k:'caj-all',ed:false,prims:[Re(20,20,totalW-40,totalH-40),Ln(20,76,totalW-40,76)]},
+    {k:'ttl',ed:true,prims:[Tx(46,56,'PLANO ELECTRICO INTEGRAL (UNIFILAR + CUADROS DE CARGA + CORTE SUBESTACION + PLANTA)'+(s.proy.proyecto?' · '+s.proy.proyecto:''),'start',20),Tx(totalW-46,56,'IMPRESION EN 1 SOLA PAGINA · NOM-001-SEDE-2012','end',13)]},
+    ...shiftPrims(FG1,dx1,dy1),
+    ...shiftPrims(B2.G,xR,dy2),
+    ...shiftPrims(B3.G,xR,dy3)
+  ];
+  return G;
+}
+async function exportAllDxf(s,RS,TR,ov,trG,setMsg){
+  if(!chkExp(trG,setMsg))return;
+  try{
+    const FG=buildAllDxf(s,RS,TR,ov);
+    const txt=dxf(FG);
+    const fn='plano-integral-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_');
+    await saveFile({filename:fn+'.zip',data:zipOne(fn+'.dxf',txt)});logEv('dxf');trG&&trG.bump();
+    setMsg('Listo: los 3 planos (Unifilar + Cuadros de Carga, Corte de Subestación y Plano de Planta) se exportaron en 1 solo archivo .dxf para imprimir en 1 sola página (en AutoCAD: ZOOM → E y Trazar → Extensión / Ajustar a papel).');
+  }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}
+}
+
+function CorteSubestacion({s,RS,TR,dp,trG,ov}){
+  const sc=(s.ex&&s.ex.subCfg)||{};
+  const setSc=p=>dp({t:'ex',k:'subCfg',p});
+  const tipo=sc.tipo||s.tr.sub||'Pedestal';
+  const fusible=sc.fusible||'',conexion=sc.conexion||'',tieCal=sc.tieCal||'',tieR=sc.tieR||'';
+  const altPoste=sc.altPoste!=null?sc.altPoste:'10.20';
+  const libFront=sc.libFront!=null?sc.libFront:'3.00';
+  const transicion=sc.transicion!==false;
+  const obs=sc.obs!=null?sc.obs:'Cumple NOM-001-SEDE-2012 Art. 110-34, 250, 450 y CFE';
+  const [zm,setZm]=useState(1),[full,setFull]=useState(false),[msg,setMsg]=useState('');
+  const box=useRef(null);
+  const sinSub=isSinSub(s.datos);
+  const B=buildCorteSub(s,RS,TR,{tipo,fusible,conexion,tieCal,tieR,altPoste,libFront,transicion,obs});
+  const cz=z=>Math.max(.35,Math.min(3,z));
+  const fit=()=>{const el=box.current;if(el)setZm(cz((el.clientWidth-28)/B.W))};
+  const expDxf=async()=>{if(!chkExp(trG,setMsg))return;try{
+    const txt=dxf(B.G);
+    const fn='corte-subestacion-'+tipo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_');
+    await saveFile({filename:fn+'.zip',data:zipOne(fn+'.dxf',txt)});logEv('dxf');trG&&trG.bump();
+    setMsg('Listo: descomprime el .zip, abre el .dxf en AutoCAD y escribe ZOOM → E. Capas separadas: SUB-ESTRUCTURA, SUB-EQUIPOS, SUB-MT, SUB-BT, SUB-TIERRAS, SUB-COTAS, SUB-TEXTOS y SUB-CAJETIN.');
+  }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
+  return html`<div className=${full?'fixed inset-0 z-50 bg-white flex flex-col gap-2 px-3 pb-3 overflow-hidden':'space-y-4'} style=${full?{paddingTop:'calc(env(safe-area-inset-top,0px) + 12px)'}:undefined}>
+    ${!full&&sinSub&&html`<div className="text-xs bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-amber-900">Aviso: en la pestaña Datos indicaste suministro en Baja Tensión sin subestación propia. Igual puedes generar y exportar aquí el corte de subestación tipo Poste, Pedestal o Estación si tu proyecto lo requiere.</div>`}
+    ${!full&&html`<div className=${cx(card,'p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-3')}>
+      <${Fld} l="Tipo de subestación"><select className=${inp} value=${tipo} onChange=${e=>{setSc({tipo:e.target.value});dp({t:'tr',p:{sub:e.target.value}})}}>${Opts(['Poste','Pedestal','Estación'])}</select><//>
+      <${Fld} l="Fusible MT (opcional)"><input className=${inp} value=${fusible} placeholder=${Math.max(6,Math.ceil(TR.Ip*1.5))+' A (Tipo K / Limitador)'} onChange=${e=>setSc({fusible:e.target.value})}/><//>
+      <${Fld} l="Conexión del transformador"><input className=${inp} value=${conexion} placeholder="Delta - Estrella aterrizada (Dyn1)" onChange=${e=>setSc({conexion:e.target.value})}/><//>
+      <${Fld} l="Calibre puesta a tierra"><input className=${inp} value=${tieCal} placeholder=${tipo==='Poste'?'#4 AWG Cu desnudo':'#2/0 AWG Cu desnudo'} onChange=${e=>setSc({tieCal:e.target.value})}/><//>
+      <${Fld} l="Resistencia máx. tierra"><input className=${inp} value=${tieR} placeholder=${tipo==='Estación'?'<= 2 Ohms':'<= 10 Ohms'} onChange=${e=>setSc({tieR:e.target.value})}/><//>
+      ${tipo==='Poste'
+        ? html`<${Fld} l="Altura libre poste (m)"><input className=${inp} value=${altPoste} onChange=${e=>setSc({altPoste:e.target.value})}/><//>`
+        : html`<${Fld} l="Libramiento frontal (m)"><input className=${inp} value=${libFront} onChange=${e=>setSc({libFront:e.target.value})}/><//>`}
+      <div className="sm:col-span-2"><${Fld} l="Observaciones para verificador (UVIE)"><input className=${inp} value=${obs} onChange=${e=>setSc({obs:e.target.value})}/><//></div>
+      ${tipo!=='Poste'&&html`<label className="sm:col-span-2 flex items-center gap-2 text-xs text-gray-700 cursor-pointer"><input type="checkbox" checked=${transicion} onChange=${e=>setSc({transicion:e.target.checked})}/><span>Incluir poste de transición aéreo-subterránea (12.00 m), tubo PVC, registro con aro/tapa y murete de medición CFE</span></label>`}
+    </div>`}
+    <div className="flex flex-wrap items-center gap-2">
+      <${Btn} c=${1} onClick=${expDxf}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar Corte de Subestación a AutoCAD (.dxf)</span><//>
+      <${Btn} onClick=${()=>exportAllDxf(s,RS,TR,ov,trG,setMsg)}><span className="flex items-center gap-2"><${Ic} n="exp"/>Todo en 1 plano (.dxf)</span><//>
+      <span className="flex items-center gap-1 ml-auto">
+        <${Btn} onClick=${()=>setZm(z=>cz(z/1.2))} title="Alejar">−<//>
+        <span className="text-xs text-gray-600 font-mono w-12 text-center">${Math.round(zm*100)} %</span>
+        <${Btn} onClick=${()=>setZm(z=>cz(z*1.2))} title="Acercar">+<//>
+        <${Btn} onClick=${()=>setZm(1)}>Normal<//>
+        <${Btn} onClick=${fit}>Ajustar al ancho<//>
+        <${Btn} c=${full?1:0} onClick=${()=>setFull(f=>!f)}>${full?'Salir de pantalla completa':'Pantalla completa'}<//></span>
+      ${msg&&html`<span className="text-xs text-gray-500 basis-full">${msg}</span>`}
+    </div>
+    <div ref=${box} className=${cx(card,'p-3 overflow-auto bg-white')} style=${full?{flex:'1 1 0',minHeight:0}:{height:'max(74vh,560px)',minHeight:320,resize:'vertical'}}>
+      <svg viewBox=${'0 0 '+B.W+' '+B.H} width=${B.W*zm} height=${B.H*zm} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',display:'block',userSelect:'none'}}>
+        ${B.G.map(g=>html`<g key=${g.k}>${g.prims.map(Pr)}</g>`)}
+      </svg>
+    </div>
+  </div>`;
 }
 
 /* ---------- Ingeniería adicional ---------- */
@@ -3880,7 +4275,7 @@ function planG(s,RS,TR,ex,tmp){
   g('caj-pl',Re(cx0,cy0,250,64),Tx(cx0+8,cy0+16,'Proyecto: '+(s.proy.proyecto||'-'),'start',9),Tx(cx0+8,cy0+30,'Cliente: '+(s.proy.cliente||'-'),'start',9),Tx(cx0+8,cy0+44,'Superficie: '+fmt(L*A,0)+' m2 · '+fmt(L,1)+' x '+fmt(A,1)+' m','start',9),Tx(cx0+8,cy0+58,'Plano de planta · NOM-001-SEDE-2012','start',8));
   return{G,hs:hs.concat(hsLbl),fd,cd,pos,ox,oy,W:Math.max(X(L)+170,1000),H:Y(A)+150};
 }
-function PlanoPlanta({s,RS,TR,ex,dp,trG}){
+function PlanoPlanta({s,RS,TR,ex,dp,trG,ov}){
   const pl=ex.pl,[tmp,setTmp]=useState(null),[msg,setMsg]=useState(''),[showL,setShowL]=useState(false),ref=useRef(null),P=planG(s,RS,TR,ex,tmp),setPl=p=>dp({t:'ex',k:'pl',p});
   const CID=cids(s),loads=pl.loads||{},L=Math.max(5,+pl.L||30),A=Math.max(5,+pl.A||20);
   const autoPos=(l,idx,tot,pMap)=>{const pm=pMap||P.pos,bp=pm[l.tab]||[L*.5,A*.5],dir=bp[0]<L*.68?1:-1,rows=Math.max(1,Math.min(4,tot)),col=Math.floor(idx/rows),row=idx%rows;
@@ -3926,6 +4321,7 @@ function PlanoPlanta({s,RS,TR,ex,dp,trG}){
       <${Btn} onClick=${autoAll}>Acomodar automáticamente<//>
       <${Btn} onClick=${usePlan}>Usar longitudes del plano<//>
       <${Btn} c=${1} onClick=${exp}>Exportar plano (.dxf)<//>
+      <${Btn} onClick=${()=>exportAllDxf(s,RS,TR,ov,trG,setMsg)}>Todo en 1 plano (.dxf)<//>
     </div>
     ${showL?html`<div className=${cx(card,'p-3 space-y-2.5')}>
       <div className="text-xs font-semibold text-gray-700">Selecciona las cargas que deseas mostrar y distribuir en el plano de planta:</div>
@@ -4181,7 +4577,8 @@ function App({prof,onOut}){
   else if(nm==='Cuadro de Cargas')body=html`<${Cuadro} s=${s} dp=${dp} RS=${RS} TR=${TR} tb=${tb} setTb=${setTb} setTab=${setTab} trG=${trG}/>`;
   else if(nm==='Catálogo')body=html`<${Catalogo} s=${s} dp=${dp} RS=${RS} TR=${TR}/>`;
   else if(nm==='Diagrama Unifilar')body=html`<${Unifilar} s=${s} RS=${RS} TR=${TR} ov=${ov} setOv=${setOv} dp=${dp} trG=${trG}/>`;
-  else if(nm==='Plano de planta')body=html`<${PlanoPlanta} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} trG=${trG}/>`;
+  else if(nm==='Corte de Subestación')body=html`<${CorteSubestacion} s=${s} RS=${RS} TR=${TR} dp=${dp} trG=${trG} ov=${ov}/>`;
+  else if(nm==='Plano de planta')body=html`<${PlanoPlanta} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp} trG=${trG} ov=${ov}/>`;
   else if(nm==='Comentarios')body=html`<${Comentarios} own=${own}/>`;
   else if(nm==='Administración')body=html`<${Admin}/>`;
   else if(nm==='Transformador')body=html`<${Trafo} TR=${TR} RS=${RS} s=${s} dp=${dp}/>`;
@@ -4206,7 +4603,7 @@ function App({prof,onOut}){
         ${celMsg&&html`<span className="text-red-700 w-full">${celMsg}</span>`}
       </div>`}
       ${s.log&&html`<div key=${s.log.n} className="flash text-sm bg-green-50 border border-green-200 text-green-900 rounded-lg px-4 py-2 block w-full">${s.log.txt}${s.log.casc&&!sinSub&&' Transformador resultante: '+TR.sel+' kVA.'}</div>`}
-      ${nm!=='Diagrama Unifilar'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&nm!=='Tableros'&&nm!=='Coordinación'&&nm!=='Catálogo'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
+      ${nm!=='Diagrama Unifilar'&&nm!=='Corte de Subestación'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&nm!=='Tableros'&&nm!=='Coordinación'&&nm!=='Catálogo'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
       ${body}</main>
     ${pOpen&&html`<${ProjPanel} s=${s} dp=${dp} prof=${prof} pj=${pj} setPj=${setPj} setSaved=${setSaved} dirty=${dirty} auto=${auto} setAuto=${setAuto} onClose=${()=>setPOpen(false)}/>`}
     ${tOpen&&html`<div className="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(8,12,30,.6)'}} onClick=${e=>{if(e.target===e.currentTarget)setTOpen(false)}}><div className=${cx(card,'w-full max-w-md p-2')} role="dialog" aria-label="Pago por transferencia"><${TransfBox} email=${prof.email} onClose=${()=>setTOpen(false)}/></div></div>`}</div>`;
