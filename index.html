@@ -1887,7 +1887,7 @@ const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e
   return{...g,prims:g.prims.map(p=>{const q=p.slice();if(q[0]==='t'&&o.txt!=null)q[3]=o.txt;if(q[0]==='l'){q[1]+=dx;q[3]+=dx;q[2]+=dy;q[4]+=dy}else{q[1]+=dx;q[2]+=dy}return q})}});
 const asc=t=>String(t).replace(/[\u00b7\u2022]/g,'-').replace(/\u00b0/g,'%%d').replace(/\u00b1/g,'%%p').replace(/\u2264/g,'<=').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7e]/g,'').replace(/\s{2,}/g,' ').trim();
 /* Capas: símbolos, circuitos, barras y tableros por separado, y un texto por categoría (se pueden congelar/apagar en AutoCAD) */
-const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-CIRCUITOS',7],['UNIFILAR-BARRAS',1],['UNIFILAR-TABLEROS',4],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',8],['UNIFILAR-CUADROS',3],['UNIFILAR-TEXTOS',2],['TEXTO-TITULOS',2],['TEXTO-ACOMETIDA',5],['TEXTO-TABLEROS',3],['TEXTO-PROTECCIONES',1],['TEXTO-CONDUCTORES',6],['TEXTO-CARGAS',7],['TEXTO-SIMBOLOGIA',8],['TEXTO-CUADROS',7],['TEXTO-NOTAS',2],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-CIRCUITOS',6],['PLANTA-CARGAS',4],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',2],['SUB-ESTRUCTURA',8],['SUB-EQUIPOS',3],['SUB-MT',1],['SUB-BT',5],['SUB-TIERRAS',30],['SUB-COTAS',4],['SUB-TEXTOS',2],['SUB-CAJETIN',7]];
+const DXL=[['UNIFILAR-SIMBOLOS',7],['UNIFILAR-CIRCUITOS',7],['UNIFILAR-BARRAS',1],['UNIFILAR-TABLEROS',4],['UNIFILAR-ACOMETIDA',5],['UNIFILAR-FV',30],['UNIFILAR-CAJETIN',7],['UNIFILAR-CUADROS',7],['UNIFILAR-TEXTOS',7],['TEXTO-TITULOS',7],['TEXTO-ACOMETIDA',7],['TEXTO-TABLEROS',7],['TEXTO-PROTECCIONES',7],['TEXTO-CONDUCTORES',7],['TEXTO-CARGAS',7],['TEXTO-SIMBOLOGIA',7],['TEXTO-CUADROS',7],['TEXTO-NOTAS',7],['PLANTA-MUROS',7],['PLANTA-TABLEROS',3],['PLANTA-ALIMENTADORES',1],['PLANTA-CIRCUITOS',6],['PLANTA-CARGAS',4],['PLANTA-ACOMETIDA',5],['PLANTA-TEXTOS',7],['SUB-ESTRUCTURA',7],['SUB-EQUIPOS',3],['SUB-MT',1],['SUB-BT',5],['SUB-TIERRAS',30],['SUB-COTAS',4],['SUB-TEXTOS',7],['SUB-CAJETIN',7]];
 const layerOf=(g,p)=>{const k=g.k,t=p[0]==='t';
   if(/^sub-est/.test(k))return 'SUB-ESTRUCTURA';
   if(/^sub-eq/.test(k))return 'SUB-EQUIPOS';
@@ -1942,7 +1942,7 @@ function dxf(FG){
   if(x1>x2){x1=y1=0;x2=y2=1}
   const f=v=>+(+v).toFixed(3),o=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$EXTMIN','10',f(x1),'20',f(-y2),'30','0','9','$EXTMAX','10',f(x2),'20',f(-y1),'30','0','9','$TEXTSTYLE','7','UNIFILAR','9','$TEXTSIZE','40','5','0','ENDSEC','0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','1','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','ENDTAB','0','TABLE','2','LAYER','70',String(DXL.length)],n=(...a)=>o.push(...a.map(String));
   DXL.forEach(l=>n(0,'LAYER',2,l[0],70,0,62,l[1],6,'CONTINUOUS'));
-  n(0,'ENDTAB',0,'TABLE',2,'STYLE',70,2,0,'STYLE',2,'STANDARD',70,0,40,0,41,1,50,0,71,0,42,2.5,3,'romans',4,'',0,'STYLE',2,'UNIFILAR',70,0,40,0,41,wf,50,0,71,0,42,2.5,3,'romans',4,'',0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
+  n(0,'ENDTAB',0,'TABLE',2,'STYLE',70,2,0,'STYLE',2,'STANDARD',70,0,40,0,41,1,50,0,71,0,42,2.5,3,'arial.ttf',4,'',0,'STYLE',2,'UNIFILAR',70,0,40,0,41,wf,50,0,71,0,42,2.5,3,'arial.ttf',4,'',0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
   P.forEach(([L,p])=>{const ln=(a,b,c,d)=>n(0,'LINE',8,L,10,f(a),20,f(-b),30,0,11,f(c),21,f(-d),31,0);
     if(p[0]==='l')ln(p[1],p[2],p[3],p[4]);
     else if(p[0]==='r'){const[,x,y,w,h]=p;ln(x,y,x+w,y);ln(x+w,y,x+w,y+h);ln(x+w,y+h,x,y+h);ln(x,y+h,x,y)}
