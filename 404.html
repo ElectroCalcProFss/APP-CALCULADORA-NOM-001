@@ -86,7 +86,7 @@ const isDirectBus=(s,b)=>!!(b&&(isBlockDist(s,b)||b.directoBarras));
 const upstreamProt=(s,RS,TR,b)=>{if(!b||b.from==='main')return TR.pS;if(b.from[0]==='X'){const l=s.cargas.find(x=>x.id===+b.from.slice(2));return l&&s.circ[l.id]&&s.circ[l.id].ts?s.circ[l.id].ts.isec:TR.pS}const p=s.tabs.find(t=>t.id===b.from);if(!p)return TR.pS;return isDirectBus(s,p)?upstreamProt(s,RS,TR,p):(RS[p.id]?RS[p.id].main:TR.pS)};
 const feederProt=(s,RS,TR,b)=>{const R=RS[b.id];if(!R)return 0;if(isDirectBus(s,b))return upstreamProt(s,RS,TR,b);if(b.from==='main'&&!isSinSub(s.datos)&&s.tabs.filter(x=>x.from==='main').length===1)return Math.max(R.main,TR.pS);return R.main};
 const TABS=['Datos','Transformador','Tableros','Coordinación','Cargas','Circuitos','Canalizaciones','Cuadro de Cargas','Catálogo','Diagrama Unifilar','Corte de Subestación','Plano de planta','UPS y Plantas','Fuentes 24 Vcd','Capacitores','Fotovoltaico','Presupuesto','Memoria de Cálculo'];
-const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','transformador seco','otros'];
+const TIPOS=['motobomba','compresor','aire acondicionado','motor','alumbrado','contactos','alumbrado y contactos','transformador seco','otros'];
 const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
 /* arranque: [múltiplo de I de arranque, factor de protección sobre FLC (criterio de diseño; máx. 250 % Art. 430-52)] */
 const ARR={'Tensión plena':[6,2.5],'Tensión reducida':[4,2],'Arrancador suave':[3,1.75],'Variador de frecuencia':[1.5,1.25]};
@@ -235,7 +235,7 @@ function calc(l,d,sy){
     ts={kn,knA,req,Ip,Is,eta,vs:T.vs,Vsll:Vs.ll,isec,isecA,calS:rc[0],ampS:ampSOf(rc),gnS:gnd(isec),z:+T.z||4,isc:Is/((+T.z||4)/100),pri:Ip<9?1.67:1.25};
     kVA=v/eta;kW=kVA*fp;I=Ip;
   }
-  const mot=isM(l.tipo), ar=ARR[l.arr]||ARR['Tensión plena'], fc=mot||trf||l.tipo==='alumbrado'?1.25:1, Id=I*fc;
+  const mot=isM(l.tipo), ar=ARR[l.arr]||ARR['Tensión plena'], fc=mot||trf||l.tipo==='alumbrado'||l.tipo==='alumbrado y contactos'?1.25:1, Id=I*fc;
   const mat=l.mat==='Al'?'Al':'Cu', ais=INS[l.ais]?l.ais:'THW-LS', col=INS[ais][0], tReq=+l.tTerm||75, tLim=Math.min(col,tReq);
   const ix=(mat==='Cu'?0:3)+(col===60?1:col===75?2:3), ixLim=(mat==='Cu'?0:3)+(tLim===60?1:tLim===75?2:3);
   const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>Math.min(r[ix]*ftc(+d.temp,col)*fa,r[ixLim]), Rr=r=>r[7]*(mat==='Al'?1.64:1);
@@ -273,8 +273,8 @@ function resumen(cargas,circ,d,tb,sy,kids=[]){
   });
   const sm=t=>L.filter(l=>l.tipo===t).reduce((a,l)=>a+circ[l.id].kVA,0);
   const smW=t=>L.filter(l=>l.tipo===t).reduce((a,l)=>a+circ[l.id].kW,0);
-  const al=sm('alumbrado'),ct=sm('contactos'),ot=sm('otros')+sm('transformador seco'),mo=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+circ[l.id].kVA,0);
-  const alW=smW('alumbrado'),ctW=smW('contactos'),otW=smW('otros')+smW('transformador seco'),moW=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+circ[l.id].kW,0);
+  const al=sm('alumbrado'),ct=sm('contactos'),ot=sm('otros')+sm('transformador seco')+sm('alumbrado y contactos'),mo=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+circ[l.id].kVA,0);
+  const alW=smW('alumbrado'),ctW=smW('contactos'),otW=smW('otros')+smW('transformador seco')+smW('alumbrado y contactos'),moW=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+circ[l.id].kW,0);
   const bigL=L.filter(l=>isM(l.tipo)).sort((a,b)=>circ[b.id].kVA-circ[a.id].kVA)[0];
   const big=bigL?circ[bigL.id].kVA:0,bigW=bigL?circ[bigL.id].kW:0;
   const dAl=d.inmueble==='Vivienda'?Math.min(al,3)+Math.max(al-3,0)*.35:al,dAlW=al?alW*(dAl/al):0;
@@ -357,7 +357,7 @@ function trafo(RS,d,tr,s){
   const sy=SIS[d.tension],f3=sy.f===3,lst=f3?TRI:MONO,dem=MB(s,RS).reduce((a,r)=>a+r.dem,0);
   const der=Math.max(0,((+d.alt||0)-1000)/100*.003),req=dem*(1+(+tr.res||0)/100)/(1-der);
   let sk=0,sv=0;const bsM=bsys(s.tabs,s.cargas,d);
-  s.cargas.filter(l=>bsM[l.tab]===sy).forEach(l=>{const c=s.circ[l.id],K=isM(l.tipo)?(l.arr==='Variador de frecuencia'?+tr.kf:+tr.ko):l.tipo==='alumbrado'?+tr.ka:l.tipo==='contactos'?+tr.kc:+tr.ko;sk+=c.kVA*K;sv+=c.kVA});
+  s.cargas.filter(l=>bsM[l.tab]===sy).forEach(l=>{const c=s.circ[l.id],K=isM(l.tipo)?(l.arr==='Variador de frecuencia'?+tr.kf:+tr.ko):l.tipo==='alumbrado'?+tr.ka:l.tipo==='contactos'?+tr.kc:l.tipo==='alumbrado y contactos'?Math.max(+tr.ka,+tr.kc):+tr.ko;sk+=c.kVA*K;sv+=c.kVA});
   const Ks=sv?sk/sv:1,Kr=up(KR,Ks),auto=up(lst,req),sel=+tr.kvaOv||auto,f=f3?Math.sqrt(3):1,Is=sel*1000/(f*sy.ll),Ip=sel/(f*(+d.kv)),Z=+tr.z||5;
   const mxB=Math.max(0,...s.tabs.filter(b=>b.from==='main').map(b=>{const R=RS[b.id];if(!R)return 0;return isBlockDist(s,b)?Math.max(R.mc,R.mk):R.main}));
   const p125=dn(STD,1.25*Is),pNom=up(STD,Is),sinSub=isSinSub(d),demI=dem*1000/(f*sy.ll);
@@ -495,6 +495,18 @@ function red(s,a){
       const id=Math.max(0,...s.cargas.map(l=>l.id))+1, l=C(id,'Nueva carga',a.tab,'otros',1,'A',1,'kW',.9,15), sys=bsys(s.tabs,[...s.cargas,l],s.datos);
       return settle({...s,cargas:[...s.cargas,l],circ:{...s.circ,[id]:calc(l,s.datos,sys[a.tab])},rev:bump(s,[id]),
         log:nlog(s,'Carga agregada a '+a.tab+': solo se calculó su circuito y se actualizó el total del tablero.',true)});}
+    case 'addTsLoad':{
+      const tsL=s.cargas.find(x=>x.id===a.tsId);if(!tsL)return s;
+      let tabs=s.tabs,kid=tabs.find(t=>t.from==='X:'+tsL.id);
+      if(!kid){
+        const base=Math.max(0,...tabs.filter(t=>t.tipo==='TD').map(t=>+t.id.split('-')[1]||0))+1;
+        kid={id:'TD-'+base,tipo:'TD',nombre:'Salida '+(tsL.nombre||'T. seco'),from:'X:'+tsL.id};
+        tabs=[...tabs,kid];
+      }
+      const id=Math.max(0,...s.cargas.map(l=>l.id))+1,l=C(id,'Carga salida '+tsL.nombre,kid.id,'otros',1,'A',1,'kW',.9,15);
+      const cargas=[...s.cargas,l],sys=bsys(tabs,cargas,s.datos),circ={...s.circ,[id]:calc(l,s.datos,sys[kid.id])};
+      return settle({...s,tabs,cargas,circ,rev:bump(s,[id]),
+        log:nlog(s,'Carga agregada a la salida de «'+tsL.nombre+'» ('+kid.id+').',true)});}
     case 'dup':{
       const idx=s.cargas.findIndex(l=>l.id===a.id);if(idx<0)return s;
       const src=s.cargas[idx],id=Math.max(0,...s.cargas.map(l=>l.id))+1;
@@ -627,7 +639,7 @@ function Cargas({s,dp}){
   return html`<div className="space-y-4"><div className=${cx(card,'overflow-x-auto')}>
     <div className="flex items-center justify-between p-3 border-b border-gray-100">
       <div className="text-sm text-gray-600">Motores: FLC de Tabla 430-250 y conductor al 125 % (Art. 430-22), protección hasta 250 % (430-52). A/A: Art. 440.</div>
-      <div className="flex flex-wrap gap-2 justify-end">${s.tabs.map(b=>html`<button key=${b.id} onClick=${()=>dp({t:'add',tab:b.id})} className="px-3 py-1.5 rounded-lg border border-green-800 text-green-900 text-xs hover:bg-green-50">+ ${b.id}</button>`)}</div></div>
+      <div className="flex flex-wrap gap-2 justify-end">${s.tabs.map(b=>html`<button key=${b.id} onClick=${()=>dp({t:'add',tab:b.id})} className="px-3 py-1.5 rounded-lg border border-green-800 text-green-900 text-xs hover:bg-green-50">+ ${b.id}${b.from&&b.from[0]==='X'?' (Sec. T. seco)':''}</button>`)}</div></div>
     <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','Tipo','Arranque','Fases','Fase','Valor','Unidad','FP','Long. (m)',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
     <tbody>${s.cargas.map(l=>html`<tr key=${l.id} className="border-t border-gray-100">
       <td className="px-3 py-1.5 min-w-[11rem]"><input className=${inp} value=${l.nombre} onChange=${num(l.id,'nombre')}/></td>
@@ -662,7 +674,21 @@ function TsPanel({s,dp}){
         <div className="grid sm:grid-cols-4 gap-3">
           <${Stat} l="kVA nominal" v=${t.kn} u="kVA"/><${Stat} l="I primaria" v=${fmt(t.Ip,1)} u="A" sub=${'ITM primario '+c.prot+' A'}/>
           <${Stat} l=${'I secundaria ('+t.Vsll+' V)'} v=${fmt(t.Is,1)} u="A" sub=${'ITM secundario '+t.isec+' A'}/><${Stat} l="Cortocircuito secundario" v=${fmt(t.isc/1000,1)} u="kA" sub=${'Conductor sec. #'+t.calS+' Cu + T #'+t.gnS}/></div>
-        ${(()=>{const kids=s.tabs.filter(t=>t.from==='X:'+l.id);return kids.length?html`<${Msg} ok=${true}>Alimenta a ${kids.map(k=>k.id).join(', ')}: la carga del secundario se toma automáticamente de la demanda de ese tablero.<//>`:html`<${Btn} onClick=${()=>dp({t:'tabAdd',tipo:'TD',from:'X:'+l.id})}>Crear tablero secundario (TD) con sus propios circuitos<//>`})()}
+        ${(()=>{const kids=s.tabs.filter(t=>t.from==='X:'+l.id),kidIds=new Set(kids.map(k=>k.id)),secLoads=s.cargas.filter(x=>kidIds.has(x.tab));
+          return html`<div className="space-y-2 border-t border-gray-100 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <${Btn} c=${1} onClick=${()=>dp({t:'addTsLoad',tsId:l.id})}>+ Agregar carga a la salida (${t.Vsll} V)<//>
+              ${!kids.length&&html`<${Btn} onClick=${()=>dp({t:'tabAdd',tipo:'TD',from:'X:'+l.id,nombre:'Salida '+l.nombre})}>Solo crear tablero secundario (TD)<//>`}
+              ${kids.length>0&&html`<span className="text-xs text-green-800">Alimenta a ${kids.map(k=>k.id).join(', ')} (${secLoads.length} carga${secLoads.length===1?'':'s'} · demanda automática en el secundario)</span>`}
+            </div>
+            ${secLoads.length>0&&html`<div className="text-xs bg-gray-50 border border-gray-200 rounded-lg p-2.5 space-y-1">
+              <div className="font-semibold text-gray-700">Cargas conectadas a la salida (${t.Vsll} V):</div>
+              ${secLoads.map(sl=>html`<div key=${sl.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-1">
+                <span><strong>${sl.tab}</strong> · ${sl.nombre} (${sl.tipo}) — ${sl.valor} ${sl.unidad}, ${sl.fases}F</span>
+                <span className="font-mono text-gray-600">${fmt((s.circ[sl.id]||{}).kVA||0,2)} kVA</span>
+              </div>`)}
+            </div>`}
+          </div>`})()}
         ${c.w.length?html`<${Msg} ok=${false}>${c.w.join(' · ')}<//>`:''}</div>`})}</div>`;
 }
 
@@ -1755,10 +1781,10 @@ function build(s,RS,TR,showCC=true){
   /* Preparar Simbología, Nomenclatura y Datos Generales para ubicarlos arriba a la derecha (sin ensanchar el unifilar) */
   const mm=MB(s,RS),kwC=mm.reduce((a,r)=>a+r.instKW,0),kvaC=mm.reduce((a,r)=>a+r.inst,0),kvaD=mm.reduce((a,r)=>a+r.dem,0),kwD=mm.reduce((a,r)=>a+r.demKW,0),sup=+d.sup||0;
   const dif0=q=>!!(q&&q.pr&&q.pr.dif&&q.pr.dif!=='no'),difAny=dif0({pr:s.tr.pr})||T.some(dif0)||s.cargas.some(dif0),hasM=s.cargas.some(l=>isM(l.tipo)),hasTT=s.cargas.some(l=>l.tipo==='transformador seco'),hasVfd=s.cargas.some(l=>isM(l.tipo)&&l.arr==='Variador de frecuencia');
-  const hasOt=s.cargas.some(l=>l.tipo!=='transformador seco'&&!isM(l.tipo)&&l.tipo!=='alumbrado'&&l.tipo!=='contactos');
+  const hasOt=s.cargas.some(l=>l.tipo!=='transformador seco'&&!isM(l.tipo)&&l.tipo!=='alumbrado'&&l.tipo!=='contactos'&&l.tipo!=='alumbrado y contactos');
   const SY={cfe:(x,y)=>[Ci(x,y,11),Tx(x,y+3.5,'CFE','middle',8.5)],med:(x,y)=>[Ci(x,y,12),Tx(x,y+3.5,'kWh','middle',8.5)],trf:(x,y)=>[Ci(x-7,y,9.5),Ci(x+7,y,9.5)],itm:(x,y)=>[Ln(x,y-12,x,y-5),Ln(x,y-5,x+8,y+5),Ln(x,y+6,x,y+12),Ln(x-5.5,y+6,x+5.5,y+6)],dif:(x,y)=>[Re(x-11,y-7,22,14),Tx(x,y+3.5,'ID','middle',8.5)],
     tab:(x,y)=>[Re(x-18,y-10,36,20),Ln(x-18,y-4,x+18,y-4,3)],bar:(x,y)=>[Ln(x-20,y,x+20,y,4)],mot:(x,y)=>[Ci(x,y,12),Tx(x,y+4.5,'M','middle',13)],lum:(x,y)=>[Ci(x,y,11),Ln(x-7.7,y-7.7,x+7.7,y+7.7),Ln(x-7.7,y+7.7,x+7.7,y-7.7)],con:(x,y)=>[Ci(x,y,11),Ln(x-11,y,x+11,y)],arr:(x,y)=>[Re(x-15,y-9,30,18)],otr:(x,y)=>[Re(x-16,y-9,32,18)]};
-  const SIM=[[SY.cfe,'Acometida / suministro CFE'],sinT?[SY.med,'Medidor (base socket)']:[SY.trf,'Transformador tipo '+s.tr.sub.toLowerCase()],(hasMedBT||hasMedMT)&&[SY.med,'Medidor kWh / Base CFE ('+(hasMedMT?'MT':'BT')+')'],[SY.itm,'Interruptor termomagnético (ITM)'],difAny&&[SY.dif,'Interruptor diferencial (ID)'],[SY.tab,'Tablero / centro de carga'],[SY.bar,'Barra de distribución'],hasM&&[SY.mot,'Motor / bomba / compresor'],hasM&&[SY.arr,'Arrancador / VFD'],s.cargas.some(l=>l.tipo==='alumbrado')&&[SY.lum,'Luminaria'],s.cargas.some(l=>l.tipo==='contactos')&&[SY.con,'Contacto'],hasTT&&[SY.trf,'Transformador seco (carga)'],hasOt&&[SY.otr,'Otra carga']].filter(Boolean);
+  const SIM=[[SY.cfe,'Acometida / suministro CFE'],sinT?[SY.med,'Medidor (base socket)']:[SY.trf,'Transformador tipo '+s.tr.sub.toLowerCase()],(hasMedBT||hasMedMT)&&[SY.med,'Medidor kWh / Base CFE ('+(hasMedMT?'MT':'BT')+')'],[SY.itm,'Interruptor termomagnético (ITM)'],difAny&&[SY.dif,'Interruptor diferencial (ID)'],[SY.tab,'Tablero / centro de carga'],[SY.bar,'Barra de distribución'],hasM&&[SY.mot,'Motor / bomba / compresor'],hasM&&[SY.arr,'Arrancador / VFD'],s.cargas.some(l=>l.tipo==='alumbrado'||l.tipo==='alumbrado y contactos')&&[SY.lum,'Luminaria'],s.cargas.some(l=>l.tipo==='contactos'||l.tipo==='alumbrado y contactos')&&[SY.con,'Contacto'],hasTT&&[SY.trf,'Transformador seco (carga)'],hasOt&&[SY.otr,'Otra carga']].filter(Boolean);
   const ABR=[[null,'ITM 3P-60 A / 18 kA: polos - In / cap. interruptiva (AIC)'],difAny&&[null,'ID: diferencial (sensibilidad, clase y retardo)'],[null,'Fase / Neutro / Tierra: conductores y calibre AWG'],[null,'Cu / Al: material; °C = temp. de aislamiento'],[null,'EMT / PVC: tubería en mm (pulg.); L = longitud'],[null,'dV: caída de tensión en % (límite 3 % deriv.)'],[null,'Dem.: demanda del tablero en kVA'],ic&&[null,'Icc 3F: cortocircuito trifásico en kA'],hasM&&[null,'ARR. / VFD: tipo de arrancador'+(hasVfd?' o variador':'')],[null,'M-n / C-n'+(hasTT?' / T-n':'')+': clave de motor / carga'+(hasTT?' / t. seco':'')]].filter(Boolean);
   const rows=[['PROYECTO',s.proy.proyecto||'-'],['CLIENTE',s.proy.cliente||'-'],['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],['SUPERFICIE UTIL',sup?sup+' m2 · '+fmt(kwC*1000/sup,1)+' W/m2':'-'],['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'],['SISTEMA',d.tension],['FECHA / NORMA',(s.proy.fecha||'-')+' · NOM-001-SEDE-2012']];
   const w1=560,w2=460,w3=480,stripW=w1+16+w2+16+w3,simRows=Math.ceil(SIM.length/2),h1=28+simRows*34,h2=28+ABR.length*23,h3=28+rows.length*25,stripH=Math.max(h1,h2,h3);
@@ -1821,8 +1847,8 @@ function build(s,RS,TR,showCC=true){
       g(k+'-c',true,Tx(x+14,Y(362),'Fase: '+cn.nf+'#'+c.cal+' AWG'+(l.grp?' · tubo '+l.grp:''),'start',10.5),Tx(x+14,Y(374.5),'Neutro: '+(c.tri||c.ll||cn.nn===0?'-':'1#'+c.cal+' AWG'),'start',10.5),Tx(x+14,Y(387),'Puesta a tierra: 1#'+c.gn+' AWG','start',10.5),Tx(x+14,Y(399.5),c.mat+' '+c.ais+' '+c.col+'C · '+fmt(MM2[c.cal],1)+' mm2','start',10.5),Tx(x+14,Y(412),l.tTipo+' '+DN[cn.si][1]+'mm('+DN[cn.si][0]+'")'+' · L = '+l.long+' m','start',10.5),Tx(x+14,Y(424.5),'dV = '+fmt(c.e)+' % '+(c.e<=3?'<= 3 %':'> 3 % (!)'),'start',10.5));
       let yy=Y(442);
       if(mo){g(k+'-a',false,Re(x-34,Y(442),68,24),Ln(x,Y(466),x,Y(484)));g(k+'-at',true,Tx(x,Y(458),NR[l.arr]||NR['Tensión plena'],'middle',10));yy=Y(484)}
-      const tt=l.tipo==='transformador seco',r=mo?18:tt?13:l.tipo==='alumbrado'?14:12,cy=Y(484+r);
-      const sy=tt?[Ci(x,Y(495),11),Ci(x,Y(510),11)]:mo?[Ci(x,cy,r),Tx(x,cy+5.5,'M','middle',15)]:l.tipo==='alumbrado'?[Ci(x,cy,r),Ln(x-9.8,cy-9.8,x+9.8,cy+9.8),Ln(x-9.8,cy+9.8,x+9.8,cy-9.8)]:l.tipo==='contactos'?[Ci(x,cy,r),Ln(x-r,cy,x+r,cy)]:[Re(x-20,Y(484),40,26)];
+      const tt=l.tipo==='transformador seco',r=mo?18:tt?13:l.tipo==='alumbrado'||l.tipo==='alumbrado y contactos'?14:12,cy=Y(484+r);
+      const sy=tt?[Ci(x,Y(495),11),Ci(x,Y(510),11)]:mo?[Ci(x,cy,r),Tx(x,cy+5.5,'M','middle',15)]:l.tipo==='alumbrado y contactos'?[Ci(x,cy,r),Ln(x-9.8,cy-9.8,x+9.8,cy+9.8),Ln(x-9.8,cy+9.8,x+9.8,cy-9.8),Ln(x-r,cy,x+r,cy)]:l.tipo==='alumbrado'?[Ci(x,cy,r),Ln(x-9.8,cy-9.8,x+9.8,cy+9.8),Ln(x-9.8,cy+9.8,x+9.8,cy-9.8)]:l.tipo==='contactos'?[Ci(x,cy,r),Ln(x-r,cy,x+r,cy)]:[Re(x-20,Y(484),40,26)];
       g(k+'-s',false,Ln(x,yy,x,Y(484)),...sy);
       const yb=Y((l.tipo==='otros'?510:484+2*r)+18);
       g(k+'-n1',true,Tx(x,yb,CID[l.id]+' · '+l.nombre.slice(0,18),'middle',11.5));
@@ -4040,7 +4066,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   T('PEC 7.2 Fraccion II - Estructura de tableros / distribucion',['Tablero / Equipo','Tipo','Alimentado desde','Sistema','Demanda (kVA)','I alimentador (A)','ITM proteccion (A)','Equipo comercial'],s.tabs.map(b=>{const R=RS[b.id],isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),ctTxt=tabCatTxt(b,s);return[isBD?'Block de distribucion ('+b.id+')':bn(s.tabs,b.id),isBD?'Block de distribucion':b.tipo==='TG'?'Tablero general':'Distribucion'+(b.directoBarras?' (directo a barras)':''),b.from==='main'?'Transformador / acometida':b.from[0]==='X'?'Transformador '+((s.cargas.find(l=>l.id===+b.from.slice(2))||{}).nombre||''):b.from,R.ll+'/'+R.ln+' V',f(R.dem),f(R.Ia,1),isDir?protF+' (directo a barras)':R.main+(b.pr&&b.pr.marca?' ('+b.pr.marca+')':''),isBD?'Block de distribucion '+TR.pS+' A':(ctTxt||'-')]}));
   s.tabs.map(bb=>bb.id).forEach((t,j)=>{const R=RS[t],b=s.tabs.find(x=>x.id===t),isBD=isBlockDist(s,b),sm=q=>R.L.filter(l=>l.tipo===q).reduce((a,l)=>a+s.circ[l.id].kVA,0);
     T('PEC 7.2-II.'+(j+1)+' Carga por fase - '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t))+' (Art. 220)',['Fase','kVA','Diferencia contra el promedio'],R.ph.map(q=>[q,f(R.P[q]),R.inst?f((R.P[q]/(R.inst/R.ph.length)-1)*100,1)+' %':'0.0 %']));
-    T('Resumen de '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t)),['Concepto','Resultado','Referencia'],[['Carga instalada',f(R.inst)+' kVA / '+f(R.instKW)+' kW','Art. 220-3'],['Alumbrado',f(sm('alumbrado'))+' kVA','Art. 220-12'],['Contactos',f(sm('contactos'))+' kVA','Art. 220-13'],['Motores y A/A (125 % del mayor)',f(R.L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+s.circ[l.id].kVA,0))+' kVA','Art. 430-24, 440-33'],[R.L.some(l=>l.tipo==='transformador seco')?'Otras cargas y transformadores secos':'Otras cargas',f(sm('otros')+sm('transformador seco'))+' kVA','Art. 220-14'],['Demanda maxima',f(R.dem)+' kVA / '+f(R.demKW)+' kW','Art. 220'],['Corriente del alimentador',f(R.Ia,1)+' A','Art. 215-2'],['Interruptor de proteccion',isBD?'Protegido por ITM general '+TR.pS+' A':(R.f===3?'3P-':'2P-')+R.main+' A','Art. 215-3, 240-6'],['Desbalanceo entre fases',f(R.des,1)+' % ('+(R.des>5?'mayor a 5 %':'dentro de 5 %')+')','Criterio de diseno']])});
+    T('Resumen de '+(isBD?'Block de distribucion ('+t+')':bn(s.tabs,t)),['Concepto','Resultado','Referencia'],[['Carga instalada',f(R.inst)+' kVA / '+f(R.instKW)+' kW','Art. 220-3'],['Alumbrado',f(sm('alumbrado'))+' kVA','Art. 220-12'],['Contactos',f(sm('contactos'))+' kVA','Art. 220-13'],['Motores y A/A (125 % del mayor)',f(R.L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+s.circ[l.id].kVA,0))+' kVA','Art. 430-24, 440-33'],[R.L.some(l=>l.tipo==='transformador seco')?'Otras cargas y transformadores secos':'Otras cargas (incl. alumbrado y contactos)',f(sm('otros')+sm('transformador seco')+sm('alumbrado y contactos'))+' kVA','Art. 220-14'],['Demanda maxima',f(R.dem)+' kVA / '+f(R.demKW)+' kW','Art. 220'],['Corriente del alimentador',f(R.Ia,1)+' A','Art. 215-2'],['Interruptor de proteccion',isBD?'Protegido por ITM general '+TR.pS+' A':(R.f===3?'3P-':'2P-')+R.main+' A','Art. 215-3, 240-6'],['Desbalanceo entre fases',f(R.des,1)+' % ('+(R.des>5?'mayor a 5 %':'dentro de 5 %')+')','Criterio de diseno']])});
 
   /* ===== PEC 7.2 Fraccion III: Plano Electrico ===== */
   {const PP=planG(s,RS,TR,ex);uniSheet(k,'PEC 7.2 Fraccion III - Plano Electrico de Planta',PP.G)}
@@ -4097,7 +4123,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   s.cargas.forEach((l,i)=>{const syB=BS[l.tab],c=s.circ[l.id],kc=canal(l,c,gA(s,l)),m=isM(l.tipo),ar=ARR[l.arr]||ARR['Tensión plena'],V=c.tri||c.ll?syB.ll:syB.ln;
     const rows=[['Carga',l.valor+' '+l.unidad+', '+l.fases+'F, FP '+l.fp,f(c.kW)+' kW / '+f(c.kVA)+' kVA','-'],
       ['Corriente nominal',l.unidad==='HP'&&c.tri?'FLC de Tabla 430-250 escalada a '+syB.ll+' V':c.tri?'I = kVA x 1000 / (raiz(3) x '+syB.ll+' V)':'I = kVA x 1000 / '+V+' V',f(c.I)+' A',m?'430-6(a), 430-250':'210-19'],
-      ['Corriente de diseno',(m||l.tipo==='alumbrado'?'125 %':'100 %')+' x I',f(c.Id)+' A',m?'430-22, 440-32':'210-19(a), 215-2'],
+      ['Corriente de diseno',(m||l.tipo==='alumbrado'||l.tipo==='alumbrado y contactos'?'125 %':'100 %')+' x I',f(c.Id)+' A',m?'430-22, 440-32':'210-19(a), 215-2'],
       ['Temperatura','Aislamiento '+c.ais+' ('+c.col+' C), ambiente '+d.temp+' C','Factor '+f(c.ft),'310-15(b)(2)(a)'],
       ['Agrupamiento',c.ncc+' conductores portadores en la misma canalizacion','Factor '+f(c.fa,2),'310-15(b)(3)(a)'],
       ['Conductor','Tabla 310-15(b)(16), limite de terminales '+(c.tLim||75)+' C','#'+c.cal+' '+c.mat+' '+c.ais+' ('+c.col+' C) - '+f(c.amp,1)+' A corregidos','310-15, 110-14(c)'],
@@ -4297,7 +4323,7 @@ function planG(s,RS,TR,ex,tmp){
     const t1=CID[l.id]+' · ITM '+pol+'P-'+c.prot+' A',t2=cn.nf+'#'+c.cal+(c.tri||c.ll||cn.nn===0?'':'+1#'+c.cal+'(N)')+'+1#'+c.gn+'(T) · '+l.tTipo+' '+DN[cn.si][1]+'mm',t3='L plano = '+fmt(lp,1)+' m (calc. '+l.long+' m)';
     const bw=Math.max(80,Math.ceil(Math.max(t1.length,t2.length,t3.length)*4.5)+10),bh=28,bx0=an==='middle'?x0-bw/2:x0-4,by0=y0-8;
     g('pl-cc-'+l.id,...segs,Tx(x0,y0,t1,an,7.5),Tx(x0,y0+8.5,t2,an,7.5),Tx(x0,y0+17,t3,an,7.5));
-    const sym=isM(l.tipo)?[Ci(lx,ly,10),Tx(lx,ly+3.5,'M','middle',9)]:l.tipo==='alumbrado'?[Ci(lx,ly,9),Ln(lx-6.3,ly-6.3,lx+6.3,ly+6.3,1.2),Ln(lx-6.3,ly+6.3,lx+6.3,ly-6.3,1.2)]:l.tipo==='contactos'?[Ci(lx,ly,9),Ln(lx-9,ly,lx+9,ly,1.2)]:l.tipo==='transformador seco'?[Ci(lx-4,ly,8),Ci(lx+4,ly,8)]:[Re(lx-10,ly-8,20,16)];
+    const sym=isM(l.tipo)?[Ci(lx,ly,10),Tx(lx,ly+3.5,'M','middle',9)]:l.tipo==='alumbrado y contactos'?[Ci(lx,ly,9),Ln(lx-6.3,ly-6.3,lx+6.3,ly+6.3,1.2),Ln(lx-6.3,ly+6.3,lx+6.3,ly-6.3,1.2),Ln(lx-9,ly,lx+9,ly,1.2)]:l.tipo==='alumbrado'?[Ci(lx,ly,9),Ln(lx-6.3,ly-6.3,lx+6.3,ly+6.3,1.2),Ln(lx-6.3,ly+6.3,lx+6.3,ly-6.3,1.2)]:l.tipo==='contactos'?[Ci(lx,ly,9),Ln(lx-9,ly,lx+9,ly,1.2)]:l.tipo==='transformador seco'?[Ci(lx-4,ly,8),Ci(lx+4,ly,8)]:[Re(lx-10,ly-8,20,16)];
     g('pl-ld-'+l.id,...sym,Tx(lx,ly+20,CID[l.id]+' · '+l.nombre.slice(0,18),'middle',7.5),Tx(lx,ly+28,l.valor+' '+l.unidad+' · '+l.fases+'F','middle',7));
     hs.push({id:'ld:'+l.id,kind:'ld',x:lx-14,y:ly-14,w:28,h:28});
     hsLbl.push({id:lKey,kind:'lbl',x:bx0,y:by0,w:bw,h:bh,ax:(x0-ox)/PU,ay:(y0-oy)/PU});
