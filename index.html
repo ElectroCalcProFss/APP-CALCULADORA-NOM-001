@@ -661,11 +661,12 @@ function Cargas({s,dp,tb,setTb}){
       <td className="px-3 py-1.5"><select className=${inp} value=${l.unidad} onChange=${num(l.id,'unidad')}>${Opts(['W','kW','VA','kVA','A','HP'])}</select></td>
       <td className="px-3 py-1.5 w-20"><input type="number" step="0.01" className=${inp} value=${l.fp} onChange=${num(l.id,'fp')}/></td>
       <td className="px-3 py-1.5 w-20"><input type="number" className=${inp} value=${l.long} onChange=${num(l.id,'long')}/></td>
-      <td className="px-3 py-1.5 whitespace-nowrap"><div className="flex items-center gap-2"><button onClick=${()=>dp({t:'dup',id:l.id})} className="text-gray-500 hover:text-green-800 text-xs font-medium px-1.5 py-0.5 rounded border border-gray-200 hover:border-green-700" title="Duplicar carga">⧉</button><button onClick=${()=>dp({t:'del',id:l.id})} className="text-gray-400 hover:text-red-600" title="Eliminar">✕</button></div></td></tr>`)}</tbody></table></div><${TsPanel} s=${s} dp=${dp}/></div>`;
+      <td className="px-3 py-1.5 whitespace-nowrap"><div className="flex items-center gap-2"><button onClick=${()=>dp({t:'dup',id:l.id})} className="text-gray-500 hover:text-green-800 text-xs font-medium px-1.5 py-0.5 rounded border border-gray-200 hover:border-green-700" title="Duplicar carga">⧉</button><button onClick=${()=>dp({t:'del',id:l.id})} className="text-gray-400 hover:text-red-600" title="Eliminar">✕</button></div></td></tr>`)}</tbody></table></div><${TsPanel} s=${s} dp=${dp} tab=${showAll?null:curTb}/></div>`;
 }
 
-function TsPanel({s,dp}){
-  const L=s.cargas.filter(l=>l.tipo==='transformador seco');
+function TsPanel({s,dp,tab}){
+  const L=s.cargas.filter(l=>l.tipo==='transformador seco'&&(!tab||l.tab===tab));
+  if(!L.length)return null;
   const set=(l,p)=>dp({t:'carga',id:l.id,p:{ts:{...TS0,...(l.ts||{}),...p}}});
   const F=(l,lab,k)=>html`<${Fld} l=${lab}><input type="number" step="any" className=${inp} value=${({...TS0,...(l.ts||{})})[k]} onChange=${e=>set(l,{[k]:e.target.value})}/><//>`;
   return html`<div className=${cx(card,'p-5 space-y-4')}>
