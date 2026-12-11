@@ -640,6 +640,14 @@ function Cargas({s,dp,tb,setTb}){
   const set=(id,p)=>dp({t:'carga',id,p}), num=(id,k)=>e=>set(id,{[k]:e.target.value});
   const list=showAll?s.cargas:s.cargas.filter(l=>l.tab===curTb);
   const bCur=s.tabs.find(b=>b.id===curTb);
+  const kidsCur=!showAll?s.tabs.filter(t=>t.from===curTb):[];
+  const dscCur=!showAll?descOf(s.tabs,s.cargas,curTb):new Set();
+  const deriveNew=()=>{
+    const base=Math.max(0,...s.tabs.filter(t=>t.tipo==='TD').map(t=>+t.id.split('-')[1]||0))+1;
+    const nid='TD-'+base;
+    dp({t:'tabAdd',tipo:'TD',from:curTb,nombre:'Derivado de '+curTb});
+    setShowAll(false);setTb&&setTb(nid);
+  };
   return html`<div className="space-y-4">
     <div className="flex flex-wrap items-center gap-2">
       ${s.tabs.map(b=>{const n=s.cargas.filter(l=>l.tab===b.id).length,on=!showAll&&b.id===curTb;return html`<button key=${b.id} onClick=${()=>{setShowAll(false);setTb&&setTb(b.id)}} className=${cx('px-3 py-1.5 rounded-lg text-xs border',on?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className="font-semibold">${b.id}</span>${b.from&&b.from[0]==='X'?' (Sec. T. seco)':''} <span className="opacity-75">(${n})</span></button>`})}
@@ -647,8 +655,22 @@ function Cargas({s,dp,tb,setTb}){
     </div>
     <div className=${cx(card,'overflow-x-auto')}>
     <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-gray-100">
-      <div className="text-sm text-gray-600">${showAll?'Mostrando todas las cargas de todos los tableros.':'Mostrando solo cargas de '} ${!showAll&&html`<strong className="text-green-900">${bn(s.tabs,curTb)}</strong>`}${!showAll&&bCur&&bCur.from&&bCur.from[0]==='X'?' · Sec. T. seco':''}. <span className="text-xs text-gray-500">Motores: FLC 430-250 y 125 % (430-22). A/A: Art. 440.</span></div>
-      <div className="flex flex-wrap gap-2 justify-end"><button onClick=${()=>dp({t:'add',tab:curTb})} className="px-3 py-1.5 rounded-lg bg-green-800 text-white text-xs font-medium hover:bg-green-900">+ Agregar carga a ${curTb}</button></div></div>
+      <div className="text-sm text-gray-600 space-y-1">
+        <div>${showAll?'Mostrando todas las cargas de todos los tableros.':'Mostrando solo cargas de '} ${!showAll&&html`<strong className="text-green-900">${bn(s.tabs,curTb)}</strong>`}${!showAll&&bCur&&bCur.from&&bCur.from[0]==='X'?' · Sec. T. seco':''}. <span className="text-xs text-gray-500">Motores: FLC 430-250 y 125 % (430-22). A/A: Art. 440.</span></div>
+        ${!showAll&&bCur&&html`<div className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+          <span>Alimentado desde:</span>
+          <select className=${cx(inp,'!w-auto !py-0.5 text-xs')} value=${bCur.from} onChange=${e=>dp({t:'tabSet',id:curTb,p:{from:e.target.value}})}>
+            <option value="main">Transformador / Acometida</option>
+            ${s.tabs.filter(x=>x.id!==curTb&&!dscCur.has(x.id)).map(x=>html`<option key=${x.id} value=${x.id}>${bn(s.tabs,x.id)}</option>`)}
+            ${s.cargas.filter(l=>l.tipo==='transformador seco'&&!dscCur.has(l.tab)).map(l=>html`<option key=${'X:'+l.id} value=${'X:'+l.id}>T. seco ${l.nombre} (${l.tab})</option>`)}
+          </select>
+          ${kidsCur.length>0&&html`<span className="ml-2">Deriva a: ${kidsCur.map(k=>html`<button key=${k.id} onClick=${()=>setTb&&setTb(k.id)} className="ml-1 px-2 py-0.5 rounded bg-green-100 text-green-900 hover:bg-green-200 font-medium">${k.id}</button>`)}</span>`}
+        </div>`}
+      </div>
+      <div className="flex flex-wrap gap-2 justify-end">
+        ${!showAll&&html`<button onClick=${deriveNew} className="px-3 py-1.5 rounded-lg border border-green-800 text-green-900 text-xs font-medium hover:bg-green-50">+ Derivar tablero desde ${curTb}</button>`}
+        <button onClick=${()=>dp({t:'add',tab:curTb})} className="px-3 py-1.5 rounded-lg bg-green-800 text-white text-xs font-medium hover:bg-green-900">+ Agregar carga a ${curTb}</button>
+      </div></div>
     <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','Tipo','Arranque','Fases','Fase','Valor','Unidad','FP','Long. (m)',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
     <tbody>${list.length===0?html`<tr><td colSpan="11" className="px-4 py-6 text-center text-sm text-gray-500">Este tablero aún no tiene cargas. Haz clic en <strong>+ Agregar carga a ${curTb}</strong>.</td></tr>`:list.map(l=>html`<tr key=${l.id} className="border-t border-gray-100">
       <td className="px-3 py-1.5 min-w-[11rem]"><input className=${inp} value=${l.nombre} onChange=${num(l.id,'nombre')}/></td>
