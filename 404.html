@@ -634,14 +634,23 @@ function Datos({s,dp,TR,RS}){
     </div></div>`;
 }
 
-function Cargas({s,dp}){
+function Cargas({s,dp,tb,setTb}){
+  const [showAll,setShowAll]=useState(false);
+  const curTb=s.tabs.some(b=>b.id===tb)?tb:(s.tabs[0]&&s.tabs[0].id)||'TG-1';
   const set=(id,p)=>dp({t:'carga',id,p}), num=(id,k)=>e=>set(id,{[k]:e.target.value});
-  return html`<div className="space-y-4"><div className=${cx(card,'overflow-x-auto')}>
-    <div className="flex items-center justify-between p-3 border-b border-gray-100">
-      <div className="text-sm text-gray-600">Motores: FLC de Tabla 430-250 y conductor al 125 % (Art. 430-22), protección hasta 250 % (430-52). A/A: Art. 440.</div>
-      <div className="flex flex-wrap gap-2 justify-end">${s.tabs.map(b=>html`<button key=${b.id} onClick=${()=>dp({t:'add',tab:b.id})} className="px-3 py-1.5 rounded-lg border border-green-800 text-green-900 text-xs hover:bg-green-50">+ ${b.id}${b.from&&b.from[0]==='X'?' (Sec. T. seco)':''}</button>`)}</div></div>
+  const list=showAll?s.cargas:s.cargas.filter(l=>l.tab===curTb);
+  const bCur=s.tabs.find(b=>b.id===curTb);
+  return html`<div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-2">
+      ${s.tabs.map(b=>{const n=s.cargas.filter(l=>l.tab===b.id).length,on=!showAll&&b.id===curTb;return html`<button key=${b.id} onClick=${()=>{setShowAll(false);setTb&&setTb(b.id)}} className=${cx('px-3 py-1.5 rounded-lg text-xs border',on?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className="font-semibold">${b.id}</span>${b.from&&b.from[0]==='X'?' (Sec. T. seco)':''} <span className="opacity-75">(${n})</span></button>`})}
+      <button onClick=${()=>setShowAll(v=>!v)} className=${cx('px-3 py-1.5 rounded-lg text-xs border',showAll?'bg-green-800 text-white border-green-800':'bg-white text-gray-600 border-gray-300 hover:bg-gray-50')}>Todos (${s.cargas.length})</button>
+    </div>
+    <div className=${cx(card,'overflow-x-auto')}>
+    <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-gray-100">
+      <div className="text-sm text-gray-600">${showAll?'Mostrando todas las cargas de todos los tableros.':'Mostrando solo cargas de '} ${!showAll&&html`<strong className="text-green-900">${bn(s.tabs,curTb)}</strong>`}${!showAll&&bCur&&bCur.from&&bCur.from[0]==='X'?' · Sec. T. seco':''}. <span className="text-xs text-gray-500">Motores: FLC 430-250 y 125 % (430-22). A/A: Art. 440.</span></div>
+      <div className="flex flex-wrap gap-2 justify-end"><button onClick=${()=>dp({t:'add',tab:curTb})} className="px-3 py-1.5 rounded-lg bg-green-800 text-white text-xs font-medium hover:bg-green-900">+ Agregar carga a ${curTb}</button></div></div>
     <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','Tipo','Arranque','Fases','Fase','Valor','Unidad','FP','Long. (m)',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
-    <tbody>${s.cargas.map(l=>html`<tr key=${l.id} className="border-t border-gray-100">
+    <tbody>${list.length===0?html`<tr><td colSpan="11" className="px-4 py-6 text-center text-sm text-gray-500">Este tablero aún no tiene cargas. Haz clic en <strong>+ Agregar carga a ${curTb}</strong>.</td></tr>`:list.map(l=>html`<tr key=${l.id} className="border-t border-gray-100">
       <td className="px-3 py-1.5 min-w-[11rem]"><input className=${inp} value=${l.nombre} onChange=${num(l.id,'nombre')}/></td>
       <td className="px-3 py-1.5"><select className=${inp} value=${l.tab} onChange=${num(l.id,'tab')}>${Opts(s.tabs.map(b=>b.id))}</select></td>
       <td className="px-3 py-1.5"><select className=${inp} value=${l.tipo} onChange=${e=>{const t=e.target.value;set(l.id,{tipo:t,...(t==='transformador seco'?{unidad:'kVA',fases:3,fase:'ABC',ts:l.ts||{...TS0}}:{})})}}>${Opts(TIPOS)}</select></td>
@@ -4619,7 +4628,7 @@ function App({prof,onOut}){
   const TR=trafo(RS,s.datos,s.tr,s);
   const nm=tabs.includes(tab)?tab:tabs[0]; let body;
   if(nm==='Datos')body=html`<${Datos} s=${s} dp=${dp} TR=${TR} RS=${RS}/>`;
-  else if(nm==='Cargas')body=html`<${Cargas} s=${s} dp=${dp}/>`;
+  else if(nm==='Cargas')body=html`<${Cargas} s=${s} dp=${dp} tb=${tb} setTb=${setTb}/>`;
   else if(nm==='Circuitos')body=html`<${Circuitos} s=${s} dp=${dp}/>`;
   else if(nm==='Canalizaciones')body=html`<${Canal} s=${s} dp=${dp}/>`;
   else if(nm==='Fuentes 24 Vcd')body=html`<${Fdc} s=${s} ex=${s.ex} dp=${dp}/>`;
