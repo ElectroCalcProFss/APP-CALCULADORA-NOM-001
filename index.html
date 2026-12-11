@@ -724,13 +724,22 @@ function TsPanel({s,dp,tab}){
         ${c.w.length?html`<${Msg} ok=${false}>${c.w.join(' · ')}<//>`:''}</div>`})}</div>`;
 }
 
-function Circuitos({s,dp}){
+function Circuitos({s,dp,tb,setTb}){
+  const [showAll,setShowAll]=useState(false);
+  const curTb=s.tabs.some(b=>b.id===tb)?tb:(s.tabs[0]&&s.tabs[0].id)||'TG-1';
   const set=(id,p)=>dp({t:'carga',id,p}),CID=cids(s);
   const setGrp=(l,g)=>dp({t:'grp',id:l.id,grp:g});
   const Sel=(l,k,auto,opts,w)=>html`<select className=${cx(inp,w||'!w-24')} value=${l[k]} onChange=${e=>set(l.id,{[k]:e.target.value})}><option value="">Auto (${auto})</option>${opts.map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
-  return html`<div className=${cx(card,'overflow-x-auto')}>
+  const list=showAll?s.cargas:s.cargas.filter(l=>l.tab===curTb);
+  return html`<div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-2">
+      ${s.tabs.map(b=>{const n=s.cargas.filter(l=>l.tab===b.id).length,on=!showAll&&b.id===curTb;return html`<button key=${b.id} onClick=${()=>{setShowAll(false);setTb&&setTb(b.id)}} className=${cx('px-3 py-1.5 rounded-lg text-xs border',on?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className="font-semibold">${b.id}</span>${b.from&&b.from[0]==='X'?' (Sec. T. seco)':''} <span className="opacity-75">(${n})</span></button>`})}
+      <button onClick=${()=>setShowAll(v=>!v)} className=${cx('px-3 py-1.5 rounded-lg text-xs border',showAll?'bg-green-800 text-white border-green-800':'bg-white text-gray-600 border-gray-300 hover:bg-gray-50')}>Todos (${s.cargas.length})</button>
+    </div>
+    <div className=${cx(card,'overflow-x-auto')}>
+    <div className="px-4 py-2.5 border-b border-gray-100 text-sm text-gray-600">${showAll?'Mostrando todos los circuitos de todos los tableros.':'Mostrando solo circuitos de '} ${!showAll&&html`<strong className="text-green-900">${bn(s.tabs,curTb)}</strong>`}.</div>
     <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Temp. term.','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
-    <tbody>${s.cargas.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0;return html`<tr key=${l.id} className="border-t border-gray-100">
+    <tbody>${list.length===0?html`<tr><td colSpan="17" className="px-4 py-6 text-center text-sm text-gray-500">Este tablero aún no tiene circuitos.</td></tr>`:list.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0;return html`<tr key=${l.id} className="border-t border-gray-100">
       <td className="px-3 py-1.5"><span className="font-mono text-xs text-gray-500">${CID[l.id]}</span> ${l.nombre}</td><td className="px-3 py-1.5">${l.tab}</td>
       <td className="px-3 py-1.5"><${Fl} n=${n}>${fmt(c.I)}<//></td><td className="px-3 py-1.5">${fmt(c.Id)}</td><td className="px-3 py-1.5">${fmt(c.Ia,0)}</td>
       <td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.mat} onChange=${e=>set(l.id,{mat:e.target.value,ovCal:''})}>${Opts(['Cu','Al'])}</select></td>
@@ -741,7 +750,7 @@ function Circuitos({s,dp}){
       <td className="px-3 py-1.5"><${ItmPick} val=${l.ovProt} auto=${c.protA} onChange=${v=>set(l.id,{ovProt:v})} w="!w-28"/></td><td className="px-3 py-1.5">${Sel(l,'ovGnd',gnd(c.prot),CN)}</td>
       <td className=${cx('px-3 py-1.5 text-xs',c.w.length?'text-red-700 font-medium':'text-green-800')}>${c.w.length?c.w.map(x=>html`<div key=${x}>⚠ ${x}</div>`):'✓ Cumple'}</td>
       <td className="px-3 py-1.5 text-gray-400">${n}</td></tr>`})}</tbody></table>
-    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">«Auto» es el óptimo calculado; elige otro valor para sobrescribirlo y la fila te avisa si no cumple. Ampacidad: Tabla 310-15(b)(16) según la temperatura del aislamiento (60, 75 o 90 °C) con corrección por temperatura ambiente (310-15(b)(2)(a)) y agrupamiento (310-15(b)(3)(a)), limitada a la clasificación térmica de las terminales seleccionada en «Temp. term.» (Art. 110-14(c)). El conductor en automático siempre se selecciona con ampacidad corregida ≥ ITM (y respetando Art. 240-4(D) en calibres pequeños de cobre) para que el interruptor proteja efectivamente al cable. Aluminio desde 8 AWG. Caída máx. 3 % (210-19). ITM: 240-4, 240-6 y 430-52. Tierra: Tabla 250-122.</p></div>`;
+    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">«Auto» es el óptimo calculado; elige otro valor para sobrescribirlo y la fila te avisa si no cumple. Ampacidad: Tabla 310-15(b)(16) según la temperatura del aislamiento (60, 75 o 90 °C) con corrección por temperatura ambiente (310-15(b)(2)(a)) y agrupamiento (310-15(b)(3)(a)), limitada a la clasificación térmica de las terminales seleccionada en «Temp. term.» (Art. 110-14(c)). El conductor en automático siempre se selecciona con ampacidad corregida ≥ ITM (y respetando Art. 240-4(D) en calibres pequeños de cobre) para que el interruptor proteja efectivamente al cable. Aluminio desde 8 AWG. Caída máx. 3 % (210-19). ITM: 240-4, 240-6 y 430-52. Tierra: Tabla 250-122.</p></div></div>`;
 }
 
 function canal(l,c,Aov){
@@ -4652,7 +4661,7 @@ function App({prof,onOut}){
   const nm=tabs.includes(tab)?tab:tabs[0]; let body;
   if(nm==='Datos')body=html`<${Datos} s=${s} dp=${dp} TR=${TR} RS=${RS}/>`;
   else if(nm==='Cargas')body=html`<${Cargas} s=${s} dp=${dp} tb=${tb} setTb=${setTb}/>`;
-  else if(nm==='Circuitos')body=html`<${Circuitos} s=${s} dp=${dp}/>`;
+  else if(nm==='Circuitos')body=html`<${Circuitos} s=${s} dp=${dp} tb=${tb} setTb=${setTb}/>`;
   else if(nm==='Canalizaciones')body=html`<${Canal} s=${s} dp=${dp}/>`;
   else if(nm==='Fuentes 24 Vcd')body=html`<${Fdc} s=${s} ex=${s.ex} dp=${dp}/>`;
   else if(nm==='Cortocircuito')body=html`<${Icc} s=${s} RS=${RS} TR=${TR} ex=${s.ex} dp=${dp}/>`;
