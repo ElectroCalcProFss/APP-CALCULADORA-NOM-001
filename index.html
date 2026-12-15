@@ -1026,7 +1026,7 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
     ${warn.length?html`<${Msg} ok=${false}>${warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`:html`<div className="text-xs text-gray-500">✓ Coordinado: alimentador ${fmt(R.Ia,1)} A · mayor ITM de circuito ${R.mc} A${R.mk?' · mayor ITM de tablero hijo '+R.mk+' A':''} · ITM principal ${R.main} A${R.ov?' (manual)':''}.</div>`}</div>`;
 }
 function FeedersPanel({s,dp,RS,TR}){
-  const lines=(s.ex.e&&s.ex.e.lines)||{},sys=bsys(s.tabs,s.cargas,s.datos),distTipo=(s.tr&&s.tr.distTipo)||'TG';
+  const lines=(s.ex.e&&s.ex.e.lines)||{},sys=bsys(s.tabs,s.cargas,s.datos,s.subs),distTipo=(s.tr&&s.tr.distTipo)||'TG';
   const setL=(bid,p)=>dp({t:'ex',k:'e',p:{lines:{...lines,[bid]:{...(lines[bid]||{}),...p}}}});
   return html`<div className=${cx(card,'overflow-x-auto')}>
     <div className="p-3 border-b border-gray-100 flex flex-wrap items-end justify-between gap-3">
@@ -1081,7 +1081,7 @@ function FeedersPanel({s,dp,RS,TR}){
 }
 function Coord({s,dp,RS,TR}){
   const rows=[],walk=(id,lv)=>{rows.push([id,lv]);s.tabs.filter(t=>t.from===id).forEach(c=>walk(c.id,lv+1))};
-  s.tabs.filter(t=>t.from==='main').forEach(t=>walk(t.id,1));s.tabs.filter(t=>t.from[0]==='X').forEach(t=>walk(t.id,1));
+  s.tabs.filter(t=>t.from==='main'||t.from.startsWith('SE:')).forEach(t=>walk(t.id,1));s.tabs.filter(t=>t.from[0]==='X').forEach(t=>walk(t.id,1));
   const sel=(val,auto,fn)=>html`<${ItmPick} val=${val} auto=${auto} onChange=${fn} w="!w-32"/>`;
   const mainTabs=s.tabs.filter(b=>b.from==='main'),mainFds=mainTabs.map(b=>feederSpec(s.ex.e,b.id,feederProt(s,RS,TR,b),10,+s.datos.temp||30));
   const mainAmp=mainFds.length?Math.min(...mainFds.map(f=>f.amp)):Infinity;
@@ -1135,7 +1135,7 @@ function tccDevices(s,RS,TR){
     }
     s.tabs.filter(t=>t.from===id).forEach(c=>walk(c.id,lv+1,myKey));
   };
-  s.tabs.filter(t=>t.from==='main').forEach(t=>walk(t.id,1,'MAIN'));
+  s.tabs.filter(t=>t.from==='main'||t.from.startsWith('SE:')).forEach(t=>walk(t.id,1,'MAIN'));
   s.tabs.filter(t=>t.from[0]==='X').forEach(t=>walk(t.id,1,'MAIN'));
   s.cargas.forEach(l=>{
     const c=s.circ[l.id];if(!c)return;
@@ -2713,7 +2713,7 @@ const GRID_MET={
 };
 function iccCalc(s,RS,TR,ex){
   const e=ex.e,met=e.met||'ieee141',sy0=SIS[s.datos.tension],f3=sy0.f===3;
-  const sys=bsys(s.tabs,s.cargas,s.datos),V0=sy0.ll,Vln0=sy0.ln,N=k=>+e[k];
+  const sys=bsys(s.tabs,s.cargas,s.datos,s.subs),V0=sy0.ll,Vln0=sy0.ln,N=k=>+e[k];
   const cFac=met==='iec60909'?(V0>1000?1.1:1.05):1;
   const mva=N('mva')||250,xrs=N('xrs')||8,zs=(cFac*V0*V0)/(mva*1e6),rs=zs/Math.sqrt(1+xrs*xrs);
   const kva=TR.sel,xrt=N('xrt')||xrAuto(kva),xtPU=(TR.Z/100)*(xrt/Math.sqrt(1+xrt*xrt));
@@ -2728,9 +2728,11 @@ function iccCalc(s,RS,TR,ex){
     const mA=Cz.abs(A),mB=Cz.abs(B),tot=mA+mB,sum=Cz.add(A,B),mS=Cz.abs(sum)||1;
     return{r:sum.r*(tot/mS),i:sum.i*(tot/mS)};
   };
-  const memo={},zb=b=>{if(memo[b.id])return memo[b.id];const f=b.from,sv=sys[b.id].ll;let Z1,Z0,fd;
+  const memo={},zb=b=>{if(!b)return{Z1:addZ(Zs,Zt),Z0:Cz.sc(Zt,z0t),fd:null};if(memo[b.id])return memo[b.id];const f=b.from,sv=sys[b.id].ll;let Z1,Z0,fd;
     if(f==='main'){Z1=addZ(Zs,Zt);Z0=Cz.sc(Zt,z0t);fd=feeder(b.id,10)}
-    else if(f[0]==='X'){const l=s.cargas.find(x=>x.id===+f.slice(2)),pb=s.tabs.find(t=>t.id===l.tab),P=zb(pb),a2=Math.pow(sv/sys[pb.id].ll,2),c=s.circ[l.id],kn=c.ts?c.ts.kn:15,zd=((+((l.ts||{}).z)||4)/100)*sv*sv/(kn*1000),xrd=xrAuto(kn),rd=zd/Math.sqrt(1+xrd*xrd),Zd={r:rd,i:rd*xrd};
+    else if(f.startsWith('SE:')){const sb=(s.subs||[]).find(x=>'SE:'+x.id===f),sbTR=sb?trafo(RS,s.datos,sb,s,f):TR,kS=sbTR.sel||kva,zS=sbTR.Z||TR.Z,xrS=N('xrt')||xrAuto(kS),xpS=(zS/100)*(xrS/Math.sqrt(1+xrS*xrS)),ktS=met==='iec60909'?(0.95*cFac/(1+0.6*xpS)):1,ztS=ktS*(zS/100)*sv*sv/(kS*1000),rtS=ztS/Math.sqrt(1+xrS*xrS),ZtS={r:rtS,i:rtS*xrS},zsS=(cFac*sv*sv)/(mva*1e6),rsS=zsS/Math.sqrt(1+xrs*xrs),ZsS={r:rsS,i:rsS*xrs};
+      Z1=addZ(ZsS,ZtS);Z0=Cz.sc(ZtS,z0t);fd=feeder(b.id,10)}
+    else if(f[0]==='X'){const l=s.cargas.find(x=>x.id===+f.slice(2)),pb=l&&s.tabs.find(t=>t.id===l.tab),P=zb(pb),a2=pb?Math.pow(sv/sys[pb.id].ll,2):1,c=l&&s.circ[l.id],kn=c&&c.ts?c.ts.kn:15,zd=((+((l&&l.ts||{}).z)||4)/100)*sv*sv/(kn*1000),xrd=xrAuto(kn),rd=zd/Math.sqrt(1+xrd*xrd),Zd={r:rd,i:rd*xrd};
       Z1=addZ(Cz.sc(P.Z1,a2),Zd);Z0=Zd;fd=feeder(b.id,10)}
     else{const P=zb(s.tabs.find(t=>t.id===f));Z1=P.Z1;Z0=P.Z0;fd=feeder(b.id,20)}
     Z1=addZ(Z1,{r:fd.R,i:fd.X});Z0=addZ(Z0,{r:fd.R*k0,i:fd.X*k0});
