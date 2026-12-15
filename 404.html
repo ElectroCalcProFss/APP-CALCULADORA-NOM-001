@@ -1991,7 +1991,7 @@ function drawCuadroBoard(g,s,RS,TR,b,idx,x0,y0,CID,aicFn){
   g(kP+'hdr',true,...hTexts);
   rows.forEach((r,ri)=>{
     cx=x0;const ry=yRows+ri*hRow+13.5,rt=[];
-    r.forEach((val,ci)=>{const al=ci===2||ci===12?'start':'middle',txX=al==='start'?cx+4:cx+CC_COLS[ci][1]/2;rt.push(Tx(txX,ry,String(val),al,8.2));cx+=CC_COLS[ci][1]});
+    r.forEach((val,ci)=>{const al=ci===2||ci===12?'start':'middle',txX=al==='start'?cx+4:cx+CC_COLS[ci][1]/2,mx=Math.max(5,Math.floor((CC_COLS[ci][1]-6)/5.0)),sv0=String(val),sv=sv0.length>mx?sv0.slice(0,mx-1)+'…':sv0;rt.push(Tx(txX,ry,sv,al,8.2));cx+=CC_COLS[ci][1]});
     g(kP+'r'+ri,true,...rt);
   });
   const totCols=[CC_COLS[0][1],CC_COLS[1][1],CC_COLS[2][1]+CC_COLS[3][1]+CC_COLS[4][1]+CC_COLS[5][1],CC_COLS[6][1],CC_COLS[7][1],CC_COLS[8][1],CC_COLS[9][1],CC_COLS[10][1]+CC_COLS[11][1],CC_COLS[12][1]+CC_COLS[13][1]+CC_COLS[14][1]+CC_COLS[15][1]+CC_COLS[16][1]];
