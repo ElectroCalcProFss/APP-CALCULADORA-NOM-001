@@ -595,7 +595,11 @@ function red(s,a){
         log:nlog(s,'Fases de '+a.tab+' balanceadas (cargas de 1 y 2 fases reasignadas de mayor a menor). Puedes ajustar cualquier carga a mano. La corriente no cambia, por eso no se recalculó ningún calibre.',false)};}
     case 'importUnifilar':{
       const rep=a.mode==='replace';
-      const inT=Array.isArray(a.tableros)?a.tableros:[],inC=Array.isArray(a.cargas)?a.cargas:[];
+      const inT=Array.isArray(a.tableros)?a.tableros:[],inC=Array.isArray(a.cargas)?a.cargas:[],inS=Array.isArray(a.subs)?a.subs:[];
+      let tr=a.trKva?{...s.tr,kvaOv:String(a.trKva)}:s.tr;
+      let subs=rep?[]:[...(s.subs||[])];
+      const sIds=new Set(subs.map(x=>x.id));
+      inS.forEach(x=>{if(x&&x.id&&!sIds.has(x.id)){sIds.add(x.id);subs.push({...tr0,id:x.id,nombre:x.nombre||x.id,kvaOv:x.kvaOv?String(x.kvaOv):'',tension:x.tension||''})}});
       let tabs=rep?[]:[...s.tabs];
       const tIds=new Set(tabs.map(t=>t.id));
       inT.forEach(t=>{const id=String(t.id||'').trim()||('TD-'+(tabs.length+1));if(!tIds.has(id)){tIds.add(id);tabs.push({id,tipo:t.tipo==='TG'?'TG':'TD',nombre:t.nombre||id,from:t.from||'main'})}});
@@ -607,8 +611,8 @@ function red(s,a){
         const cd=['nueva','existente','futuro'].includes(c.cond)?c.cond:'nueva';
         return C(maxId,c.nombre||'Carga importada',tb,tp,f,fs,+c.valor||1,un,+c.fp||(isM(tp)?.85:.9),+c.long||20,ar,cd);});
       const cargas=rep?newC:[...s.cargas,...newC];
-      return settle({...s,tabs,cargas,circ:mk(cargas,s.datos,tabs,s.subs),rev:bump(s,newC.map(l=>l.id)),
-        log:nlog(s,(rep?'Proyecto reemplazado':'Cargas agregadas')+' desde unifilar IA: '+newC.length+' cargas importadas.',true)});}
+      return settle({...s,tr,subs,tabs,cargas,circ:mk(cargas,s.datos,tabs,subs),rev:bump(s,newC.map(l=>l.id)),
+        log:nlog(s,(rep?'Proyecto reemplazado':'Cargas agregadas')+': '+newC.length+' cargas'+(subs.length?' y '+(subs.length+1)+' subestaciones':'')+'.',true)});}
     default:return s;
   }
 }
@@ -684,39 +688,69 @@ async function loadXlsx(){
 }
 function parseExcelLoads(rows,defTab){
   const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
-  if(!Array.isArray(rows)||!rows.length)return{tableros:[],cargas:[]};
+  if(!Array.isArray(rows)||!rows.length)return{tableros:[],cargas:[],subs:[],trKva:''};
   const hdr=(rows[0]||[]).map(norm);
   const col=(...ks)=>hdr.findIndex(h=>ks.some(k=>h===k||h.includes(k)));
-  const iN=col('carga','nombre','equipo','descripcion','circuito'),iT=col('tablero','tab'),iC=col('condicion','etapa','estado');
-  const iTp=col('tipo'),iAr=col('arranque','arr'),iFs=col('fases','polos'),iFa=col('fase'),iV=col('valor','potencia','capacidad','kw','hp'),iU=col('unidad','unid'),iFp=col('fp','factor'),iL=col('long','metros');
-  const hasHdr=iN>=0||iV>=0||iT>=0;
+  const iTr=col('transformador','subestacion'),iN=col('carga','nombre','equipo','descripcion','circuito'),iT=col('tablero','tab'),iC=col('condicion','etapa','estado');
+  const iAr=col('tipoarranque','arranque','arr'),iTp=hdr.findIndex(h=>h==='tipo'||h==='tipocarga');
+  const iHp=hdr.findIndex(h=>h==='hp'),iKw=hdr.findIndex(h=>h==='kw'),iW=hdr.findIndex(h=>h==='watts'||h==='w');
+  const iV=col('valor','potencia','capacidad'),iU=col('unidad','unid'),iFs=col('fases','polos'),iFa=col('fase'),iFp=hdr.findIndex(h=>h==='fp'||h==='factorpotencia'||h==='factordepotencia'||h==='cosfi'),iL=col('long','metros');
+  const hasHdr=iN>=0||iV>=0||iT>=0||iHp>=0||iKw>=0;
   const data=hasHdr?rows.slice(1):rows;
   const g=(r,i,d='')=>i>=0&&r[i]!=null&&String(r[i]).trim()!==''?String(r[i]).trim():d;
-  const tSet=new Set(),tableros=[],cargas=[];
-  data.forEach(r=>{
-    if(!Array.isArray(r)||r.every(x=>x==null||String(x).trim()===''))return;
+  const tSet=new Set(),tableros=[],cargas=[],subMap=new Map(),subs=[];let trKva='';
+  for(const r of data){
+    if(!Array.isArray(r)||r.every(x=>x==null||String(x).trim()===''))continue;
+    const c0=norm(r[0]);
+    if(c0==='transformador'||c0==='totalplanta'||c0==='subestacion')break;
     const nombre=hasHdr?g(r,iN,''):g(r,0,'');
+    const hpN=iHp>=0?parseFloat(String(g(r,iHp,'0')).replace(/,/g,''))||0:0;
+    const kwN=iKw>=0?parseFloat(String(g(r,iKw,'0')).replace(/,/g,''))||0:0;
+    const wN=iW>=0?parseFloat(String(g(r,iW,'0')).replace(/,/g,''))||0:0;
     const valRaw=hasHdr?g(r,iV,''):g(r,4,'');
-    if(!nombre&&!valRaw)return;
+    if(!nombre&&!valRaw&&!hpN&&!kwN&&!wN)continue;
+    let fromSub='main';
+    const trTxt=iTr>=0?g(r,iTr,''):'';
+    if(trTxt){
+      const trKey=trTxt.split('(')[0].trim().toUpperCase(),km=trTxt.match(/(\d+(?:\.\d+)?)\s*kVA/i),kva=km?km[1]:'';
+      if(!subMap.has(trKey)){
+        const idx=subMap.size+1;
+        if(idx===1){subMap.set(trKey,'main');if(kva)trKva=kva}
+        else{const sid='SE-'+idx,fk='SE:'+sid;subMap.set(trKey,fk);subs.push({id:sid,nombre:trKey,kvaOv:kva})}
+      }
+      fromSub=subMap.get(trKey);
+    }
     const tab=hasHdr?g(r,iT,defTab):g(r,1,defTab);
-    if(tab&&!tSet.has(tab)){tSet.add(tab);tableros.push({id:tab,tipo:/^tg/i.test(tab)?'TG':'TD',nombre:tab,from:'main'})}
+    if(tab&&!tSet.has(tab)){tSet.add(tab);tableros.push({id:tab,tipo:/^tg/i.test(tab)?'TG':'TD',nombre:tab,from:fromSub})}
     const cRaw=norm(hasHdr?g(r,iC,'nueva'):g(r,2,'nueva'));
     const cond=cRaw.includes('exist')?'existente':cRaw.includes('futur')?'futuro':'nueva';
-    const tpRaw=norm(hasHdr?g(r,iTp,'otros'):g(r,3,'otros'));
-    const tipo=tpRaw.includes('bomba')?'motobomba':tpRaw.includes('compres')?'compresor':tpRaw.includes('aire')||tpRaw==='aa'?'aire acondicionado':tpRaw.includes('motor')?'motor':(tpRaw.includes('alum')&&tpRaw.includes('contac'))?'alumbrado y contactos':tpRaw.includes('alum')?'alumbrado':tpRaw.includes('contac')?'contactos':tpRaw.includes('seco')?'transformador seco':'otros';
     const arRaw=norm(hasHdr?g(r,iAr,''):'');
     const arr=arRaw.includes('variad')||arRaw==='vfd'?'Variador de frecuencia':arRaw.includes('suave')?'Arrancador suave':arRaw.includes('reduc')?'Tensión reducida':'Tensión plena';
+    const nmN=norm(nombre),tpRaw=iTp>=0?norm(g(r,iTp,'')):'';
+    const refTp=tpRaw||nmN;
+    let tipo='otros';
+    if(refTp.includes('seco'))tipo='transformador seco';
+    else if(refTp.includes('bomba'))tipo='motobomba';
+    else if(refTp.includes('compres'))tipo='compresor';
+    else if(refTp.includes('aire')||refTp==='aa')tipo='aire acondicionado';
+    else if(refTp.includes('alum')&&refTp.includes('contac'))tipo='alumbrado y contactos';
+    else if(refTp.includes('alum')||refTp.includes('lampara')||refTp.includes('ufo'))tipo='alumbrado';
+    else if(refTp.includes('contac'))tipo='contactos';
+    else if(hpN>0||refTp.includes('motor')||arRaw.includes('arr')||arRaw.includes('vfd'))tipo='motor';
     const fases=+[1,2,3].includes(+(hasHdr?g(r,iFs,3):3))?+(hasHdr?g(r,iFs,3):3):3;
     const fRaw=String(hasHdr?g(r,iFa,''):'').toUpperCase().replace(/[^ABC]/g,'');
     const fase=FO[fases].includes(fRaw)?fRaw:FO[fases][0];
-    const valor=parseFloat(String(valRaw).replace(/,/g,''))||1;
-    const uRaw=String(hasHdr?g(r,iU,'kW'):g(r,5,'kW')).trim().toUpperCase();
-    const unidad=uRaw==='W'?'W':uRaw==='KW'?'kW':uRaw==='VA'?'VA':uRaw==='KVA'?'kVA':uRaw==='A'?'A':uRaw==='HP'?'HP':'kW';
-    const fp=parseFloat(hasHdr?g(r,iFp,''):'')||(isM(tipo)?0.85:0.9);
+    let valor=1,unidad='kW';
+    if(hpN>0){valor=hpN;unidad='HP'}
+    else if(valRaw!==''){valor=parseFloat(String(valRaw).replace(/,/g,''))||1;const uRaw=String(hasHdr?g(r,iU,'kW'):g(r,5,'kW')).trim().toUpperCase();unidad=uRaw==='W'?'W':uRaw==='KW'?'kW':uRaw==='VA'?'VA':uRaw==='KVA'?'kVA':uRaw==='A'?'A':uRaw==='HP'?'HP':'kW'}
+    else if(kwN>0){valor=kwN;unidad='kW'}
+    else if(wN>0){valor=wN;unidad='W'}
+    const fpRaw=parseFloat(hasHdr?g(r,iFp,''):'');
+    const fp=(fpRaw>0&&fpRaw<=1)?fpRaw:(isM(tipo)?0.85:0.9);
     const long=parseFloat(hasHdr?g(r,iL,''):'')||20;
     cargas.push({nombre:nombre||'Carga Excel',tab,cond,tipo,arr,fases,fase,valor,unidad,fp,long});
-  });
-  return{tableros,cargas};
+  }
+  return{tableros,cargas,subs,trKva};
 }
 function Cargas({s,dp,tb,setTb}){
   const [showAll,setShowAll]=useState(false),[condF,setCondF]=useState('todas'),[xlRes,setXlRes]=useState(null),[xlMsg,setXlMsg]=useState('');
@@ -786,10 +820,10 @@ function Cargas({s,dp,tb,setTb}){
       </div></div>
     ${xlMsg&&html`<div className="px-3 py-2 bg-red-50 border-b border-red-200 text-xs text-red-800">${xlMsg}</div>`}
     ${xlRes&&html`<div className="px-3 py-2.5 bg-green-50 border-b border-green-200 flex flex-wrap items-center justify-between gap-2 text-xs text-green-900">
-      <span>Se leyeron <strong>${xlRes.cargas.length} carga(s)</strong> en <strong>${xlRes.tableros.length} tablero(s)</strong> desde <em>${xlRes.name}</em>.</span>
+      <span>Se leyeron <strong>${xlRes.cargas.length} carga(s)</strong> en <strong>${xlRes.tableros.length} tablero(s)</strong>${xlRes.subs&&xlRes.subs.length?html` y <strong>${xlRes.subs.length+1} subestaciones</strong>`:''} desde <em>${xlRes.name}</em>.</span>
       <div className="flex flex-wrap gap-2">
-        <${Btn} c=${1} onClick=${()=>{dp({t:'importUnifilar',mode:'merge',tableros:xlRes.tableros,cargas:xlRes.cargas});setXlRes(null)}}>+ Agregar al proyecto<//>
-        <${Btn} onClick=${()=>{dp({t:'importUnifilar',mode:'replace',tableros:xlRes.tableros,cargas:xlRes.cargas});setXlRes(null)}}>Reemplazar tableros y cargas<//>
+        <${Btn} c=${1} onClick=${()=>{dp({t:'importUnifilar',mode:'merge',tableros:xlRes.tableros,cargas:xlRes.cargas,subs:xlRes.subs,trKva:xlRes.trKva});setXlRes(null)}}>+ Agregar al proyecto<//>
+        <${Btn} onClick=${()=>{dp({t:'importUnifilar',mode:'replace',tableros:xlRes.tableros,cargas:xlRes.cargas,subs:xlRes.subs,trKva:xlRes.trKva});setXlRes(null)}}>Reemplazar tableros y cargas<//>
         <${Btn} onClick=${()=>setXlRes(null)}>Cancelar<//>
       </div>
     </div>`}
