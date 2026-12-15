@@ -159,10 +159,11 @@ const catItmById=(id,s)=>allCatItms(s).find(x=>x.id===id)||null;
 const tabCatTxt=(b,s)=>{if(!b)return '';if(b.catTab==='__manual__')return(b.catTabManual||'').trim();const ct=catTabById(b.catTab,s);return ct?ct.marca+' '+ct.linea:''};
 const POL_STD=[2,4,6,8,12,18,24,30,42,66,84,120];
 function boardPoles(s,RS,bid){
-  const R=RS[bid],cP=R.L.reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0);
+  const b=s.tabs.find(t=>t.id===bid),R=RS[bid],cP=R.L.reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0);
   const kP=s.tabs.filter(t=>t.from===bid).reduce((a,c)=>a+(RS[c.id]&&RS[c.id].f===3?3:2),0);
-  const occ=cP+kP,res=Math.max(2,Math.ceil(occ*.25)),req=occ+res,com=up(POL_STD,req);
-  return{cP,kP,occ,res,req,com};
+  const occ=cP+kP,resAuto=Math.max(2,Math.ceil(occ*.25)),comAuto=up(POL_STD,occ+resAuto),ov=+(b&&b.polOv)||0;
+  const com=ov||comAuto,res=ov?Math.max(0,ov-occ):resAuto,req=ov?ov:(occ+resAuto);
+  return{cP,kP,occ,res,req,com,comAuto,ov:!!ov};
 }
 function boardIccKa(s,RS,TR,bid){
   const ic=iccCalc(s,RS,TR,s.ex);
@@ -1000,7 +1001,8 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
   if(effMain<R.mk)warn.push('La protección ('+effMain+' A) es menor que el mayor ITM de un tablero que cuelga de él ('+R.mk+' A).');
   if(ct&&ct.amax<effMain)warn.push('El tablero comercial '+ct.marca+' '+ct.linea+' soporta hasta '+ct.amax+' A en barras y la protección es de '+effMain+' A.');
   if(ct&&ct.vmax<R.ll)warn.push('El tablero comercial '+ct.marca+' '+ct.linea+' es máximo para '+ct.vmax+' V y este tablero opera a '+R.ll+' V.');
-  if(ct&&ct.maxPol&&ct.maxPol<pl.req)warn.push('Espacios insuficientes: '+ct.marca+' '+ct.linea+' admite máx. '+ct.maxPol+' polos y se requieren '+pl.req+' ('+pl.occ+' ocupados + '+pl.res+' reserva).');
+  if(pl.ov&&pl.com<pl.occ)warn.push('Espacios insuficientes: elegiste '+pl.com+' polos y hay '+pl.occ+' polos ocupados.');
+  if(ct&&ct.maxPol&&ct.maxPol<(pl.ov?pl.occ:pl.req))warn.push('Espacios insuficientes: '+ct.marca+' '+ct.linea+' admite máx. '+ct.maxPol+' polos y se requieren '+(pl.ov?pl.occ:pl.req)+'.');
   if(!isDir&&it&&Math.max(...it.aic)<icc)warn.push('Capacidad interruptiva insuficiente (Art. 110-9): '+it.marca+' '+it.modelo+' soporta máx. '+Math.max(...it.aic)+' kA AIC y el cortocircuito en '+b.id+' es de '+fmt(icc,1)+' kA.');
   return html`<div className="space-y-2"><div className=${cx(card,'p-4 flex flex-wrap items-end gap-3')}>
     <${Fld} l=${'Nombre de '+b.id}><input className=${inp} value=${b.nombre} onChange=${e=>dp({t:'tabSet',id:b.id,p:{nombre:e.target.value}})}/><//>
@@ -1016,10 +1018,11 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
     ${isManTab&&html`<${Fld} l="Tablero manual (marca / modelo)"><input className=${cx(inp,'!w-56')} placeholder="Ej. Rittal VX25 800A NEMA 12" value=${b.catTabManual||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{catTabManual:e.target.value}})}/><//>`}
     ${!isDir&&html`<${Fld} l="ITM principal comercial"><select className=${cx(inp,'!w-56')} value=${isManItm?'__manual__':((b.pr&&b.pr.catId)||'')} onChange=${e=>{const v=e.target.value;if(v==='__manual__')dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:'__manual__'}}});else{const sel=catItmById(v,s);dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:v,marca:sel?sel.marca+' '+sel.modelo:''}}})}}}><option value="">— Sin asignar —</option><option value="__manual__">✏ Escribir manual…</option>${(itmOpts.length?itmOpts:allI).map(x=>html`<option key=${x.id} value=${x.id}>${x.marca} · ${x.modelo} (${x.amin}-${x.amax} A)${x.custom?' [Manual]':''}</option>`)}</select><//>`}
     ${!isDir&&isManItm&&html`<${Fld} l="ITM manual (marca / modelo)"><input className=${cx(inp,'!w-56')} placeholder="Ej. Chint NM1-250S 3P" value=${(b.pr&&b.pr.marca)||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:'__manual__',marca:e.target.value}}})}/><//>`}
+    <${Fld} l="Espacios / polos del gabinete"><${ItmPick} val=${b.polOv||''} auto=${pl.comAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{polOv:v}})} opts=${POL_STD} u="P" w="!w-32"/><//>
     <${Btn} onClick=${()=>dp({t:'tabDel',id:b.id})}>Eliminar ${b.id}<//>
     <span className="text-xs text-gray-500 font-mono">${R.f===3?'3F-4H':R.ph.length===1?'1F-2H':'1F-3H'} · ${R.ll}/${R.ln} V · Icc ${fmt(icc,1)} kA</span></div>
     <div className="text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-gray-700 flex flex-wrap gap-x-4 gap-y-1">
-      <span><strong>Espacios / polos:</strong> ${pl.occ} ocupados (${pl.cP} circuitos${pl.kP?' + '+pl.kP+' subtableros':''}) + ${pl.res} reserva (25 %) = <strong>${pl.req} polos</strong> → gabinete comercial sugerido: <strong>${pl.com} polos</strong></span>
+      <span><strong>Espacios / polos:</strong> ${pl.occ} ocupados (${pl.cP} circuitos${pl.kP?' + '+pl.kP+' subtableros':''}) + ${pl.res} reserva${pl.ov?'':' (25 %)'} → gabinete: <strong>${pl.com} polos</strong>${pl.ov?' (manual)':''}</span>
       <span><strong>Cortocircuito en barra:</strong> ${fmt(icc,1)} kA (AIC mín. ${up(AIC_STD,icc)} kA)</span>
     </div>
     ${ct?html`<div className="text-xs bg-green-50/70 border border-green-200 rounded-lg px-3 py-2 text-green-900"><strong>Equipo asignado:</strong> ${ct.marca} ${ct.linea} (${ct.sub}) · Barras ${ct.amin}–${ct.amax} A · Hasta ${ct.vmax} V · ${ct.esp} · ${ct.nema} · Interruptores compatibles: ${ct.itm} · ${ct.norma}.</div>`:isManTab&&b.catTabManual?html`<div className="text-xs bg-green-50/70 border border-green-200 rounded-lg px-3 py-2 text-green-900"><strong>Tablero manual asignado:</strong> ${b.catTabManual}</div>`:''}
