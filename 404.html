@@ -1085,7 +1085,7 @@ function FeedersPanel({s,dp,RS,TR}){
       return html`<tr key=${b.id} className="border-t border-gray-100">
         <td className="px-3 py-1.5 whitespace-nowrap font-medium">${fromLbl} → ${toLbl}</td>
         <td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)}</td>
-        <td className="px-3 py-1.5 font-mono">${protF}${isBlockDist(s,b)?html`<div className="text-[10px] text-gray-500">ITM gral.</div>`:''}</td>
+        <td className="px-3 py-1.5 font-mono">${isDirectBus(s,b)?html`${protF}<div className="text-[10px] text-gray-500">${isBlockDist(s,b)?'ITM gral.':'Barras'}</div>`:html`<${ItmPick} val=${b.itmOv||''} auto=${R.mainAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{itmOv:v}})} w="!w-28"/>`}</td>
         <td className="px-3 py-1.5 w-20"><input type="number" className=${cx(inp,'!w-20')} value=${fp.len!=null&&fp.len!==''?fp.len:defL} onChange=${e=>setL(b.id,{len:e.target.value})}/></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-36')} value=${fs.ais} onChange=${e=>setL(b.id,{ais:e.target.value,cal:''})}>${Object.keys(INS).map(k=>html`<option key=${k} value=${k}>${k} (${INS[k][0]} °C)</option>`)}</select></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${String(fs.tReq)} onChange=${e=>setL(b.id,{tTerm:e.target.value,cal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
