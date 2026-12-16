@@ -382,7 +382,8 @@ function trafo(RS,d,tr,s,fromKey='main'){
   const pBase=sinSub?up(STD,Math.max(demI,mxB)):up(STD,Math.max(Is,mxB));
   const pSa=sinSub?pBase:Math.min(pBase,Math.max(p125,pNom));
   const mv=mvCable(tr,d,Ip),extraIp=(fk==='main'&&tr&&tr.medBT==='MT'&&(s.subs||[]).length)?(s.subs||[]).reduce((a,sb)=>a+trafo(RS,d,sb,s,'SE:'+sb.id).Ip,0):0;
-  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,pNom,mxB,pP:2.5*Ip,mv,mvOn:tr.sub==='Pedestal',med:medBTCalc(tr,d,Is,Ip+extraIp,mv.cls)};
+  const hasMainMed=fk!=='main'&&s.tr&&s.tr.medBT&&s.tr.medBT!=='none';
+  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,pNom,mxB,pP:2.5*Ip,mv,mvOn:tr.sub==='Pedestal',med:hasMainMed?null:medBTCalc(tr,d,Is,Ip+extraIp,mv.cls)};
 }
 
 /* ---------- Estado global (useReducer) ---------- */
@@ -2039,7 +2040,9 @@ function Trafo({TR,RS,s,dp}){
         <${Stat} l=${'I secundaria ('+secTen+')'} v=${fmt(curTR.Is,0)} u="A"/>
         <div className=${cx(card,'p-4')}><${Fld} l="ITM principal general (acometida)"><${ItmPick} val=${tr.itmOv} auto=${curTR.pSa} onChange=${v=>st({itmOv:v})} w="!w-40"/><//></div>
         <${Stat} l=${'I de cortocircuito (Z '+curTR.Z+' %)'} v=${fmt(curTR.Isc/1000,1)} u="kA"/></div>
-      <div className=${cx(card,'p-4 grid sm:grid-cols-2 gap-4 items-end')}>
+      ${curSb?html`<div className="text-xs text-green-900 bg-green-50 border border-green-200 rounded-lg px-3 py-2.5">
+        <strong>Medición CFE única en SE-1 (Acometida general):</strong> solo se instala 1 equipo de medición para todo el predio (no 1 medición por cada subestación). Configura la medición en la pestaña <strong>SE-1 · Subestación principal</strong>.
+      </div>`:html`<div className=${cx(card,'p-4 grid sm:grid-cols-2 gap-4 items-end')}>
         <${Fld} l="Medición CFE (Baja o Media Tensión · GWH00-11)"><select className=${inp} value=${tr.medBT||'none'} onChange=${e=>st({medBT:e.target.value})}>
           <option value="none">Sin equipo de medición en diagrama</option>
           <option value="MT">Medición en Media Tensión (3 TC + 3 TP + Base 13T · CFE)</option>
@@ -2047,9 +2050,9 @@ function Trafo({TR,RS,s,dp}){
           ${Object.values(CFE_BASES).map(b=>html`<option key=${b.id} value=${b.id}>BT · ${b.label} (${b.sub.split('(')[0].trim()})</option>`)}
         </select><//>
         ${curTR.med
-          ? html`<div className="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2"><strong>${curTR.med.mt?'Equipo de medición MT (primario del transformador):':'Equipo de medición BT (salida del transformador):'}</strong> ${curTR.med.txt} · ${curTR.med.sub}.</div>`
-          : html`<div className="text-xs text-gray-500">Elige medición en Media Tensión (primario) o una base de Baja Tensión aceptada por CFE (GWH00-11) para incluirla en el Diagrama Unifilar y la Memoria.</div>`}
-      </div>
+          ? html`<div className="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2"><strong>${curTR.med.mt?'Equipo de medición MT (acometida general):':'Equipo de medición BT (salida del transformador):'}</strong> ${curTR.med.txt} · ${curTR.med.sub}.${allS.length>1?' (Medición única para las '+allS.length+' subestaciones)':''}</div>`
+          : html`<div className="text-xs text-gray-500">Elige medición en Media Tensión (primario) o una base de Baja Tensión aceptada por CFE (GWH00-11) para incluirla en el Diagrama Unifilar y la Memoria.${allS.length>1?' Con 2 o más subestaciones se recomienda 1 sola medición en Media Tensión.':''}</div>`}
+      </div>`}
       ${curTR.med&&!curTR.med.ok&&html`<${Msg} ok=${false}>${curTR.med.warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`}
       ${curTR.pS<curTR.Is-1e-9?html`<${Msg} ok=${false}>⚠ El ITM principal (${curTR.pS} A) es menor que la corriente nominal secundaria del transformador (${fmt(curTR.Is,1)} A): se disparará por carga normal.<//>`:curTR.pS<curTR.mxB?html`<${Msg} ok=${false}>⚠ El ITM principal (${curTR.pS} A) es menor que el mayor ITM de tablero (${curTR.mxB} A): se dispararía antes que ellos. Revisa la capacidad del transformador o los ITM aguas abajo.<//>`:curTR.pS>curTR.p125?html`<${Msg} ok=${false}>⚠ El ITM principal (${curTR.pS} A = ${fmt(curTR.pS/curTR.Is*100,1)} % de Is) supera el 125 % de la corriente secundaria (${fmt(1.25*curTR.Is,1)} A; máx. normalizado ${curTR.p125} A, Art. 450-3(b)): riesgo de daño al transformador.<//>`:html`<${Msg} ok=${true}>✓ El ITM principal (${curTR.pS} A = ${fmt(curTR.pS/curTR.Is*100,1)} % de Is) protege al transformador (máx. 125 % = ${curTR.p125} A, Art. 450-3(b)) y coordina con los tableros (mayor: ${curTR.mxB} A).<//>`}<//>
     <${Sec} n="4" t="Tableros alimentados por esta subestación">
@@ -2186,7 +2189,7 @@ function build(s,RS,TR,showCC=true){
   if(!sinT){
     if(hasMedMT){
       g('med-mt',false,Ci(cx,94,14),Tx(cx,98,'kWh','middle',9.5),Ln(cx,108,cx,86+dyMT));
-      g('l-med-mt',true,Tx(cx+24,86,'Medicion MT · CFE '+TR.med.cls,'start',11),Tx(cx+24,99,'Base 13T · 3 TC '+TR.med.tc+':5 A + 3 TP '+TR.med.tp,'start',10),Tx(cx+24,112,'Block de pruebas 10P (CFE GWH00-11)','start',10));
+      g('l-med-mt',true,Tx(cx+24,86,'Medicion MT · CFE '+TR.med.cls+(extraSubs.length?' (unica para '+(1+extraSubs.length)+' subestaciones)':''),'start',11),Tx(cx+24,99,'Base 13T · 3 TC '+TR.med.tc+':5 A + 3 TP '+TR.med.tp,'start',10),Tx(cx+24,112,'Block de pruebas 10P (CFE GWH00-11)','start',10));
     }
     g('trf',false,Ci(cx,100+dyMT,14),Ci(cx,118+dyMT,14),Ln(cx,132+dyMT,cx,hasMedBT?156+dyMT:172+dyMT));
     g('l-trf',true,Tx(cx+26,96+dyMT,'Transformador tipo '+s.tr.sub.toLowerCase()+' '+TR.sel+' kVA'+(TR.Kt>1?' K-'+TR.Kt:''),'start',12),Tx(cx+26,109+dyMT,Number(+d.kv*1000).toLocaleString('es-MX')+' V - '+nom,'start',11),Tx(cx+26,122+dyMT,f3?'Delta - Estrella aterrizada':'Monofasico, secundario aterrizado','start',11),Tx(cx+26,135+dyMT,'Z = '+TR.Z+' %'+(nd('N0')?' · Icc 3F = '+kA(nd('N0').i3t)+' kA':''),'start',11));
@@ -2542,6 +2545,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
   g('sub-txt-n',true,Tx(W-40,46,'NOM-001-SEDE-2012 · ESPECIFICACION CFE · REVISION UVIE','end',10.5));
   const xDraw=40,wDraw=910,yNPT=670;
   const isMedMT=!!(TR.med&&TR.med.mt);
+  const sharedMed=!subMeta.isMain&&s.tr&&s.tr.medBT&&s.tr.medBT!=='none';
   /* Helper: Poste de transición aéreo-subterránea CFE (12.00 m) + Murete de medición + Registro MT */
   const drawTrans=(rx,regW,txInX)=>{
     const px=820,topY=92,yCr1=108,yCr2=156,yMed=228,yMuf=isMedMT?298:246,yEmp=yNPT+112;
@@ -2584,10 +2588,12 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     }
     cotaV('pt5',px+108,topY,yNPT+112,'12000','start');
     cotaV('pt6',px+68,yNPT,yEmp,'1700','start');
-    /* Murete para medición CFE entre el registro y el poste */
-    g('sub-est-mur',false,Re(mx,yNPT-150,48,142),Re(mx+48,yNPT-128,16,32),...(isMedMT?[]:[Ln(mx+24,yNPT-8,mx+24,yNPT+52,2),Ln(mx+24,yNPT+52,rx+regW,yNPT+52,2)]));
-    for(let yy=yNPT-135;yy<yNPT-15;yy+=18)g('sub-est-ml'+yy,false,Ln(mx,yy,mx+48,yy));
-    g('sub-txt-mur',true,Tx(mx+24,yNPT-160,isMedMT?'MURETE LIMITE PROP. (CFE GWH00-11)':'MURETE PARA MEDICION','middle',8.5),Tx(mx+68,yNPT-120,isMedMT?'Base 13T · 20 A/600 V (GWH00-11)':(TR.med?TR.med.label.slice(0,22):'BASE 7-200'),'start',8),...(isMedMT?[Tx(mx+68,yNPT-106,'Tablilla pruebas 10P · H=1.60m · Banq. 1.0m','start',7.5)]:[]));
+    /* Murete para medición CFE entre el registro y el poste (solo en SE-1 / medición única) */
+    if(!sharedMed){
+      g('sub-est-mur',false,Re(mx,yNPT-150,48,142),Re(mx+48,yNPT-128,16,32),...(isMedMT?[]:[Ln(mx+24,yNPT-8,mx+24,yNPT+52,2),Ln(mx+24,yNPT+52,rx+regW,yNPT+52,2)]));
+      for(let yy=yNPT-135;yy<yNPT-15;yy+=18)g('sub-est-ml'+yy,false,Ln(mx,yy,mx+48,yy));
+      g('sub-txt-mur',true,Tx(mx+24,yNPT-160,isMedMT?'MURETE LIMITE PROP. (CFE GWH00-11)':'MURETE PARA MEDICION','middle',8.5),Tx(mx+68,yNPT-120,isMedMT?'Base 13T · 20 A/600 V (GWH00-11)':(TR.med?TR.med.label.slice(0,22):'BASE 7-200'),'start',8),...(isMedMT?[Tx(mx+68,yNPT-106,'Tablilla pruebas 10P · H=1.60m · Banq. 1.0m','start',7.5)]:[]));
+    }
     /* Registro MT con Aro y Tapa + vuelta (coca) de cable MT */
     g('sub-est-reg',false,Re(rx,yNPT,regW,105),Re(rx-6,yNPT-6,36,8),Ln(rx+12,yNPT+105,rx+regW-12,yNPT+105));
     g('sub-mt-coca',false,Ln(rx+regW,yNPT+82,rx+regW-18,yNPT+92,1.8),Ln(rx+regW-18,yNPT+92,rx+18,yNPT+92,1.8),Ln(rx+18,yNPT+92,rx+18,yNPT+30,1.8),Ln(rx+18,yNPT+30,txInX,yNPT+30,1.8),Ln(txInX,yNPT+30,txInX,yNPT-22,2));
@@ -2721,7 +2727,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     ['APARTARRAYOS (MT)','Oxido metalico '+kvAp+' · 10 kA'],
     ['CABLE DE MEDIA TENSION',TR.mvOn?(TR.mv.cls+' #'+TR.mv.cal+' '+(trO.mvMat||s.tr.mvMat)+' '+(trO.mvIns||s.tr.mvIns)+' ('+(trO.mvNiv||s.tr.mvNiv)+')'):'Acometida aerea desnuda / ACSR'],
     ['PROTECCION GENERAL (BT)','ITM '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'],
-    ['MEDICION CFE',isMedMT?('MT '+TR.med.cls+': Base 13T 20A/600V + Tablilla 10P (GWH00-11)'):(TR.med?TR.med.label:'Segun tarifa CFE (GWH00-11)')],
+    ['MEDICION CFE',sharedMed?'Medicion unica en SE-1 (acometida general)':isMedMT?('MT '+TR.med.cls+': Base 13T 20A/600V + Tablilla 10P (GWH00-11)'):(TR.med?TR.med.label:'Segun tarifa CFE (GWH00-11)')],
     ...(isMedMT?[['TC / TP MEDICION MT','ECM: 3 TC '+TR.med.tc+':5 A · 3 TP '+TR.med.tp+' (DCCSSUBT)']]:[]),
     ['SISTEMA DE TIERRAS',tieCal+' · Copperweld 5/8"x3.05m'],
     ['RESISTENCIA MAX. TIERRA',tieR+' (Art. 250 / 921)'],
