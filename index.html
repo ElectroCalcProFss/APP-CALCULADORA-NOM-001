@@ -986,7 +986,7 @@ function Canal({s,dp}){
     <p className="p-3 text-xs text-gray-500 border-t border-gray-100">Ocupación máxima: 53 % (1 conductor), 31 % (2) y 40 % (más de 2), Cap. 9 Tabla 1. Áreas de conductor THW (Tabla 5) y de tubo PVC cédula 40 (Art. 352) o EMT (Art. 358) calculadas del diámetro interior comercial; son valores referenciales: verificar contra Tablas 4 y 5. Los circuitos con «Tubo común» (se asigna en la pestaña Circuitos) comparten canalización: la ocupación se calcula con la suma de todos sus conductores y su calibre ya incluye el factor de agrupamiento (310-15(b)(3)(a)).</p></div>`;
 }
 
-function BoardManager({s,dp,RS,tb,setTb}){
+function BoardManager({s,dp,RS,TR,tb,setTb}){
   const [nTG,setNTG]=useState(1),[nTD,setNTD]=useState(1),[fromTD,setFromTD]=useState('');
   const [nCCM,setNCCM]=useState(1),[ccmGrp,setCcmGrp]=useState('CCM1');
   const tgs=s.tabs.filter(t=>t.tipo==='TG');
@@ -1038,7 +1038,9 @@ function BoardManager({s,dp,RS,tb,setTb}){
           const totDem=arr.reduce((a,b)=>a+(RS[b.id]?RS[b.id].dem:0),0);
           const totKW=arr.reduce((a,b)=>a+(RS[b.id]?RS[b.id].demKW:0),0);
           const totCts=arr.reduce((a,b)=>a+(RS[b.id]?RS[b.id].L.length:0),0);
-          const orig=[...new Set(arr.map(b=>b.from==='main'?'SE-1':b.from))].join(', ');
+          const srcOf=b=>{let cur=b,seen=new Set();while(cur&&cur.from&&cur.from!=='main'&&!cur.from.startsWith('SE:')&&!seen.has(cur.id)){seen.add(cur.id);cur=s.tabs.find(t=>t.id===cur.from);}return cur?cur.from:'main';};
+          const seLbl=fk=>{if(fk==='main')return isSinSub(s.datos)?'Acometida BT':'SE-1 ('+(TR?TR.sel:'?')+' kVA)';if(fk.startsWith('SE:')){const sb=(s.subs||[]).find(x=>'SE:'+x.id===fk),sbTR=sb?trafo(RS,s.datos,sb,s,fk):null;return (sb?sb.id:fk.slice(3))+' ('+(sbTR?sbTR.sel:'?')+' kVA)';}return fk;};
+          const orig=[...new Set(arr.map(srcOf))].map(seLbl).join(', ');
           return html`<div key=${grp} className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/70 pb-1.5">
               <div className="flex items-center gap-2">
@@ -1677,7 +1679,7 @@ function Tableros({s,dp,RS,TR,tb,setTb}){
   tb=RS[tb]?tb:s.tabs[0].id;
   const R=RS[tb];
   return html`<div className="space-y-4">
-    <${BoardManager} s=${s} dp=${dp} RS=${RS} tb=${tb} setTb=${setTb}/>
+    <${BoardManager} s=${s} dp=${dp} RS=${RS} TR=${TR} tb=${tb} setTb=${setTb}/>
     <div className="text-sm font-semibold text-green-900">Configuración de ${bn(s.tabs,tb)}</div>
     <${BoardBar} s=${s} dp=${dp} tb=${tb} setTb=${setTb} R=${R} RS=${RS} TR=${TR}/>
     <${FeedersPanel} s=${s} dp=${dp} RS=${RS} TR=${TR}/>
