@@ -93,6 +93,14 @@ const isM=t=>['motobomba','compresor','aire acondicionado','motor'].includes(t);
 const ARR={'Tensión plena':[6,2.5],'Tensión reducida':[4,2],'Arrancador suave':[3,1.75],'Variador de frecuencia':[1.5,1.25]};
 const tabs0=[{id:'TG-1',tipo:'TG',nombre:'Tablero general',from:'main'},{id:'TD-1',tipo:'TD',nombre:'Fuerza',from:'TG-1'},{id:'TD-2',tipo:'TD',nombre:'Alumbrado y contactos',from:'TG-1'}];
 const cleanDup=t=>String(t||'').replace(/\b([A-Za-z0-9ÁÉÍÓÚÑáéíóúñ-]+)(?:\s+\1\b)+/gi,'$1').replace(/\s{2,}/g,' ').trim();
+const ccmGroupOf=b=>{
+  if(!b||b.tipo==='TG'||b.ccm==='__none__')return '';
+  if(b.ccm&&String(b.ccm).trim())return String(b.ccm).trim().toUpperCase().replace(/\s+/g,' ');
+  const m=String((b.id||'')+' '+(b.nombre||'')).match(/\b(CCM[\s\-_]?\d*|C\.C\.M\.?[\s\-_]?\d*)\b/i);
+  if(m)return m[1].toUpperCase().replace(/[\s\-_.]+/g,'');
+  return b.tipo==='CCM'?'CCM1':'';
+};
+const boardRole=b=>b&&b.tipo==='TG'?'TG':(ccmGroupOf(b)?'CCM':'TD');
 const bn=(tabs,id)=>{const b=tabs.find(t=>t.id===id);if(!b)return id;const nm=cleanDup(b.nombre||'');if(!nm)return id;return nm.toUpperCase().startsWith(id.toUpperCase())?nm:id+' '+nm};
 const MB=(s,RS)=>s.tabs.filter(b=>b.from==='main'||b.from.startsWith('SE:')).map(b=>RS[b.id]).filter(Boolean);
 /* ---------- Catálogo comercial en México: Tableros e Interruptores (Schneider Electric, ABB, Siemens, Eaton) ---------- */
@@ -556,12 +564,13 @@ function red(s,a){
     case 'tabAdd':{
       const cnt=Math.max(1,Math.min(50,Math.floor(+a.count||1)));
       const base=Math.max(0,...s.tabs.filter(t=>t.tipo===a.tipo).map(t=>+t.id.split('-')[1]||0));
-      const from=a.from||(a.tipo==='TD'?(s.tabs.find(t=>t.tipo==='TG')||{id:'main'}).id:'main');
+      const from=a.from||(a.tipo==='TD'||a.tipo==='CCM'?(s.tabs.find(t=>t.tipo==='TG')||{id:'main'}).id:'main');
+      const ccmGrp=a.tipo==='CCM'?String(a.ccm||'CCM1').trim().toUpperCase():'';
       const added=[];
       for(let i=1;i<=cnt;i++){
         const n=base+i,id=a.tipo+'-'+n;
-        const nom=(a.nombre&&a.nombre.trim())?(cnt>1?a.nombre.trim()+' '+n:a.nombre.trim()):(a.tipo==='TG'?'Tablero general '+n:'Tablero de distribución '+n);
-        added.push({id,tipo:a.tipo,nombre:nom,from});
+        const nom=(a.nombre&&a.nombre.trim())?(cnt>1?a.nombre.trim()+' '+n:a.nombre.trim()):(a.tipo==='TG'?'Tablero general '+n:a.tipo==='CCM'?ccmGrp+' Sección '+n:'Tablero de distribución '+n);
+        added.push(a.tipo==='CCM'?{id,tipo:'CCM',ccm:ccmGrp,nombre:nom,from}:{id,tipo:a.tipo,nombre:nom,from});
       }
       const msg=cnt===1?'Tablero '+added[0].id+' agregado. Elígelo arriba para darle nombre, origen, catálogo y cargas.':cnt+' tableros '+a.tipo+' agregados ('+added[0].id+' a '+added[added.length-1].id+').';
       return{...s,tabs:[...s.tabs,...added],log:nlog(s,msg,false)};}
@@ -571,7 +580,7 @@ function red(s,a){
       const tr={...s.tr,pr:{...(s.tr.pr||{}),marca:itmG.marca+' '+itmG.modelo,catId:itmG.id}};
       const tabs=s.tabs.map(b=>{
         const R=RS[b.id],pol=R.f===3?3:R.ph.length===1?1:2,icc=boardIccKa(s,RS,TR,b.id);
-        const tbC=recTab(b.tipo,R.main,R.ll,marca),itC=recItm(R.main,pol,R.ll,marca,icc);
+        const tbC=recTab(b.tipo==='TG'?'TG':'TD',R.main,R.ll,marca),itC=recItm(R.main,pol,R.ll,marca,icc);
         return{...b,catTab:tbC.id,pr:{...(b.pr||{}),marca:itC.marca+' '+itC.modelo,catId:itC.id}};
       });
       const cargas=s.cargas.map(l=>{
@@ -979,35 +988,68 @@ function Canal({s,dp}){
 
 function BoardManager({s,dp,RS,tb,setTb}){
   const [nTG,setNTG]=useState(1),[nTD,setNTD]=useState(1),[fromTD,setFromTD]=useState('');
-  const tgs=s.tabs.filter(t=>t.tipo==='TG'),tds=s.tabs.filter(t=>t.tipo!=='TG');
-  const defFrom=fromTD&&(fromTD==='main'||s.tabs.some(t=>t.id===fromTD))?fromTD:(tgs[0]?tgs[0].id:'main');
+  const [nCCM,setNCCM]=useState(1),[ccmGrp,setCcmGrp]=useState('CCM1');
+  const tgs=s.tabs.filter(t=>t.tipo==='TG');
+  const ccmGroups=new Map(),tds=[];
+  s.tabs.forEach(t=>{
+    if(t.tipo==='TG')return;
+    const g=ccmGroupOf(t);
+    if(g){if(!ccmGroups.has(g))ccmGroups.set(g,[]);ccmGroups.get(g).push(t);}
+    else tds.push(t);
+  });
+  const ccmList=[...ccmGroups.entries()];
+  const totalCcmSec=ccmList.reduce((a,[,arr])=>a+arr.length,0);
+  const defFrom=fromTD&&(fromTD==='main'||fromTD.startsWith('SE:')||s.tabs.some(t=>t.id===fromTD))?fromTD:(tgs[0]?tgs[0].id:'main');
   const chip=b=>{
     const R=RS[b.id],ctTxt=tabCatTxt(b,s),on=b.id===tb,pl=boardPoles(s,RS,b.id);
+    const lbl=b.nombre&&b.nombre!==b.id?b.id+' · '+b.nombre:b.id;
     return html`<button key=${b.id} onClick=${()=>setTb(b.id)} className=${cx('px-3 py-1.5 rounded-lg text-left text-xs border transition',on?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}>
-      <div className="font-semibold">${b.id} ${b.nombre}</div>
+      <div className="font-semibold">${lbl}</div>
       <div className=${cx('font-mono text-[11px]',on?'text-green-100':'text-gray-500')}>${fmt(R.dem,1)} kVA · ITM ${R.main} A · ${pl.occ}/${pl.com}P${b.from!=='main'?' · ← '+b.from:''}</div>
       ${ctTxt&&html`<div className=${cx('text-[10px] truncate max-w-[14rem]',on?'text-amber-200':'text-green-800')}>${ctTxt}</div>`}
     </button>`;
   };
   return html`<div className=${cx(card,'p-4 space-y-3')}>
     <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-100 pb-3">
-      <div><div className="text-sm font-semibold text-green-900">Gestión de Tableros (${tgs.length} Generales · ${tds.length} de Distribución)</div>
-      <div className="text-xs text-gray-500">Agrega la cantidad necesaria de tableros generales (TG) y de distribución (TD) para instalaciones medianas o grandes.</div></div>
+      <div><div className="text-sm font-semibold text-green-900">Gestión de Tableros (${tgs.length} Generales · ${ccmList.length} CCM (${totalCcmSec} secciones) · ${tds.length} de Distribución)</div>
+      <div className="text-xs text-gray-500">Agrupa tus Centros de Control de Motores (CCM) por cuarto de control, tableros generales (TG) y tableros de distribución (TD).</div></div>
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex items-end gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5">
           <${Fld} l="Cant. TG"><input type="number" min="1" max="20" className=${cx(inp,'!w-16')} value=${nTG} onChange=${e=>setNTG(e.target.value)}/><//>
           <${Btn} c=${1} onClick=${()=>dp({t:'tabAdd',tipo:'TG',count:nTG,from:'main'})}>+ Agregar ${Math.max(1,Math.min(20,Math.floor(+nTG||1)))} TG<//>
         </div>
+        <div className="flex items-end gap-1.5 bg-amber-50/60 border border-amber-200 rounded-lg px-2.5 py-1.5">
+          <${Fld} l="CCM"><input className=${cx(inp,'!w-20')} placeholder="CCM1" value=${ccmGrp} onChange=${e=>setCcmGrp(e.target.value)}/><//>
+          <${Fld} l="Secc."><input type="number" min="1" max="30" className=${cx(inp,'!w-14')} value=${nCCM} onChange=${e=>setNCCM(e.target.value)}/><//>
+          <${Btn} onClick=${()=>dp({t:'tabAdd',tipo:'CCM',ccm:ccmGrp||'CCM1',count:nCCM,from:defFrom})}>+ Agregar a ${String(ccmGrp||'CCM1').toUpperCase()}<//>
+        </div>
         <div className="flex items-end gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5">
           <${Fld} l="Cant. TD"><input type="number" min="1" max="50" className=${cx(inp,'!w-16')} value=${nTD} onChange=${e=>setNTD(e.target.value)}/><//>
-          <${Fld} l="Alimentar TD desde"><select className=${cx(inp,'!w-36')} value=${defFrom} onChange=${e=>setFromTD(e.target.value)}><option value="main">Acometida / Trafo (SE-1)</option>${(s.subs||[]).map(sb=>html`<option key=${'SE:'+sb.id} value=${'SE:'+sb.id}>${sb.id} ${sb.nombre||'Subestación'}</option>`)}${s.tabs.map(x=>html`<option key=${x.id} value=${x.id}>${x.id} ${x.nombre}</option>`)}</select><//>
+          <${Fld} l="Alimentar desde"><select className=${cx(inp,'!w-36')} value=${defFrom} onChange=${e=>setFromTD(e.target.value)}><option value="main">Acometida / Trafo (SE-1)</option>${(s.subs||[]).map(sb=>html`<option key=${'SE:'+sb.id} value=${'SE:'+sb.id}>${sb.id} ${sb.nombre||'Subestación'}</option>`)}${s.tabs.map(x=>html`<option key=${x.id} value=${x.id}>${x.id}${x.nombre&&x.nombre!==x.id?' '+x.nombre:''}</option>`)}</select><//>
           <${Btn} onClick=${()=>dp({t:'tabAdd',tipo:'TD',count:nTD,from:defFrom})}>+ Agregar ${Math.max(1,Math.min(50,Math.floor(+nTD||1)))} TD<//>
         </div>
       </div>
     </div>
-    <div className="space-y-2">
+    <div className="space-y-3">
       <div><div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Tableros Generales (TG)</div>
         <div className="flex flex-wrap gap-2">${tgs.length?tgs.map(chip):html`<span className="text-xs text-gray-400">Sin tableros generales.</span>`}</div></div>
+      <div><div className="text-[11px] font-semibold uppercase tracking-wide text-amber-800 mb-1.5">Centros de Control de Motores (CCM · Cuarto de Control)</div>
+        ${ccmList.length?html`<div className="grid grid-cols-1 gap-2.5">${ccmList.map(([grp,arr])=>{
+          const totDem=arr.reduce((a,b)=>a+(RS[b.id]?RS[b.id].dem:0),0);
+          const totKW=arr.reduce((a,b)=>a+(RS[b.id]?RS[b.id].demKW:0),0);
+          const totCts=arr.reduce((a,b)=>a+(RS[b.id]?RS[b.id].L.length:0),0);
+          const orig=[...new Set(arr.map(b=>b.from==='main'?'SE-1':b.from))].join(', ');
+          return html`<div key=${grp} className="rounded-xl border border-amber-200 bg-amber-50/40 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/70 pb-1.5">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-amber-700 text-white text-xs font-bold">${grp}</span>
+                <span className="text-xs font-semibold text-amber-950">Cuarto de Control · ${arr.length} ${arr.length===1?'sección':'secciones'} integradas</span>
+              </div>
+              <div className="text-xs font-mono text-amber-900">${fmt(totKW,1)} kW · ${fmt(totDem,1)} kVA · ${totCts} ctos. · ← ${orig}</div>
+            </div>
+            <div className="flex flex-wrap gap-2">${arr.map(chip)}</div>
+          </div>`;
+        })}</div>`:html`<span className="text-xs text-gray-400">Sin Centros de Control de Motores (CCM).</span>`}</div>
       <div><div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Tableros de Distribución (TD)</div>
         <div className="flex flex-wrap gap-2">${tds.length?tds.map(chip):html`<span className="text-xs text-gray-400">Sin tableros de distribución.</span>`}</div></div>
     </div>
@@ -1021,7 +1063,7 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
     .concat(s.cargas.filter(l=>l.tipo==='transformador seco'&&!D.has(l.tab)).map(l=>['X:'+l.id,'T. seco «'+l.nombre+'» ('+l.tab+')']));
   const isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),upP=upstreamProt(s,RS,TR,b),effMain=isDir?upP:R.main;
   const ct=catTabById(b.catTab,s),it=catItmById(b.pr&&b.pr.catId,s),pol=R.f===3?3:R.ph.length===1?1:2,allT=allCatTabs(s),allI=allCatItms(s);
-  const tabOpts=allT.filter(x=>x.tipo===b.tipo),itmOpts=allI.filter(x=>x.polos.includes(pol)&&x.amax>=effMain&&x.vmax>=R.ll);
+  const tabOpts=allT.filter(x=>x.tipo===(b.tipo==='TG'?'TG':'TD')),itmOpts=allI.filter(x=>x.polos.includes(pol)&&x.amax>=effMain&&x.vmax>=R.ll);
   const isManTab=b.catTab==='__manual__',isManItm=(b.pr&&b.pr.catId==='__manual__')||(b.pr&&b.pr.marca&&!b.pr.catId);
   const pl=boardPoles(s,RS,b.id),icc=boardIccKa(s,RS,TR,b.id);
   const warn=[];
@@ -1033,8 +1075,16 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
   if(pl.ov&&pl.com<pl.occ)warn.push('Espacios insuficientes: elegiste '+pl.com+' polos y hay '+pl.occ+' polos ocupados.');
   if(ct&&ct.maxPol&&ct.maxPol<(pl.ov?pl.occ:pl.req))warn.push('Espacios insuficientes: '+ct.marca+' '+ct.linea+' admite máx. '+ct.maxPol+' polos y se requieren '+(pl.ov?pl.occ:pl.req)+'.');
   if(!isDir&&it&&Math.max(...it.aic)<icc)warn.push('Capacidad interruptiva insuficiente (Art. 110-9): '+it.marca+' '+it.modelo+' soporta máx. '+Math.max(...it.aic)+' kA AIC y el cortocircuito en '+b.id+' es de '+fmt(icc,1)+' kA.');
+  const curRole=boardRole(b),curCcm=ccmGroupOf(b);
+  const allCcmNames=[...new Set(s.tabs.map(t=>ccmGroupOf(t)).filter(Boolean))];
   return html`<div className="space-y-2"><div className=${cx(card,'p-4 flex flex-wrap items-end gap-3')}>
     <${Fld} l=${'Nombre de '+b.id}><input className=${inp} value=${b.nombre} onChange=${e=>dp({t:'tabSet',id:b.id,p:{nombre:e.target.value}})}/><//>
+    <${Fld} l="Tipo de tablero"><select className=${cx(inp,'!w-44')} value=${curRole} onChange=${e=>{const v=e.target.value;if(v==='TG')dp({t:'tabSet',id:b.id,p:{tipo:'TG',ccm:''}});else if(v==='CCM')dp({t:'tabSet',id:b.id,p:{tipo:'CCM',ccm:curCcm||allCcmNames[0]||'CCM1'}});else dp({t:'tabSet',id:b.id,p:{tipo:'TD',ccm:'__none__'}});}}>
+      <option value="TG">Tablero General (TG)</option>
+      <option value="CCM">Centro de Control de Motores (CCM)</option>
+      <option value="TD">Tablero de Distribución (TD)</option>
+    </select><//>
+    ${curRole==='CCM'&&html`<${Fld} l="Grupo CCM (Cuarto de control)"><input list="ccm-grp-list" className=${cx(inp,'!w-32')} placeholder="Ej. CCM1" value=${curCcm} onChange=${e=>dp({t:'tabSet',id:b.id,p:{tipo:'CCM',ccm:e.target.value||'__none__'}})}/><datalist id="ccm-grp-list">${allCcmNames.map(g=>html`<option key=${g} value=${g}/>`)}</datalist><//>`}
     <${Fld} l="Alimentado desde"><select className=${inp} value=${b.from} onChange=${e=>dp({t:'tabSet',id:b.id,p:{from:e.target.value}})}>${opts.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select><//>
     <${Fld} l="Conexión de entrada"><select className=${cx(inp,'!w-56')} disabled=${isBD} value=${isDir?'barras':'itm'} onChange=${e=>dp({t:'tabSet',id:b.id,p:{directoBarras:e.target.value==='barras'}})}>
       <option value="itm">Con ITM principal</option>
@@ -1664,7 +1714,7 @@ function Cuadro({s,dp,RS,TR,tb,setTb,setTab,trG}){
   }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   return html`<div className="space-y-4">
     <div className="flex flex-wrap items-center gap-2">
-      ${orderedTabs(s.tabs).map((bb,idx)=>html`<button key=${bb.id} onClick=${()=>setTb(bb.id)} className=${cx('px-3 py-1.5 rounded-lg text-sm border',bb.id===tb?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className=${cx('mr-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold',bb.id===tb?'bg-green-700 text-white':bb.tipo==='TG'?'bg-green-100 text-green-900':'bg-gray-100 text-gray-600')}>#${idx+1} ${bb.tipo}</span>${bn(s.tabs,bb.id)}</button>`)}
+      ${orderedTabs(s.tabs).map((bb,idx)=>{const rl=boardRole(bb),cg=ccmGroupOf(bb);return html`<button key=${bb.id} onClick=${()=>setTb(bb.id)} className=${cx('px-3 py-1.5 rounded-lg text-sm border',bb.id===tb?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className=${cx('mr-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold',bb.id===tb?'bg-green-700 text-white':rl==='TG'?'bg-green-100 text-green-900':rl==='CCM'?'bg-amber-100 text-amber-900':'bg-gray-100 text-gray-600')}>#${idx+1} ${cg||rl}</span>${bn(s.tabs,bb.id)}</button>`;})}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         ${setTab&&html`<${Btn} onClick=${()=>setTab('Tableros')}>Gestionar tableros →<//>`}
         <${Btn} onClick=${expCsv}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>Excel (.csv)</span><//>
@@ -1750,13 +1800,13 @@ function Catalogo({s,dp,RS,TR}){
         <tbody>${s.tabs.map(b=>{
           const R=RS[b.id],pol=R.f===3?3:R.ph.length===1?1:2,ct=catTabById(b.catTab,s),it=catItmById(b.pr&&b.pr.catId,s);
           const pl=boardPoles(s,RS,b.id),icc=boardIccKa(s,RS,TR,b.id);
-          const tabOpts=allT.filter(x=>x.tipo===b.tipo),itmOpts=allI.filter(x=>x.polos.includes(pol)&&x.amax>=R.main&&x.vmax>=R.ll);
+          const tabOpts=allT.filter(x=>x.tipo===(b.tipo==='TG'?'TG':'TD')),itmOpts=allI.filter(x=>x.polos.includes(pol)&&x.amax>=R.main&&x.vmax>=R.ll);
           const isMT=b.catTab==='__manual__',isMI=(b.pr&&b.pr.catId==='__manual__')||(b.pr&&b.pr.marca&&!b.pr.catId);
           const okT=!ct||(ct.amax>=R.main&&ct.vmax>=R.ll&&(!ct.maxPol||ct.maxPol>=pl.req)),okAic=!it||(Math.max(...it.aic)>=icc),okI=!it||(it.amax>=R.main&&it.vmax>=R.ll&&it.polos.includes(pol)&&okAic);
           const hasAny=ct||it||(isMT&&b.catTabManual)||(isMI&&b.pr&&b.pr.marca);
           return html`<tr key=${b.id} className="border-t border-gray-100">
             <td className="px-3 py-1.5 font-medium whitespace-nowrap">${bn(s.tabs,b.id)}<div className="text-[11px] text-gray-500 font-mono">${R.ll}/${R.ln} V · ${fmt(R.dem,1)} kVA</div></td>
-            <td className="px-3 py-1.5"><span className=${cx('px-2 py-0.5 rounded text-xs font-medium',b.tipo==='TG'?'bg-green-100 text-green-900':'bg-gray-100 text-gray-700')}>${b.tipo}</span></td>
+            <td className="px-3 py-1.5"><span className=${cx('px-2 py-0.5 rounded text-xs font-medium',b.tipo==='TG'?'bg-green-100 text-green-900':ccmGroupOf(b)?'bg-amber-100 text-amber-900':'bg-gray-100 text-gray-700')}>${ccmGroupOf(b)||b.tipo}</span></td>
             <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">${fmt(icc,1)} kA<div className="text-[11px] text-gray-500">${pl.occ}P (+${pl.res}) → ${pl.com}P</div></td>
             <td className="px-3 py-1.5 font-mono whitespace-nowrap">${pol}P-${R.main} A</td>
             <td className="px-3 py-1.5 space-y-1">
@@ -2013,7 +2063,7 @@ function drawCuadroBoard(g,s,RS,TR,b,idx,x0,y0,CID,aicFn){
   CC_COLS.forEach((c,ci)=>{if(ci>0)lines.push(Ln(cx,yCol,cx,yTot));cx+=c[1]});
   rows.forEach((_,ri)=>{if(ri<rows.length-1)lines.push(Ln(x0,yRows+(ri+1)*hRow,x0+W,yRows+(ri+1)*hRow))});
   g(kP+'box',false,...lines);
-  const tipoLbl=b.tipo==='TG'?'TABLERO GENERAL':'TABLERO DE DISTRIBUCION';
+  const cg=ccmGroupOf(b),tipoLbl=b.tipo==='TG'?'TABLERO GENERAL':cg?'CENTRO DE CONTROL DE MOTORES ('+cg+')':'TABLERO DE DISTRIBUCION';
   g(kP+'tit',true,Tx(x0+10,y0+18,'CUADRO DE CARGAS '+(idx+1)+' · '+bn(s.tabs,b.id).toUpperCase()+' ('+tipoLbl+')','start',11.5));
   const fdPct=(+(d&&d.fdGlobal)>0&&+(d&&d.fdGlobal)<=100)?+d.fdGlobal:100;
   const subTxt=(R.f===3?'3F-4H':R.ph.length===1?'1F-2H':'1F-3H')+' '+R.ll+'/'+R.ln+' V · Conectada: '+fmt(R.instKW,1)+' kW · FD '+fdPct+'% · Demanda: '+fmt(R.demKW,1)+' kW / '+fmt(R.dem)+' kVA · I alim: '+fmt(R.Ia,1)+' A · ITM ppal: '+(R.f===3?'3P':R.ph.length===1?'1P':'2P')+'-'+R.main+' A · Polos '+pl.occ+'/'+pl.com;
