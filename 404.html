@@ -519,6 +519,11 @@ function red(s,a){
       if(kids.length){const D=new Set();kids.forEach(t=>descOf(s.tabs,cargas,t.id).forEach(x=>D.add(x)));cargas.forEach(x=>{if(D.has(x.tab)&&x.id!==a.id){circ[x.id]=calc(x,s.datos,sys[x.tab]);ids.push(x.id)}})}
       return settle({...s,cargas,circ,rev:bump(s,ids),
         log:nlog(s,'Recalculado solo: circuito de «'+l.nombre+'» → su protección → total de '+l.tab+(kids.length?' → tableros que cuelgan del transformador':'')+' → transformador. Los demás circuitos no se tocaron.',true)});}
+    case 'bulkCal':{
+      const ids=new Set(a.ids||[]);if(!ids.size)return s;
+      const cargas=s.cargas.map(l=>ids.has(l.id)?{...l,ovCal:a.cal||''}:l),sys=bsys(s.tabs,cargas,s.datos,s.subs),circ={...s.circ};
+      cargas.forEach(l=>{if(ids.has(l.id))circ[l.id]=calc(l,s.datos,sys[l.tab])});
+      return settle({...s,cargas,circ,rev:bump(s,[...ids]),log:nlog(s,'Calibre cambiado a '+(a.cal?('#'+a.cal+' AWG'):'Auto')+' en '+ids.size+' circuito(s).',true)});}
     case 'add':{
       const id=Math.max(0,...s.cargas.map(l=>l.id))+1, l=C(id,'Nueva carga',a.tab,'otros',1,'A',1,'kW',.9,15), sys=bsys(s.tabs,[...s.cargas,l],s.datos,s.subs);
       return settle({...s,cargas:[...s.cargas,l],circ:{...s.circ,[id]:calc(l,s.datos,sys[a.tab])},rev:bump(s,[id]),
@@ -898,21 +903,33 @@ function TsPanel({s,dp,tab}){
 }
 
 function Circuitos({s,dp,tb,setTb}){
-  const [showAll,setShowAll]=useState(false);
+  const [showAll,setShowAll]=useState(false),[selIds,setSelIds]=useState([]),[bulkCal,setBulkCal]=useState('12');
   const curTb=s.tabs.some(b=>b.id===tb)?tb:(s.tabs[0]&&s.tabs[0].id)||'TG-1';
   const set=(id,p)=>dp({t:'carga',id,p}),CID=cids(s);
   const setGrp=(l,g)=>dp({t:'grp',id:l.id,grp:g});
   const Sel=(l,k,auto,opts,w)=>html`<select className=${cx(inp,w||'!w-24')} value=${l[k]} onChange=${e=>set(l.id,{[k]:e.target.value})}><option value="">Auto (${auto})</option>${opts.map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
   const list=showAll?s.cargas:s.cargas.filter(l=>l.tab===curTb);
+  const selSet=new Set(selIds),allVis=list.length>0&&list.every(l=>selSet.has(l.id));
+  const togOne=id=>setSelIds(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const togAll=()=>setSelIds(p=>{const vIds=list.map(l=>l.id);return allVis?p.filter(id=>!vIds.includes(id)):[...new Set([...p,...vIds])]});
   return html`<div className="space-y-4">
     <div className="flex flex-wrap items-center gap-2">
       ${s.tabs.map(b=>{const n=s.cargas.filter(l=>l.tab===b.id).length,on=!showAll&&b.id===curTb;return html`<button key=${b.id} onClick=${()=>{setShowAll(false);setTb&&setTb(b.id)}} className=${cx('px-3 py-1.5 rounded-lg text-xs border',on?'bg-green-800 text-white border-green-800':'bg-white text-gray-700 border-gray-300 hover:bg-gray-50')}><span className="font-semibold">${b.id}</span>${b.from&&b.from[0]==='X'?' (Sec. T. seco)':''} <span className="opacity-75">(${n})</span></button>`})}
       <button onClick=${()=>setShowAll(v=>!v)} className=${cx('px-3 py-1.5 rounded-lg text-xs border',showAll?'bg-green-800 text-white border-green-800':'bg-white text-gray-600 border-gray-300 hover:bg-gray-50')}>Todos (${s.cargas.length})</button>
     </div>
     <div className=${cx(card,'overflow-x-auto')}>
-    <div className="px-4 py-2.5 border-b border-gray-100 text-sm text-gray-600">${showAll?'Mostrando todos los circuitos de todos los tableros.':'Mostrando solo circuitos de '} ${!showAll&&html`<strong className="text-green-900">${bn(s.tabs,curTb)}</strong>`}.</div>
-    <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Temp. term.','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
-    <tbody>${list.length===0?html`<tr><td colSpan="17" className="px-4 py-6 text-center text-sm text-gray-500">Este tablero aún no tiene circuitos.</td></tr>`:list.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0;return html`<tr key=${l.id} className="border-t border-gray-100">
+    <div className="px-4 py-2.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600">
+      <div>${showAll?'Mostrando todos los circuitos de todos los tableros.':'Mostrando solo circuitos de '} ${!showAll&&html`<strong className="text-green-900">${bn(s.tabs,curTb)}</strong>`}.</div>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <span className="text-gray-500">Cambiar calibre a seleccionados (${selIds.length}):</span>
+        <select className=${cx(inp,'!w-28 text-xs')} value=${bulkCal} onChange=${e=>setBulkCal(e.target.value)}><option value="">Auto</option>${CN.map(o=>html`<option key=${o} value=${o}>#${o} AWG</option>`)}</select>
+        <${Btn} c=${1} disabled=${!selIds.length} onClick=${()=>{dp({t:'bulkCal',ids:selIds,cal:bulkCal});setSelIds([])}}>Aplicar a ${selIds.length}<//>
+        ${selIds.length>0&&html`<${Btn} onClick=${()=>setSelIds([])}>Limpiar<//>`}
+      </div>
+    </div>
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr><th className="px-2 py-2 text-center"><input type="checkbox" checked=${allVis} onChange=${togAll} title="Seleccionar todos los visibles"/></th>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Temp. term.','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody>${list.length===0?html`<tr><td colSpan="18" className="px-4 py-6 text-center text-sm text-gray-500">Este tablero aún no tiene circuitos.</td></tr>`:list.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0;return html`<tr key=${l.id} className="border-t border-gray-100">
+      <td className="px-2 py-1.5 text-center"><input type="checkbox" checked=${selSet.has(l.id)} onChange=${()=>togOne(l.id)}/></td>
       <td className="px-3 py-1.5"><span className="font-mono text-xs text-gray-500">${CID[l.id]}</span> ${l.nombre}</td><td className="px-3 py-1.5">${l.tab}</td>
       <td className="px-3 py-1.5"><${Fl} n=${n}>${fmt(c.I)}<//></td><td className="px-3 py-1.5">${fmt(c.Id)}</td><td className="px-3 py-1.5">${fmt(c.Ia,0)}</td>
       <td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.mat} onChange=${e=>set(l.id,{mat:e.target.value,ovCal:''})}>${Opts(['Cu','Al'])}</select></td>
