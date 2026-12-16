@@ -4592,13 +4592,14 @@ function planG(s,RS,TR,ex,tmp){
   const pl=ex.pl,L=Math.max(5,+pl.L||30),A=Math.max(5,+pl.A||20),ox=200,oy=120,X=m=>ox+m*PU,Y=m=>oy+m*PU,G=[],g=(k,...p)=>G.push({k,ed:false,prims:p});
   const T=s.tabs,d=s.datos,sv=svcInfo(d.tension),sinT=d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda'),ovr=(id,def)=>tmp&&tmp.id===id?[tmp.x,tmp.y]:def;
   const nTG=T.filter(t=>t.tipo==='TG'),nTD=T.filter(t=>t.tipo!=='TG'),pos={},hs=[],hsLbl=[],fd=[],cd=[],CID=cids(s),loads=pl.loads||{};
-  const tdCols=Math.max(1,Math.ceil(nTD.length/3)),tdRows=Math.max(1,Math.ceil(nTD.length/tdCols));
-  T.forEach(t=>{const k=nTG.indexOf(t),j=nTD.indexOf(t);
-    const col=Math.floor(j/tdRows),row=j%tdRows;
-    const tx=tdCols===1?L*.62:L*(.46+.36*(col/(tdCols-1)));
-    const ty=tdRows===1?A*.5:A*(.18+.64*(row/(tdRows-1)));
-    const def=t.tipo==='TG'?[L*.18,A*(k+1)/(nTG.length+1)]:[Math.min(L*.84,tx),ty];
-    pos[t.id]=ovr(t.id,(pl.pos||{})[t.id]||def)});
+  const cols=Math.max(1,Math.ceil(Math.sqrt(Math.max(1,T.length)*(L/A)))),rows=Math.max(1,Math.ceil(T.length/cols));
+  const padX=2,padY=2.5,cellW=(L-2*padX)/cols,cellH=(A-2*padY)/rows;
+  const ordT=[...nTG,...nTD];
+  ordT.forEach((t,idx)=>{
+    const col=idx%cols,row=Math.floor(idx/cols);
+    const def=[Math.round((padX+col*cellW+Math.min(2.2,cellW*.18))*2)/2,Math.round((padY+row*cellH+cellH*.5)*2)/2];
+    pos[t.id]=ovr(t.id,(pl.pos||{})[t.id]||def);
+  });
   const ac=ovr('ac',pl.ac||[-3,A*.5]);
   g('pl-tit',Tx(ox,44,'PLANO DE PLANTA - DISTRIBUCION ELECTRICA','start',15),Tx(ox,62,(s.proy.proyecto||'Proyecto')+' · '+fmt(L*A,0)+' m2 · '+d.tension,'start',10));
   g('pl-muro',Re(X(0),Y(0),L*PU,A*PU),Re(X(0)+3,Y(0)+3,L*PU-6,A*PU-6));
@@ -4636,7 +4637,8 @@ function planG(s,RS,TR,ex,tmp){
     else if(Math.abs(ly-ppy)<18)pts=[[ppx+(rt?36:-36),ppy],[lx+(rt?-11:11),ppy]];
     else pts=[[ppx+(rt?36:-36),ppy+Math.max(-14,Math.min(14,yo))],[lx,ppy+Math.max(-14,Math.min(14,yo))],[lx,ly+(dn?-11:11)]];
     const segs=[],ps=[];for(let i=0;i<pts.length-1;i++){segs.push(Ln(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],1.2));ps.push(Math.abs(pts[i+1][0]-pts[i][0])+Math.abs(pts[i+1][1]-pts[i][1]))}
-    const lp=ps.reduce((a,v)=>a+v,0)/PU,k=ps.indexOf(Math.max(...ps)),a=pts[k],b=pts[k+1],hz=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,defY=hz?(si%2?my+11:my-24):my-8,defX=hz?mx:mx+7,an=hz?'middle':'start';
+    const lp=ps.reduce((a,v)=>a+v,0)/PU,k=ps.indexOf(Math.max(...ps)),a=pts[k],b=pts[k+1],hz=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+    const nearLoad=sib.length>3,defY=nearLoad?ly-12:(hz?(si%2?my+11:my-24):my-8),defX=nearLoad?lx+13:(hz?mx:mx+7),an=nearLoad?'start':(hz?'middle':'start');
     const lKey='lbl:c:'+l.id,lPos=ovr(lKey,(pl.lbl||{})['c:'+l.id]||null),x0=lPos?X(lPos[0]):defX,y0=lPos?Y(lPos[1]):defY;
     const t1=CID[l.id]+' · ITM '+pol+'P-'+c.prot+' A',t2=cn.nf+'#'+c.cal+(c.tri||c.ll||cn.nn===0?'':'+1#'+c.cal+'(N)')+'+1#'+c.gn+'(T) · '+l.tTipo+' '+DN[cn.si][1]+'mm',t3='L plano = '+fmt(lp,1)+' m (calc. '+l.long+' m)';
     const bw=Math.max(80,Math.ceil(Math.max(t1.length,t2.length,t3.length)*4.5)+10),bh=28,bx0=an==='middle'?x0-bw/2:x0-4,by0=y0-8;
@@ -4654,15 +4656,24 @@ function planG(s,RS,TR,ex,tmp){
 function PlanoPlanta({s,RS,TR,ex,dp,trG,ov}){
   const pl=ex.pl,[tmp,setTmp]=useState(null),[msg,setMsg]=useState(''),[showL,setShowL]=useState(false),ref=useRef(null),P=planG(s,RS,TR,ex,tmp),setPl=p=>dp({t:'ex',k:'pl',p});
   const CID=cids(s),loads=pl.loads||{},L=Math.max(5,+pl.L||30),A=Math.max(5,+pl.A||20);
-  const autoPos=(l,idx,tot,pMap)=>{const pm=pMap||P.pos,bp=pm[l.tab]||[L*.5,A*.5],dir=bp[0]<L*.68?1:-1,rows=Math.max(1,Math.min(4,tot)),col=Math.floor(idx/rows),row=idx%rows;
-    const x=Math.max(1.5,Math.min(L-1.5,Math.round((bp[0]+dir*(4.5+col*4.5))*4)/4));
-    const y=Math.max(1.5,Math.min(A-1.5,Math.round((bp[1]+(row-(rows-1)/2)*3)*4)/4));return[x,y]};
+  const autoPos=(l,idx,tot,pMap)=>{
+    const pm=pMap||P.pos,bp=pm[l.tab]||[L*.5,A*.5],cols=Math.max(1,Math.ceil(Math.sqrt(Math.max(1,s.tabs.length)*(L/A)))),rowsT=Math.max(1,Math.ceil(s.tabs.length/cols));
+    const cellW=(L-4)/cols,cellH=(A-5)/rowsT,sCols=Math.max(1,Math.ceil(Math.sqrt(Math.max(1,tot)*(cellW/Math.max(2,cellH))))),sRows=Math.max(1,Math.ceil(tot/sCols));
+    const col=Math.floor(idx/sRows),row=idx%sRows,usableW=Math.max(2,cellW-2.6),usableH=Math.max(2,cellH-1.8);
+    const dx=sCols===1?Math.min(3.5,usableW*.5):(1.8+(col/(sCols-1))*Math.max(1.5,usableW-1.8));
+    const dy=sRows===1?0:((row/(sRows-1))-.5)*usableH;
+    const x=Math.max(1.2,Math.min(L-1.2,Math.round((bp[0]+(bp[0]+dx<=L-1.2?dx:-dx))*4)/4));
+    const y=Math.max(1.2,Math.min(A-1.2,Math.round((bp[1]+dy)*4)/4));
+    return[x,y];
+  };
   const toggleLoad=l=>{const nxt={...loads};if(nxt[l.id]){delete nxt[l.id];const nl={...(pl.lbl||{})};delete nl['c:'+l.id];setPl({loads:nxt,lbl:nl})}
     else{const tl=s.cargas.filter(x=>x.tab===l.tab);nxt[l.id]=autoPos(l,tl.indexOf(l),tl.length);setPl({loads:nxt})}};
   const setTabLoads=(tabId,on)=>{const nxt={...loads},nl={...(pl.lbl||{})},tl=s.cargas.filter(x=>x.tab===tabId);
     tl.forEach((l,i)=>{if(on){if(!nxt[l.id])nxt[l.id]=autoPos(l,i,tl.length)}else{delete nxt[l.id];delete nl['c:'+l.id]}});setPl({loads:nxt,lbl:nl})};
   const setAllLoads=on=>{if(!on){const nl={...(pl.lbl||{})};Object.keys(nl).forEach(k=>{if(k.startsWith('c:'))delete nl[k]});setPl({loads:{},lbl:nl});return}
-    const nxt={...loads};s.tabs.forEach(t=>{const tl=s.cargas.filter(x=>x.tab===t.id);tl.forEach((l,i)=>{if(!nxt[l.id])nxt[l.id]=autoPos(l,i,tl.length)})});setPl({loads:nxt})};
+    const defP=planG(s,RS,TR,{...ex,pl:{...pl,pos:{},ac:null,lbl:{},loads:{}}},null).pos,nxt={};
+    s.tabs.forEach(t=>{const tl=s.cargas.filter(x=>x.tab===t.id);tl.forEach((l,i)=>{nxt[l.id]=autoPos(l,i,tl.length,defP)})});
+    setPl({pos:{},ac:null,lbl:{},loads:nxt})};
   const autoAll=()=>{const defP=planG(s,RS,TR,{...ex,pl:{...pl,pos:{},ac:null,lbl:{},loads:{}}},null).pos,nxt={};
     s.tabs.forEach(t=>{const tl=s.cargas.filter(x=>x.tab===t.id&&loads[x.id]);tl.forEach((l,i)=>{nxt[l.id]=autoPos(l,i,tl.length,defP)})});
     setPl({pos:{},ac:null,lbl:{},loads:nxt})};
