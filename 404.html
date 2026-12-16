@@ -907,9 +907,9 @@ function Circuitos({s,dp,tb,setTb}){
   const curTb=s.tabs.some(b=>b.id===tb)?tb:(s.tabs[0]&&s.tabs[0].id)||'TG-1';
   const set=(id,p)=>dp({t:'carga',id,p}),CID=cids(s);
   const setGrp=(l,g)=>dp({t:'grp',id:l.id,grp:g});
-  const Sel=(l,k,auto,opts,w)=>html`<select className=${cx(inp,w||'!w-24')} value=${l[k]} onChange=${e=>set(l.id,{[k]:e.target.value})}><option value="">Auto (${auto})</option>${opts.map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
   const list=showAll?s.cargas:s.cargas.filter(l=>l.tab===curTb);
   const selSet=new Set(selIds),allVis=list.length>0&&list.every(l=>selSet.has(l.id));
+  const Sel=(l,k,auto,opts,w)=>html`<select className=${cx(inp,w||'!w-24')} value=${l[k]} onChange=${e=>{const v=e.target.value;if(k==='ovCal'&&selSet.has(l.id)&&selIds.length>1)dp({t:'bulkCal',ids:selIds,cal:v});else set(l.id,{[k]:v})}}><option value="">Auto (${auto})</option>${opts.map(o=>html`<option key=${o} value=${o}>${o}</option>`)}</select>`;
   const togOne=id=>setSelIds(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
   const togAll=()=>setSelIds(p=>{const vIds=list.map(l=>l.id);return allVis?p.filter(id=>!vIds.includes(id)):[...new Set([...p,...vIds])]});
   return html`<div className="space-y-4">
@@ -940,7 +940,15 @@ function Circuitos({s,dp,tb,setTb}){
       <td className="px-3 py-1.5">${isExSim(l,s.datos)?html`<span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-medium">ITM EXISTENTE</span>`:html`<${ItmPick} val=${l.ovProt} auto=${c.protA} onChange=${v=>set(l.id,{ovProt:v})} w="!w-28"/>`}</td><td className="px-3 py-1.5">${isExSim(l,s.datos)?'—':Sel(l,'ovGnd',gnd(c.prot),CN)}</td>
       <td className=${cx('px-3 py-1.5 text-xs',isExSim(l,s.datos)?'text-amber-800 font-medium':c.w.length?'text-red-700 font-medium':'text-green-800')}>${isExSim(l,s.datos)?'Existente (sin verif.)':c.w.length?c.w.map(x=>html`<div key=${x}>⚠ ${x}</div>`):'✓ Cumple'}</td>
       <td className="px-3 py-1.5 text-gray-400">${n}</td></tr>`})}</tbody></table>
-    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">«Auto» es el óptimo calculado; elige otro valor para sobrescribirlo y la fila te avisa si no cumple. Ampacidad: Tabla 310-15(b)(16) según la temperatura del aislamiento (60, 75 o 90 °C) con corrección por temperatura ambiente (310-15(b)(2)(a)) y agrupamiento (310-15(b)(3)(a)), limitada a la clasificación térmica de las terminales seleccionada en «Temp. term.» (Art. 110-14(c)). El conductor en automático siempre se selecciona con ampacidad corregida ≥ ITM (y respetando Art. 240-4(D) en calibres pequeños de cobre) para que el interruptor proteja efectivamente al cable. Aluminio desde 8 AWG. Caída máx. 3 % (210-19). ITM: 240-4, 240-6 y 430-52. Tierra: Tabla 250-122.</p></div></div>`;
+    <p className="p-3 text-xs text-gray-500 border-t border-gray-100">«Auto» es el óptimo calculado; elige otro valor para sobrescribirlo y la fila te avisa si no cumple. Ampacidad: Tabla 310-15(b)(16) según la temperatura del aislamiento (60, 75 o 90 °C) con corrección por temperatura ambiente (310-15(b)(2)(a)) y agrupamiento (310-15(b)(3)(a)), limitada a la clasificación térmica de las terminales seleccionada en «Temp. term.» (Art. 110-14(c)). El conductor en automático siempre se selecciona con ampacidad corregida ≥ ITM (y respetando Art. 240-4(D) en calibres pequeños de cobre) para que el interruptor proteja efectivamente al cable. Aluminio desde 8 AWG. Caída máx. 3 % (210-19). ITM: 240-4, 240-6 y 430-52. Tierra: Tabla 250-122.</p></div>
+    ${selIds.length>0&&html`<div className="sticky bottom-3 z-20 mx-auto max-w-2xl bg-white border-2 border-green-700 shadow-lg rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span className="font-semibold text-green-900">${selIds.length} circuito(s) seleccionado(s)</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <select className=${cx(inp,'!w-28 text-xs')} value=${bulkCal} onChange=${e=>setBulkCal(e.target.value)}><option value="">Auto</option>${CN.map(o=>html`<option key=${o} value=${o}>#${o} AWG</option>`)}</select>
+        <${Btn} c=${1} onClick=${()=>{dp({t:'bulkCal',ids:selIds,cal:bulkCal});setSelIds([])}}>Aplicar a ${selIds.length}<//>
+        <${Btn} onClick=${()=>setSelIds([])}>Limpiar<//>
+      </div>
+    </div>`}</div>`;
 }
 
 function canal(l,c,Aov){
