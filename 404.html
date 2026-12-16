@@ -2541,37 +2541,57 @@ function buildCorteSub(s,RS,TR,cfg){
   g('sub-txt-t',true,Tx(40,47,'CORTE DE SUBESTACION ELECTRICA TIPO '+tipo.toUpperCase()+' · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',15.5));
   g('sub-txt-n',true,Tx(W-40,46,'NOM-001-SEDE-2012 · ESPECIFICACION CFE · REVISION UVIE','end',10.5));
   const xDraw=40,wDraw=910,yNPT=670;
+  const isMedMT=!!(TR.med&&TR.med.mt);
   /* Helper: Poste de transición aéreo-subterránea CFE (12.00 m) + Murete de medición + Registro MT */
   const drawTrans=(rx,regW,txInX)=>{
-    const px=820,topY=92,yCr1=110,yCr2=162,yMuf=250,yEmp=yNPT+112;
+    const px=820,topY=92,yCr1=108,yCr2=156,yMed=228,yMuf=isMedMT?298:246,yEmp=yNPT+112;
+    const mx=rx+regW+75;
     /* Banqueta y terreno hasta el poste */
     g('sub-est-banq',false,Re(rx+regW,yNPT-8,px-rx-regW+55,8));
     g('sub-txt-banq',true,Tx((rx+regW+px)/2+30,yNPT-14,'BANQUETA','middle',8.5));
     /* Poste PCR-12-750 (12,000 mm) + empotramiento 1,700 mm */
     g('sub-est-pt',false,Ln(px-7,topY,px-13,yEmp,2),Ln(px+7,topY,px+13,yEmp,2),Ln(px-7,topY,px+7,topY,2),Ln(px-13,yEmp,px+13,yEmp,2),Re(px-22,yNPT,44,112));
-    /* Cruceta superior MT + CCF + Apartarrayos + 3 conos de alivio en abanico */
+    /* Cruceta superior MT + CCF + Apartarrayos + (3 TC / 3 TP si Medición MT) + conos de alivio */
     g('sub-est-ptc',false,Re(px-64,yCr1,128,7),Re(px-70,yCr2,140,7));
-    [-54,0,54].forEach((dx,i)=>g('sub-mt-ptf'+i,false,Re(px+dx-4,yCr1-12,8,12),Ci(px+dx,yCr1-15,3),Ln(px+dx,yCr1,px+dx,yCr2,1.5),Re(px+dx-4,yCr2+7,8,24),Ln(px+dx,yCr2+31,px,yMuf,1.8)));
-    g('sub-txt-pt',true,Tx(px,topY-12,'TRANSICION AEREO-SUBTERRANEA (PCR-12-750)','middle',8.5),Tx(px-74,yCr2+18,'CCF + Apartarrayos '+kvAp,'end',8),Tx(px-44,yMuf-8,'Terminales MT','end',8));
-    /* Bajante conduit galvanizado adosado al poste hasta el subsuelo */
+    if(isMedMT){
+      g('sub-est-ptm',false,Re(px-72,yMed,144,7));
+      [-52,0,52].forEach((dx,i)=>g('sub-mt-ptf'+i,false,
+        Re(px+dx-4,yCr1-12,8,12),Ci(px+dx,yCr1-15,3),Ln(px+dx,yCr1,px+dx,yCr2,1.5),
+        Re(px+dx-4,yCr2+7,8,20),Ln(px+dx,yCr2+27,px+dx,yMed-18,1.5),
+        Re(px+dx-7,yMed-18,14,18),Ci(px+dx,yMed-9,5),Re(px+dx-5,yMed+7,10,14),
+        Ln(px+dx,yMed+21,px,yMuf,1.8)));
+      g('sub-txt-pt',true,Tx(px,topY-12,'TRANSICION AEREO-SUBTERRANEA C/ MEDICION MT (CFE DCCSSUBT · PCR-12-750)','middle',8.2),Tx(px-76,yCr2+18,'Cruceta C4V + CCF + Apart. '+kvAp,'end',8),Tx(px-76,yMed-4,'ECM: 3 TC '+TR.med.tc+':5 A + 3 TP '+TR.med.tp,'end',8),Tx(px-76,yMed+9,'Equipo compacto MT ('+TR.med.cls+')','end',7.5),Tx(px-44,yMuf-8,'Terminales MT ext.','end',8));
+      /* Bajante secundario TC/TP en tubo conduit acero galv. pared gruesa 1-1/4" hasta el murete */
+      g('sub-mt-sec',false,Ln(px+6,yMed+14,px+6,yNPT+44,2),Ln(px+6,yNPT+44,mx+24,yNPT+44,2),Ln(mx+24,yNPT+44,mx+24,yNPT-8,2));
+      g('sub-txt-sec-c',true,Tx((px+mx+24)/2,yNPT+38,'CONDUIT GALV. PARED GRUESA 1-1/4" · CONTROL BLINDADO TC/TP','middle',7.5));
+    }else{
+      [-54,0,54].forEach((dx,i)=>g('sub-mt-ptf'+i,false,Re(px+dx-4,yCr1-12,8,12),Ci(px+dx,yCr1-15,3),Ln(px+dx,yCr1,px+dx,yCr2,1.5),Re(px+dx-4,yCr2+7,8,24),Ln(px+dx,yCr2+31,px,yMuf,1.8)));
+      g('sub-txt-pt',true,Tx(px,topY-12,'TRANSICION AEREO-SUBTERRANEA (PCR-12-750)','middle',8.5),Tx(px-74,yCr2+18,'CCF + Apartarrayos '+kvAp,'end',8),Tx(px-44,yMuf-8,'Terminales MT','end',8));
+    }
+    /* Bajante potencia MT en conduit/PVC hasta el subsuelo y registro */
     g('sub-mt-baj',false,Ln(px-4,yMuf,px-4,yNPT+65,2.5),Ln(px-4,yNPT+65,rx+regW,yNPT+82,2.5));
     g('sub-txt-pvc',true,Tx((px+rx+regW)/2,yNPT+96,'TUBO DE PVC / PAD 4" ('+TR.mv.cls+' #'+TR.mv.cal+')','middle',8.5));
     /* Cotas en mm del poste de transición */
     cotaV('pt1',px+68,topY,yCr1,'200','start');
     cotaV('pt2',px+68,yCr1,yCr2,'850','start');
-    cotaV('pt3',px+68,yCr2,yMuf,'1100','start');
-    cotaV('pt4',px+68,yMuf,yNPT,'8150','start');
+    if(isMedMT){
+      cotaV('pt3a',px+68,yCr2,yMed,'1000','start');
+      cotaV('pt3b',px+68,yMed,yMuf,'1000','start');
+      cotaV('pt4',px+68,yMuf,yNPT,'7250','start');
+    }else{
+      cotaV('pt3',px+68,yCr2,yMuf,'1100','start');
+      cotaV('pt4',px+68,yMuf,yNPT,'8150','start');
+    }
     cotaV('pt5',px+108,topY,yNPT+112,'12000','start');
     cotaV('pt6',px+68,yNPT,yEmp,'1700','start');
     /* Murete para medición CFE entre el registro y el poste */
-    const mx=rx+regW+75;
-    g('sub-est-mur',false,Re(mx,yNPT-150,48,142),Re(mx+48,yNPT-128,16,32),Ln(mx+24,yNPT-8,mx+24,yNPT+52,2),Ln(mx+24,yNPT+52,rx+regW,yNPT+52,2));
+    g('sub-est-mur',false,Re(mx,yNPT-150,48,142),Re(mx+48,yNPT-128,16,32),...(isMedMT?[]:[Ln(mx+24,yNPT-8,mx+24,yNPT+52,2),Ln(mx+24,yNPT+52,rx+regW,yNPT+52,2)]));
     for(let yy=yNPT-135;yy<yNPT-15;yy+=18)g('sub-est-ml'+yy,false,Ln(mx,yy,mx+48,yy));
-    g('sub-txt-mur',true,Tx(mx+24,yNPT-160,'MURETE PARA MEDICION','middle',8.5),Tx(mx+68,yNPT-110,TR.med?TR.med.label.slice(0,18):'BASE 7-200','start',8));
+    g('sub-txt-mur',true,Tx(mx+24,yNPT-160,isMedMT?'MURETE LIMITE PROP. (CFE GWH00-11)':'MURETE PARA MEDICION','middle',8.5),Tx(mx+68,yNPT-120,isMedMT?'Base 13T · 20 A/600 V (GWH00-11)':(TR.med?TR.med.label.slice(0,22):'BASE 7-200'),'start',8),...(isMedMT?[Tx(mx+68,yNPT-106,'Tablilla pruebas 10P · H=1.60m · Banq. 1.0m','start',7.5)]:[]));
     /* Registro MT con Aro y Tapa + vuelta (coca) de cable MT */
     g('sub-est-reg',false,Re(rx,yNPT,regW,105),Re(rx-6,yNPT-6,36,8),Ln(rx+12,yNPT+105,rx+regW-12,yNPT+105));
     g('sub-mt-coca',false,Ln(rx+regW,yNPT+82,rx+regW-18,yNPT+92,1.8),Ln(rx+regW-18,yNPT+92,rx+18,yNPT+92,1.8),Ln(rx+18,yNPT+92,rx+18,yNPT+30,1.8),Ln(rx+18,yNPT+30,txInX,yNPT+30,1.8),Ln(txInX,yNPT+30,txInX,yNPT-22,2));
-    g('sub-txt-reg',true,Tx(rx+12,yNPT-12,'ARO Y TAPA','start',8),Tx(rx+regW/2,yNPT+56,'REGISTRO MT (CFE)','middle',8.5));
+    g('sub-txt-reg',true,Tx(rx+12,yNPT-12,'ARO Y TAPA','start',8),Tx(rx+regW/2,yNPT+56,'REGISTRO MT (RMTA3 / CFE)','middle',8));
   };
 
   if(tipo==='Poste'){
@@ -2592,8 +2612,15 @@ function buildCorteSub(s,RS,TR,cfg){
     g('sub-est-cr2',false,Re(px-120,215,240,10));
     [-85,-35,35,85].forEach((dx,i)=>g('sub-mt-p'+i,false,Ln(px+dx,215,px+dx+(dx<0?-12:12),252,2),Re(px+dx-5,210,10,8)));
     g('sub-txt-ccf',true,Tx(px+132,222,'Cruceta PT-200 + 3 Cortacircuitos Fusibles (CCF)','start',9.5),Tx(px+132,236,'Fusible: '+fusA,'start',9),Tx(px+132,250,'3 Apartarrayos Ox. Metalico '+kvAp+' (10 kA)','start',9));
-    /* Bajantes MT a boquillas del transformador */
-    g('sub-mt-bj',false,Ln(px-85,252,px-58,312,1.5),Ln(px-35,252,px-44,312,1.5),Ln(px+35,252,px-30,312,1.5));
+    /* Cruceta de medición MT (3 TC + 3 TP) si aplica + Bajantes MT a boquillas del transformador */
+    if(isMedMT){
+      g('sub-est-cr3',false,Re(px-96,274,192,8));
+      [-68,-28,28].forEach((dx,i)=>g('sub-mt-tc'+i,false,Re(px+dx-7,262,14,12),Ci(px+dx,268,4),Re(px+dx-5,282,10,12)));
+      g('sub-mt-bj',false,Ln(px-85,252,px-68,262,1.5),Ln(px-35,252,px-28,262,1.5),Ln(px+35,252,px+28,262,1.5),Ln(px-68,294,px-58,312,1.5),Ln(px-28,294,px-44,312,1.5),Ln(px+28,294,px-30,312,1.5),Ln(px+35,288,px+46,520,1.5));
+      g('sub-txt-tc',true,Tx(px+104,274,'Equipo Medicion MT (CFE): 3 TC '+TR.med.tc+':5 A + 3 TP '+TR.med.tp,'start',8.5),Tx(px+104,287,'Control sec. en tubo Galv. 1-1/4" a Base 13T + Block 10P','start',8));
+    }else{
+      g('sub-mt-bj',false,Ln(px-85,252,px-58,312,1.5),Ln(px-35,252,px-44,312,1.5),Ln(px+35,252,px-30,312,1.5));
+    }
     /* Transformador tipo poste montado con abrazaderas */
     g('sub-eq-tr',false,Re(px-82,334,64,96),Ln(px-82,350,px-18,350),Ln(px-82,414,px-18,414),Re(px-18,352,18,8),Re(px-18,402,18,8),Re(px-64,312,8,22),Re(px-50,312,8,22),Re(px-36,312,8,22));
     g('sub-txt-tr',true,Tx(px-96,368,'Transformador tipo Poste','end',10),Tx(px-96,382,TR.sel+' kVA · '+kv+' kV / '+nom,'end',9.5),Tx(px-96,396,'Z = '+TR.Z+' % · '+conx.slice(0,26),'end',9),Tx(px-96,410,'Montaje con abrazaderas','end',9));
@@ -2602,7 +2629,7 @@ function buildCorteSub(s,RS,TR,cfg){
     g('sub-eq-med',false,Re(px+18,520,34,42),Ci(px+35,541,11),Tx(px+35,544,'kWh','middle',8));
     g('sub-eq-itm',false,Re(px+18,575,38,48),Tx(px+37,596,'ITM','middle',8.5),Tx(px+37,609,TR.pS+'A','middle',8));
     g('sub-bt-sal',false,Ln(px+37,623,px+37,yNPT+40,2),Ln(px+37,yNPT+40,px+210,yNPT+40,2));
-    g('sub-txt-bt',true,Tx(px+64,536,'Medicion CFE (Base / TC)','start',9.5),Tx(px+64,550,'Altura centro medidor: 1.60 m','start',9),Tx(px+64,590,'ITM Principal '+TR.pS+' A (NEMA 3R)','start',9.5),Tx(px+64,604,'Bajante BT en tubo Galv. Pared Gruesa','start',9),Tx(px+130,yNPT+32,'Hacia Tablero General (BT)','start',9));
+    g('sub-txt-bt',true,Tx(px+64,536,isMedMT?'Base 13T · 20 A + Block 10P (Med. MT)':'Medicion CFE (Base / TC)','start',9.5),Tx(px+64,550,'Altura centro medidor: 1.60 m','start',9),Tx(px+64,590,'ITM Principal '+TR.pS+' A (NEMA 3R)','start',9.5),Tx(px+64,604,'Bajante BT en tubo Galv. Pared Gruesa','start',9),Tx(px+130,yNPT+32,'Hacia Tablero General (BT)','start',9));
     /* Sistema de puesta a tierra (bajante Cu + registro + electrodo Copperweld 3.05 m) */
     g('sub-tie-1',false,Ln(px-82,422,px-140,422,1.5),Ln(px-140,422,px-140,yNPT+95,1.5),Re(px-156,yNPT-2,32,26),Ln(px-140,yNPT+24,px-140,yNPT+110,3),Ln(px-152,yNPT+110,px-128,yNPT+110,2));
     g('sub-txt-tie',true,Tx(px-164,yNPT+14,'Registro de tierra (30x30 cm)','end',9),Tx(px-164,yNPT+48,'Varilla Copperweld 5/8" x 3.05 m','end',9),Tx(px-164,yNPT+62,'Cable '+tieCal,'end',9),Tx(px-164,yNPT+76,'Resistencia '+tieR,'end',9));
@@ -2694,13 +2721,14 @@ function buildCorteSub(s,RS,TR,cfg){
     ['APARTARRAYOS (MT)','Oxido metalico '+kvAp+' · 10 kA'],
     ['CABLE DE MEDIA TENSION',TR.mvOn?(TR.mv.cls+' #'+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns+' ('+s.tr.mvNiv+')'):'Acometida aerea desnuda / ACSR'],
     ['PROTECCION GENERAL (BT)','ITM '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'],
-    ['MEDICION CFE',TR.med?TR.med.label:'Segun tarifa CFE (GWH00-11)'],
+    ['MEDICION CFE',isMedMT?('MT '+TR.med.cls+': Base 13T 20A/600V + Tablilla 10P (GWH00-11)'):(TR.med?TR.med.label:'Segun tarifa CFE (GWH00-11)')],
+    ...(isMedMT?[['TC / TP MEDICION MT','ECM: 3 TC '+TR.med.tc+':5 A · 3 TP '+TR.med.tp+' (DCCSSUBT)']]:[]),
     ['SISTEMA DE TIERRAS',tieCal+' · Copperweld 5/8"x3.05m'],
     ['RESISTENCIA MAX. TIERRA',tieR+' (Art. 250 / 921)'],
     ['ALTITUD / DERRATEO',d.alt+' msnm · Derrateo '+fmt(TR.der*100,1)+' %'],
     ['OBSERVACIONES UVIE',cfg.obs||'Cumple NOM-001-SEDE-2012 Art. 110, 250, 450']
   ];
-  const rH=28,tabH=30+specs.length*rH;
+  const rH=isMedMT?26:28,tabH=30+specs.length*rH;
   const tabL=[Re(dx,dy,dw,tabH),Ln(dx,dy+30,dx+dw,dy+30),Ln(dx+175,dy+30,dx+175,dy+tabH)];
   specs.forEach((_,i)=>tabL.push(Ln(dx,dy+30+(i+1)*rH,dx+dw,dy+30+(i+1)*rH)));
   g('sub-caj-tb',false,...tabL);
