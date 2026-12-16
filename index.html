@@ -2523,22 +2523,22 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
 }
 
 /* ---------- Corte de Subestación (Tipo Poste, Pedestal y Estación · UVIE / NOM-001-SEDE-2012 / CFE) ---------- */
-function buildCorteSub(s,RS,TR,cfg){
+function buildCorteSubOne(s,RS,TR,cfg,subMeta){
   const G=[],g=(k,ed,...prims)=>G.push({k,ed,prims});
-  const d=s.datos,sy0=SIS[d.tension],f3=sy0.f===3,kv=+d.kv||13.2,nom=d.tension.split(' · ')[0];
-  const tipo=cfg.tipo||s.tr.sub||'Pedestal';
+  const d=s.datos,tens=subMeta.tension||d.tension,sy0=SIS[tens]||SIS[d.tension],f3=sy0.f===3,kv=+d.kv||13.2,nom=tens.split(' · ')[0];
+  const trO=subMeta.trObj||s.tr,tipo=(subMeta.isMain?cfg.tipo:null)||trO.sub||cfg.tipo||'Pedestal';
   const kvAp=kv<=15?'12 kV':kv<=25?'21 kV':'30 kV';
-  const fusA=cfg.fusible||(Math.max(6,Math.ceil(TR.Ip*1.5))+' A (Tipo K / Limitador)');
+  const fusA=(subMeta.isMain&&cfg.fusible)||((Math.max(6,Math.ceil(TR.Ip*1.5)))+' A (Tipo K / Limitador)');
   const tieCal=cfg.tieCal||(tipo==='Poste'?'#4 AWG Cu desnudo':'#2/0 AWG Cu desnudo');
   const tieR=cfg.tieR||(tipo==='Estación'?'<= 2 Ohms':'<= 10 Ohms (5 Ohms recom.)');
-  const conx=cfg.conexion||(f3?'Delta - Estrella aterrizada (Dyn1)':'Monofasico, secundario aterrizado');
+  const conx=(subMeta.isMain&&cfg.conexion)||(f3?'Delta - Estrella aterrizada (Dyn1)':'Monofasico, secundario aterrizado');
   const W=1520,H=920;
   /* Helper cota vertical y horizontal */
   const cotaV=(k,x,y1,y2,txt,al='end')=>g('sub-cot-'+k,false,Ln(x,y1,x,y2),Ln(x-6,y1,x+6,y1),Ln(x-6,y2,x+6,y2),Ln(x-4,y1+4,x+4,y1-4),Ln(x-4,y2+4,x+4,y2-4),Tx(al==='end'?x-10:x+10,(y1+y2)/2+3,txt,al,9));
   const cotaH=(k,x1,x2,y,txt)=>g('sub-cot-'+k,false,Ln(x1,y,x2,y),Ln(x1,y-6,x1,y+6),Ln(x2,y-6,x2,y+6),Ln(x1-4,y+4,x1+4,y-4),Ln(x2-4,y+4,x2+4,y-4),Tx((x1+x2)/2,y-7,txt,'middle',9.5));
   /* Marco exterior y título */
   g('sub-caj-m',false,Re(20,20,W-40,H-40),Ln(20,62,W-40,62));
-  g('sub-txt-t',true,Tx(40,47,'CORTE DE SUBESTACION ELECTRICA TIPO '+tipo.toUpperCase()+' · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',15.5));
+  g('sub-txt-t',true,Tx(40,47,'CORTE DE SUBESTACION '+subMeta.id+(subMeta.nombre&&!subMeta.isMain?' ('+subMeta.nombre+')':'')+' · TIPO '+tipo.toUpperCase()+' · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',15));
   g('sub-txt-n',true,Tx(W-40,46,'NOM-001-SEDE-2012 · ESPECIFICACION CFE · REVISION UVIE','end',10.5));
   const xDraw=40,wDraw=910,yNPT=670;
   const isMedMT=!!(TR.med&&TR.med.mt);
@@ -2713,13 +2713,13 @@ function buildCorteSub(s,RS,TR,cfg){
     ['TIPO DE SUBESTACION','Tipo '+tipo+' ('+(f3?'Trifasica':'Monofasica')+')'],
     ['CAPACIDAD NOMINAL',TR.sel+' kVA'+(TR.Kt>1?' · Factor K-'+TR.Kt:'')],
     ['TENSION PRIMARIA (MT)',kv+' kV ('+Number(kv*1000).toLocaleString('es-MX')+' V) · Clase '+TR.mv.cls],
-    ['TENSION SECUNDARIA (BT)',nom+' ('+d.tension.split(' · ')[1]+')'],
+    ['TENSION SECUNDARIA (BT)',nom+' ('+(tens.split(' · ')[1]||'')+')'],
     ['CONEXION / IMPEDANCIA',conx.slice(0,28)+' · Z='+TR.Z+'%'],
     ['CORRIENTE PRIMARIA / SEC.',fmt(TR.Ip,1)+' A (MT)  /  '+fmt(TR.Is,0)+' A (BT)'],
     ['CORTOCIRCUITO 3F (BT)',fmt(TR.Isc/1000,1)+' kA simetricos'],
     ['PROTECCION PRIMARIA (MT)',fusA],
     ['APARTARRAYOS (MT)','Oxido metalico '+kvAp+' · 10 kA'],
-    ['CABLE DE MEDIA TENSION',TR.mvOn?(TR.mv.cls+' #'+TR.mv.cal+' '+s.tr.mvMat+' '+s.tr.mvIns+' ('+s.tr.mvNiv+')'):'Acometida aerea desnuda / ACSR'],
+    ['CABLE DE MEDIA TENSION',TR.mvOn?(TR.mv.cls+' #'+TR.mv.cal+' '+(trO.mvMat||s.tr.mvMat)+' '+(trO.mvIns||s.tr.mvIns)+' ('+(trO.mvNiv||s.tr.mvNiv)+')'):'Acometida aerea desnuda / ACSR'],
     ['PROTECCION GENERAL (BT)','ITM '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'],
     ['MEDICION CFE',isMedMT?('MT '+TR.med.cls+': Base 13T 20A/600V + Tablilla 10P (GWH00-11)'):(TR.med?TR.med.label:'Segun tarifa CFE (GWH00-11)')],
     ...(isMedMT?[['TC / TP MEDICION MT','ECM: 3 TC '+TR.med.tc+':5 A · 3 TP '+TR.med.tp+' (DCCSSUBT)']]:[]),
@@ -2751,6 +2751,18 @@ function buildCorteSub(s,RS,TR,cfg){
   g('sub-txt-ph',true,Tx(dx+10,cy+19,'DATOS DEL PROYECTO','start',11));
   pRows.forEach((r,i)=>g('sub-txt-p'+i,true,Tx(dx+8,cy+28+i*cRH+17,r[0],'start',8.5),Tx(dx+152,cy+28+i*cRH+17,String(r[1]).slice(0,46),'start',9.5)));
   return{G,W,H};
+}
+function buildCorteSub(s,RS,TR,cfg){
+  const allSubs=[{id:'SE-1',nombre:'Subestación Principal',tension:s.datos.tension,trObj:s.tr,trCalc:TR,isMain:true},...(s.subs||[]).map(sb=>({id:sb.id,nombre:sb.nombre||sb.id,tension:sb.tension||s.datos.tension,trObj:sb,trCalc:trafo(RS,s.datos,sb,s,'SE:'+sb.id),isMain:false}))];
+  const allG=[];let W=1520,H=920;
+  allSubs.forEach((sub,si)=>{
+    const one=buildCorteSubOne(s,RS,sub.trCalc,cfg,sub);
+    W=Math.max(W,one.W);
+    const dy=si*(one.H+40);
+    allG.push(...shiftPrims(one.G,0,dy));
+    H=dy+one.H;
+  });
+  return{G:allG,W,H};
 }
 
 function shiftPrims(G,dx,dy){
@@ -2834,7 +2846,7 @@ function CorteSubestacion({s,RS,TR,dp,trG,ov}){
     </div>
     <div ref=${box} className=${cx(card,'p-3 overflow-auto bg-white')} style=${full?{flex:'1 1 0',minHeight:0}:{height:'max(74vh,560px)',minHeight:320,resize:'vertical'}}>
       <svg viewBox=${'0 0 '+B.W+' '+B.H} width=${B.W*zm} height=${B.H*zm} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none',display:'block',userSelect:'none'}}>
-        ${B.G.map(g=>html`<g key=${g.k}>${g.prims.map(Pr)}</g>`)}
+        ${B.G.map((g,gi)=>html`<g key=${g.k+'_'+gi}>${g.prims.map(Pr)}</g>`)}
       </svg>
     </div>
   </div>`;
