@@ -381,8 +381,8 @@ function trafo(RS,d,tr,s,fromKey='main'){
   const p125=dn(STD,1.25*Is),pNom=up(STD,Is),sinSub=isSinSub(d),demI=dem*1000/(f*sy.ll);
   const pBase=sinSub?up(STD,Math.max(demI,mxB)):up(STD,Math.max(Is,mxB));
   const pSa=sinSub?pBase:Math.min(pBase,Math.max(p125,pNom));
-  const mv=mvCable(tr,d,Ip);
-  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,pNom,mxB,pP:2.5*Ip,mv,mvOn:tr.sub==='Pedestal',med:medBTCalc(tr,d,Is,Ip,mv.cls)};
+  const mv=mvCable(tr,d,Ip),extraIp=(fk==='main'&&tr&&tr.medBT==='MT'&&(s.subs||[]).length)?(s.subs||[]).reduce((a,sb)=>a+trafo(RS,d,sb,s,'SE:'+sb.id).Ip,0):0;
+  return{dem,der,req,auto,sel,lst,Ks,Kr,Kt:+tr.kSel||1,Is,Ip,Z,Isc:Is/(Z/100),pSa,pS:+tr.itmOv||pSa,p125,pNom,mxB,pP:2.5*Ip,mv,mvOn:tr.sub==='Pedestal',med:medBTCalc(tr,d,Is,Ip+extraIp,mv.cls)};
 }
 
 /* ---------- Estado global (useReducer) ---------- */
@@ -2157,7 +2157,7 @@ function build(s,RS,TR,showCC=true){
     if(gi>0)xs+=80;
     grp.forEach(t=>{measure(t.id,0);pos.push({t,x0:xs});xs+=meas[t.id].w+80});
   });
-  const hasMedBT=!sinT&&!!TR.med&&!TR.med.mt,hasMedMT=!sinT&&!!TR.med&&!!TR.med.mt,dyMT=hasMedMT?62:0,dyBT=hasMedBT?64:0,dyM=dyMT+dyBT;
+  const hasMedBT=!sinT&&!!TR.med&&!TR.med.mt,hasMedMT=!sinT&&!!TR.med&&!!TR.med.mt,dyMT=hasMedMT?62:0,dyBT=hasMedBT?64:0,dyM=dyMT+dyBT,mtY=hasMedMT?134:63;
   const tgCC_h=showCC?T.filter(t=>t.tipo==='TG').reduce((mx,t)=>{const nr=Math.max(1,T.filter(c=>c.from===t.id).length+RS[t.id].L.length);return Math.max(mx,26+20+22+nr*19+22)},0):0;
   /* Preparar Simbología, Nomenclatura y Datos Generales para ubicarlos arriba a la derecha (sin ensanchar el unifilar) */
   const mm=MB(s,RS),kwC=mm.reduce((a,r)=>a+r.instKW,0),kvaC=mm.reduce((a,r)=>a+r.inst,0),kvaD=mm.reduce((a,r)=>a+r.dem,0),kwD=mm.reduce((a,r)=>a+r.demKW,0),sup=+d.sup||0;
@@ -2287,7 +2287,7 @@ function build(s,RS,TR,showCC=true){
       const sbNom=((sb.tension||d.tension).split(' · ')[0]),sbSy=SIS[sb.tension||d.tension]||sy0,sbF3=sbSy.f===3,sbPg=sbF3?'3P':'2P';
       const sbBxs=[];sPos.forEach(p=>{sbBxs.push(p.x0+meas[p.t.id].w/2);maxY=Math.max(maxY,draw(p.t.id,p.x0,Y0,fy0,''))});
       const scx=sbBxs.reduce((a,b)=>a+b,0)/sbBxs.length;subCxs.push(scx);
-      g('sub-'+sb.id+'-tap',false,Ln(scx,63,scx,100+dyMT-14));
+      g('sub-'+sb.id+'-tap',false,Ln(scx,mtY,scx,100+dyMT-14));
       g('sub-'+sb.id+'-trf',false,Ci(scx,100+dyMT,14),Ci(scx,118+dyMT,14),Ln(scx,132+dyMT,scx,172+dyM));
       g('sub-'+sb.id+'-ltrf',true,Tx(scx+26,96+dyMT,sb.id+' · '+(sb.nombre||'Subestación')+' '+sbTR.sel+' kVA'+(sbTR.Kt>1?' K-'+sbTR.Kt:''),'start',12),Tx(scx+26,109+dyMT,Number(+d.kv*1000).toLocaleString('es-MX')+' V - '+sbNom,'start',11),Tx(scx+26,122+dyMT,sbF3?'Delta - Estrella aterrizada':'Monofasico, secundario aterrizado','start',11),Tx(scx+26,135+dyMT,'Z = '+sbTR.Z+' %','start',11));
       g('sub-'+sb.id+'-itm',false,...brk(scx,172+dyM),Ln(scx,198+dyM,scx,fy0));
@@ -2296,7 +2296,7 @@ function build(s,RS,TR,showCC=true){
         g('sub-'+sb.id+'-lout',true,Tx(scx+16,225+dyM,'Salida TR: '+sPar+(sbF3?3:2)+'#'+sFd.cal+' AWG · Cu '+sFd.ais+' '+sFd.tLim+'C ('+fmt(MM2[sFd.cal]*sFd.par,1)+' mm2)','start',10.5),Tx(scx+16,238+dyM,'Neutro: '+(sbF3?sPar+'1#'+sFd.cal+' AWG':'-')+' · Tierra: '+(sFd.par>1?sFd.par+'x':'')+'1#'+sGn+' AWG','start',10.5),Tx(scx+16,251+dyM,sCn.txt+' · L = '+sFd.len+' m','start',10.5),Tx(scx+16,264+dyM,'dV = '+fmt(sDr,2)+' % · I = '+fmt(sIa,1)+' A · Amp. = '+fmt(sFd.amp,0)+' A','start',10.5));}
       g('sub-'+sb.id+'-dist',false,Ln(Math.min(sbBxs[0],scx),fy0,Math.max(sbBxs[sbBxs.length-1],scx),fy0,2));
     });
-    g('mt-bus',false,Ln(Math.min(...subCxs),63,Math.max(...subCxs),63,2));
+    g('mt-bus',false,Ln(Math.min(...subCxs),mtY,Math.max(...subCxs),mtY,2));
   }
   if(fvOn){const F=fvInfo(s,RS,TR);fvUni(g,F,s,40,Y0-(F.V.isAis?430:340));if(!F.V.isAis){const bp=pos.find(q=>q.t.id===F.bd.id)||pos[0];g('fv-bus',false,Ln(80,Y0,(bp?bp.x0:x00),Y0,4))}}
   /* Pie de plano abajo a la derecha: Simbología (2 cols), Nomenclatura y Datos Generales (alineados a la misma altura) */
