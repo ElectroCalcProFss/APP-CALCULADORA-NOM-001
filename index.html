@@ -283,8 +283,8 @@ function resumen(cargas,circ,d,tb,sy,kids=[]){
   const big=bigL?circ[bigL.id].kVA:0,bigW=bigL?circ[bigL.id].kW:0;
   const dAl=d.inmueble==='Vivienda'?Math.min(al,3)+Math.max(al-3,0)*.35:al,dAlW=al?alW*(dAl/al):0;
   const dCt=Math.min(ct,10)+Math.max(ct-10,0)*.5,dCtW=ct?ctW*(dCt/ct):0;
-  const extra=kids.reduce((a,k)=>a+k.dem,0),extraW=kids.reduce((a,k)=>a+k.demKW,0);
-  const dem=dAl+dCt+ot+mo+.25*big+extra,demKW=dAlW+dCtW+otW+moW+.25*bigW+extraW;
+  const extra=kids.reduce((a,k)=>a+k.dem,0),extraW=kids.reduce((a,k)=>a+k.demKW,0),fd=(+(d&&d.fdGlobal)>0&&+(d&&d.fdGlobal)<=100)?(+d.fdGlobal)/100:1;
+  const dem=(dAl+dCt+ot+mo+.25*big)*fd+extra,demKW=(dAlW+dCtW+otW+moW+.25*bigW)*fd+extraW;
   const inst=L.reduce((a,l)=>a+circ[l.id].kVA,0)+kids.reduce((a,k)=>a+k.inst,0);
   const instKW=L.reduce((a,l)=>a+circ[l.id].kW,0)+kids.reduce((a,k)=>a+k.instKW,0);
   const byC=(fn,c)=>L.filter(l=>(l.cond||'nueva')===c).reduce((a,l)=>a+fn(l),0)+kids.reduce((a,k)=>a+(k[c==='nueva'?(fn===kVAf?'nuevaKVA':'nuevaKW'):c==='existente'?(fn===kVAf?'existKVA':'existKW'):(fn===kVAf?'futKVA':'futKW')]||0),0);
@@ -398,7 +398,7 @@ const cargas0=[
   C(12,'Contactos oficina','TD-2','contactos',1,'A',2400,'VA',.9,22),
   C(13,'Contactos taller','TD-2','contactos',1,'B',2800,'VA',.9,30),
   C(14,'Contactos servicio','TD-2','contactos',1,'C',1800,'VA',.9,18)];
-const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F-4H',kv:'23',inmueble:'Industrial',alt:1800,temp:35,detExist:false};
+const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F-4H',kv:'23',inmueble:'Industrial',alt:1800,temp:35,detExist:false,fdGlobal:'100'};
 const isSinSub=d=>d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda');
 const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',medBT:'none',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
 const PV_MODS=[
@@ -836,8 +836,12 @@ function Cargas({s,dp,tb,setTb}){
           <input type="checkbox" className="rounded border-gray-300 text-green-800 focus:ring-green-700" checked=${!!s.datos.detExist} onChange=${e=>dp({t:'datos',p:{detExist:e.target.checked}})}/>
           <span>Detallar cargas existentes</span>
         </label>
+        <label className="ml-1 flex items-center gap-1.5 text-gray-700 bg-white border border-gray-300 rounded-md px-2.5 py-1" title="Factor de demanda global aplicado a toda la carga del proyecto (tableros, alimentadores y transformador).">
+          <span>FD global (%):</span>
+          <input type="number" min="1" max="100" step="1" className="w-12 text-right font-mono bg-transparent border-b border-gray-300 focus:outline-none focus:border-green-700" value=${s.datos.fdGlobal!=null?s.datos.fdGlobal:'100'} onChange=${e=>dp({t:'datos',p:{fdGlobal:e.target.value}})}/>
+        </label>
       </div>
-      ${(kwE>0||kwF>0)&&html`<div className="text-gray-600 font-mono">Nueva: <strong>${fmt(kwN)}</strong> kW · Existente: <strong className="text-amber-800">${fmt(kwE)}</strong> kW · A futuro: <strong className="text-sky-800">${fmt(kwF)}</strong> kW · Total: <strong>${fmt(kwT)}</strong> kW</div>`}
+      ${(()=>{const fdV=(+s.datos.fdGlobal>0&&+s.datos.fdGlobal<=100)?+s.datos.fdGlobal:100;return(kwE>0||kwF>0||fdV<100)&&html`<div className="text-gray-600 font-mono">Nueva: <strong>${fmt(kwN)}</strong> kW · Existente: <strong className="text-amber-800">${fmt(kwE)}</strong> kW · A futuro: <strong className="text-sky-800">${fmt(kwF)}</strong> kW · Total: <strong>${fmt(kwT)}</strong> kW${fdV<100?html` · Dem. (${fdV}%): <strong className="text-green-900">${fmt(kwT*fdV/100)}</strong> kW`:''}</div>`})()}
     </div>
     <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Carga','Tablero','Condición','Tipo','Arranque','Fases','Fase','Valor','Unidad','FP','Long. (m)',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
     <tbody>${list.length===0?html`<tr><td colSpan="12" className="px-4 py-6 text-center text-sm text-gray-500">${baseList.length?'No hay cargas con la condición seleccionada.':'Este tablero aún no tiene cargas. Haz clic en '} ${!baseList.length&&html`<strong>+ Agregar carga a ${curTb}</strong>.`}</td></tr>`:list.map(l=>html`<tr key=${l.id} className="border-t border-gray-100">
