@@ -1128,8 +1128,8 @@ function FeedersPanel({s,dp,RS,TR}){
     ${!isSinSub(s.datos)&&[{fk:'main',lbl:'SE-1 ('+TR.sel+' kVA)',trObj:s.tr,trCalc:TR,sy:SIS[s.datos.tension],onItm:v=>dp({t:'tr',p:{itmOv:v}})},...(s.subs||[]).map(sb=>({fk:'SE:'+sb.id,lbl:sb.id+' ('+trafo(RS,s.datos,sb,s,'SE:'+sb.id).sel+' kVA)',trObj:sb,trCalc:trafo(RS,s.datos,sb,s,'SE:'+sb.id),sy:SIS[sb.tension||s.datos.tension]||SIS[s.datos.tension],onItm:v=>dp({t:'subSet',id:sb.id,p:{itmOv:v}})}))].map(sub=>{
       const k='__TR__:'+sub.fk,defL=5,protF=sub.trCalc.pS,fs=feederSpec(s.ex.e,k,protF,defL,+s.datos.temp||30);
       const f3=sub.sy.f===3,Ia=sub.trCalc.dem*1000/((f3?Math.sqrt(3):1)*sub.sy.ll);
-      const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gn=gnd(protF),par=fs.par>1?fs.par+'x ':'';
-      const nf=f3?3:2,nn=f3?1:1,fp=lines[k]||{},cn=feederCanal(fp,fs,nf,nn,gn);
+      const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gnAuto=gnd(protF),fp=lines[k]||{},gn=fp.gnd||gnAuto,par=fs.par>1?fs.par+'x ':'';
+      const nf=f3?3:2,nn=f3?1:1,cn=feederCanal(fp,fs,nf,nn,gn);
       const eA=(f3?Math.sqrt(3):2)*Ia*(row[7]*.9+(XL[fs.cal]||.13)*.436)*fs.len/1000/fs.par/sub.sy.ll*100;
       const ok=eA<=2&&fs.amp>=Ia-1e-9&&fs.amp>=protF-1e-9&&fs.parOk&&cn.ok;
       const ccmNames=[...new Set(s.tabs.filter(b=>b.from===sub.fk).map(b=>ccmGroupOf(b)).filter(Boolean))];
@@ -1143,7 +1143,7 @@ function FeedersPanel({s,dp,RS,TR}){
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${String(fs.tReq)} onChange=${e=>setL(k,{tTerm:e.target.value,cal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${fp.par||''} onChange=${e=>setL(k,{par:e.target.value,cal:''})}><option value="">Auto (${fs.par}x)</option>${[1,2,3,4,5,6].map(n=>html`<option key=${n} value=${n}>${n}x</option>`)}</select></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-28')} value=${fp.cal||''} onChange=${e=>setL(k,{cal:e.target.value})}><option value="">Auto (${par}#${fs.cal})</option>${CT.map(r=>html`<option key=${r[0]} value=${r[0]}>#${r[0]}</option>`)}</select><div className=${cx('text-[10px] font-mono',fs.amp<protF-1e-9||!fs.parOk?'text-red-700 font-medium':'text-gray-500')}>${fmt(fs.amp,0)} A @ ${fs.tLim}°C${fs.par>1?' ('+fs.par+'x)':''}</div></td>
-        <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">${fs.par>1?fs.par+'x ':''}#${gn} Cu</td>
+        <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap"><select className=${cx(inp,'!w-28')} value=${fp.gnd||''} onChange=${e=>setL(k,{gnd:e.target.value})}><option value="">Auto (${fs.par>1?fs.par+'x ':''}#${gnAuto})</option>${CN.filter(x=>x!=='3').map(x=>html`<option key=${x} value=${x}>${fs.par>1?fs.par+'x ':''}#${x} Cu</option>`)}</select></td>
         <td className="px-3 py-1.5 space-y-1 min-w-[11rem]">
           <select className=${cx(inp,'!w-40 text-xs')} value=${fp.canal||''} onChange=${e=>setL(k,{canal:e.target.value,tub:'',chW:''})}>
             <option value="">Auto (${cn.tipoAuto})</option>
@@ -1164,8 +1164,8 @@ function FeedersPanel({s,dp,RS,TR}){
     })}
     ${s.tabs.map(b=>{
       const R=RS[b.id],sy=sys[b.id],defL=b.from==='main'||b.from[0]==='X'?10:20,protF=feederProt(s,RS,TR,b),fs=feederSpec(s.ex.e,b.id,protF,defL,+s.datos.temp||30);
-      const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gn=gnd(protF),par=fs.par>1?fs.par+'x ':'';
-      const nf=sy.f===3?3:(R.ph.length===1?1:2),nn=sy.f===3?1:1,fp=lines[b.id]||{};
+      const row=CT.find(q=>q[0]===fs.cal)||CT[CT.length-1],gnAuto=gnd(protF),fp=lines[b.id]||{},gn=fp.gnd||gnAuto,par=fs.par>1?fs.par+'x ':'';
+      const nf=sy.f===3?3:(R.ph.length===1?1:2),nn=sy.f===3?1:1;
       const cn=feederCanal(fp,fs,nf,nn,gn);
       const eA=(sy.f===3?Math.sqrt(3):2)*R.Ia*(row[7]*.9+(XL[fs.cal]||.13)*.436)*fs.len/1000/fs.par/sy.ll*100;
       const eC=Math.max(0,...R.L.map(l=>s.circ[l.id]?s.circ[l.id].e:0)),eTot=eA+eC;
@@ -1181,7 +1181,7 @@ function FeedersPanel({s,dp,RS,TR}){
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${String(fs.tReq)} onChange=${e=>setL(b.id,{tTerm:e.target.value,cal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${fp.par||''} onChange=${e=>setL(b.id,{par:e.target.value,cal:''})}><option value="">Auto (${fs.par}x)</option>${[1,2,3,4,5,6].map(n=>html`<option key=${n} value=${n}>${n}x</option>`)}</select></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-28')} value=${fp.cal||''} onChange=${e=>setL(b.id,{cal:e.target.value})}><option value="">Auto (${par}#${fs.cal})</option>${CT.map(r=>html`<option key=${r[0]} value=${r[0]}>#${r[0]}</option>`)}</select><div className=${cx('text-[10px] font-mono',fs.amp<protF-1e-9||!fs.parOk?'text-red-700 font-medium':'text-gray-500')}>${fmt(fs.amp,0)} A @ ${fs.tLim}°C${fs.par>1?' ('+fs.par+'x)':''}</div></td>
-        <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap">${fs.par>1?fs.par+'x ':''}#${gn} Cu</td>
+        <td className="px-3 py-1.5 font-mono text-xs whitespace-nowrap"><select className=${cx(inp,'!w-28')} value=${fp.gnd||''} onChange=${e=>setL(b.id,{gnd:e.target.value})}><option value="">Auto (${fs.par>1?fs.par+'x ':''}#${gnAuto})</option>${CN.filter(x=>x!=='3').map(x=>html`<option key=${x} value=${x}>${fs.par>1?fs.par+'x ':''}#${x} Cu</option>`)}</select></td>
         <td className="px-3 py-1.5 space-y-1 min-w-[11rem]">
           <select className=${cx(inp,'!w-40 text-xs')} value=${fp.canal||''} onChange=${e=>setL(b.id,{canal:e.target.value,tub:'',chW:''})}>
             <option value="">Auto (${cn.tipoAuto})</option>
@@ -2075,7 +2075,7 @@ function drawCuadroBoard(g,s,RS,TR,b,idx,x0,y0,CID,aicFn){
   s.tabs.filter(t=>t.from===b.id).forEach(ch=>{
     const Rc=RS[ch.id];if(!Rc)return;
     const protF=feederProt(s,RS,TR,ch),fd=feederSpec(ex.e,ch.id,protF,20,+d.temp||30);
-    const sy2=bsys(s.tabs,s.cargas,d,s.subs)[ch.id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(protF),fp=(ex.e.lines||{})[ch.id]||{};
+    const sy2=bsys(s.tabs,s.cargas,d,s.subs)[ch.id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),fp=(ex.e.lines||{})[ch.id]||{},gn=fp.gnd||gnd(protF);
     const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),par=fd.par>1?fd.par+'x':'',row=CT.find(q=>q[0]===fd.cal)||CT[0];
     const dr=(svc.nf===3?Math.sqrt(3):2)*Rc.Ia*row[7]*fd.len/1000/fd.par/sy2.ll*100;
     const fA=Rc.ph.includes('A')?fmt(Rc.P.A,2):'-',fB=Rc.ph.includes('B')?fmt(Rc.P.B,2):'-',fC=Rc.ph.includes('C')?fmt(Rc.P.C,2):'-';
@@ -2195,7 +2195,7 @@ function build(s,RS,TR,showCC=true){
     }
     g('itm',false,...brk(cx,172+dyM),Ln(cx,198+dyM,cx,fy0));
     const gp=prL(s.tr.pr);g('l-itm',true,Tx(cx+16,182+dyM,'ITM general '+pg+'-'+TR.pS+' A / '+aicOf('N0',TR.pS)+' kA','start',11.5),Tx(cx+16,195+dyM,gp[0],'start',10),Tx(cx+16,207+dyM,gp[1],'start',10));
-    {const trFd=feederSpec(ex.e,'__TR__:main',TR.pS,5,+d.temp||30),trFp=(ex.e.lines||{})['__TR__:main']||{},trGn=gnd(TR.pS),trPar=trFd.par>1?trFd.par+'x':'',trCn=feederCanal(trFp,trFd,f3?3:2,f3?1:1,trGn),trRow=CT.find(q=>q[0]===trFd.cal)||CT[0],trIa=TR.dem*1000/((f3?Math.sqrt(3):1)*sy0.ll),trDr=(f3?Math.sqrt(3):2)*trIa*trRow[7]*trFd.len/1000/trFd.par/sy0.ll*100;
+    {const trFd=feederSpec(ex.e,'__TR__:main',TR.pS,5,+d.temp||30),trFp=(ex.e.lines||{})['__TR__:main']||{},trGn=trFp.gnd||gnd(TR.pS),trPar=trFd.par>1?trFd.par+'x':'',trCn=feederCanal(trFp,trFd,f3?3:2,f3?1:1,trGn),trRow=CT.find(q=>q[0]===trFd.cal)||CT[0],trIa=TR.dem*1000/((f3?Math.sqrt(3):1)*sy0.ll),trDr=(f3?Math.sqrt(3):2)*trIa*trRow[7]*trFd.len/1000/trFd.par/sy0.ll*100;
       g('l-tr-out',true,Tx(cx+16,225+dyM,'Salida TR: '+trPar+(f3?3:2)+'#'+trFd.cal+' AWG · Cu '+trFd.ais+' '+trFd.tLim+'C ('+fmt(MM2[trFd.cal]*trFd.par,1)+' mm2)','start',10.5),Tx(cx+16,238+dyM,'Neutro: '+(f3?trPar+'1#'+trFd.cal+' AWG':'-')+' · Tierra: '+(trFd.par>1?trFd.par+'x':'')+'1#'+trGn+' AWG','start',10.5),Tx(cx+16,251+dyM,trCn.txt+' · L = '+trFd.len+' m','start',10.5),Tx(cx+16,264+dyM,'dV = '+fmt(trDr,2)+' % · I = '+fmt(trIa,1)+' A · Amp. = '+fmt(trFd.amp,0)+' A','start',10.5));}
   }else{
     g('med',false,Ci(cx,110,14),Tx(cx,114,'kWh','middle',9.5),Ln(cx,124,cx,fy0));
@@ -2220,7 +2220,7 @@ function build(s,RS,TR,showCC=true){
     }
     if(!isDir&&b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-28,y0-54,16,11),Tx(bx-20,y0-45.5,'ID','middle',7.5));
     if(src)g(id+'-src',true,Tx(x0+w-42,y0-69,src,'end',11.5));
-    if(fd){const sy2=bsys(T,s.cargas,d,s.subs)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),gn=gnd(protF),par=fd.par>1?fd.par+'x':'',fp=(ex.e.lines||{})[id]||{};
+    if(fd){const sy2=bsys(T,s.cargas,d,s.subs)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),fp=(ex.e.lines||{})[id]||{},gn=fp.gnd||gnd(protF),par=fd.par>1?fd.par+'x':'';
       const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
       g(id+'-fc',true,Tx(bx+10,fy+14,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',10.5),Tx(bx+10,fy+26.5,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',10.5),Tx(bx+10,fy+39,'Puesta a tierra: '+(fd.par>1?fd.par+'x':'')+'1#'+gn+' AWG','start',10.5),Tx(bx+10,fy+51.5,cn.txt+' · L = '+fd.len+' m','start',10.5),Tx(bx+10,fy+64,'dV = '+fmt(dr,2)+' % '+(dr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(bx+10,fy+76.5,'I alim = '+fmt(R.Ia,1)+' A · Amp. = '+fmt(fd.amp,0)+' A','start',10.5))}
     const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
@@ -2292,7 +2292,7 @@ function build(s,RS,TR,showCC=true){
       g('sub-'+sb.id+'-ltrf',true,Tx(scx+26,96+dyMT,sb.id+' · '+(sb.nombre||'Subestación')+' '+sbTR.sel+' kVA'+(sbTR.Kt>1?' K-'+sbTR.Kt:''),'start',12),Tx(scx+26,109+dyMT,Number(+d.kv*1000).toLocaleString('es-MX')+' V - '+sbNom,'start',11),Tx(scx+26,122+dyMT,sbF3?'Delta - Estrella aterrizada':'Monofasico, secundario aterrizado','start',11),Tx(scx+26,135+dyMT,'Z = '+sbTR.Z+' %','start',11));
       g('sub-'+sb.id+'-itm',false,...brk(scx,172+dyM),Ln(scx,198+dyM,scx,fy0));
       g('sub-'+sb.id+'-litm',true,Tx(scx+16,182+dyM,'ITM general '+sbPg+'-'+sbTR.pS+' A','start',11.5));
-      {const sFd=feederSpec(ex.e,'__TR__:SE:'+sb.id,sbTR.pS,5,+d.temp||30),sFp=(ex.e.lines||{})['__TR__:SE:'+sb.id]||{},sGn=gnd(sbTR.pS),sPar=sFd.par>1?sFd.par+'x':'',sCn=feederCanal(sFp,sFd,sbF3?3:2,sbF3?1:1,sGn),sRow=CT.find(q=>q[0]===sFd.cal)||CT[0],sIa=sbTR.dem*1000/((sbF3?Math.sqrt(3):1)*sbSy.ll),sDr=(sbF3?Math.sqrt(3):2)*sIa*sRow[7]*sFd.len/1000/sFd.par/sbSy.ll*100;
+      {const sFd=feederSpec(ex.e,'__TR__:SE:'+sb.id,sbTR.pS,5,+d.temp||30),sFp=(ex.e.lines||{})['__TR__:SE:'+sb.id]||{},sGn=sFp.gnd||gnd(sbTR.pS),sPar=sFd.par>1?sFd.par+'x':'',sCn=feederCanal(sFp,sFd,sbF3?3:2,sbF3?1:1,sGn),sRow=CT.find(q=>q[0]===sFd.cal)||CT[0],sIa=sbTR.dem*1000/((sbF3?Math.sqrt(3):1)*sbSy.ll),sDr=(sbF3?Math.sqrt(3):2)*sIa*sRow[7]*sFd.len/1000/sFd.par/sbSy.ll*100;
         g('sub-'+sb.id+'-lout',true,Tx(scx+16,225+dyM,'Salida TR: '+sPar+(sbF3?3:2)+'#'+sFd.cal+' AWG · Cu '+sFd.ais+' '+sFd.tLim+'C ('+fmt(MM2[sFd.cal]*sFd.par,1)+' mm2)','start',10.5),Tx(scx+16,238+dyM,'Neutro: '+(sbF3?sPar+'1#'+sFd.cal+' AWG':'-')+' · Tierra: '+(sFd.par>1?sFd.par+'x':'')+'1#'+sGn+' AWG','start',10.5),Tx(scx+16,251+dyM,sCn.txt+' · L = '+sFd.len+' m','start',10.5),Tx(scx+16,264+dyM,'dV = '+fmt(sDr,2)+' % · I = '+fmt(sIa,1)+' A · Amp. = '+fmt(sFd.amp,0)+' A','start',10.5));}
       g('sub-'+sb.id+'-dist',false,Ln(Math.min(sbBxs[0],scx),fy0,Math.max(sbBxs[sbBxs.length-1],scx),fy0,2));
     });
@@ -3102,7 +3102,7 @@ function mats(s,TR,ex,RS){
   s.tabs.forEach(bb=>{
     const R=RS[bb.id];if(!R)return;
     const syB=BSf[bb.id]||SIS[s.datos.tension],defL=bb.from==='main'||bb.from[0]==='X'?10:20,protF=feederProt(s,RS,TR,bb),fs=feederSpec(ex.e,bb.id,protF,defL,+s.datos.temp||30);
-    const gn=gnd(protF),nf=syB.f===3?3:(R.ph.length===1?1:2),nn=syB.f===3?1:(R.ph.length===1?1:0),fp=(ex.e.lines||{})[bb.id]||{},cn=feederCanal(fp,fs,nf,nn,gn),Lf=+fs.len||0;
+    const fp=(ex.e.lines||{})[bb.id]||{},gn=fp.gnd||gnd(protF),nf=syB.f===3?3:(R.ph.length===1?1:2),nn=syB.f===3?1:(R.ph.length===1?1:0),cn=feederCanal(fp,fs,nf,nn,gn),Lf=+fs.len||0;
     add('cCu'+fs.ais+fs.cal,'Conductor Cu '+fs.ais+' cal. '+fs.cal,'m',Lf*fs.par*(nf+nn)*1.1);
     add('g'+gn,'Conductor Cu de tierra cal. '+gn,'m',Lf*fs.par*1.1);
     if(cn.tipo==='Charola')add('ch'+cn.wSel,'Charola escalerilla '+cn.wSel+' pulg','m',Lf);
@@ -4524,7 +4524,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   const fdUp=(b,n=0)=>{if(!b||b.from==='main'||n>6)return 0;const pid=b.from[0]==='X'?(s.cargas.find(l=>l.id===+b.from.slice(2))||{}).tab:b.from;const pb=s.tabs.find(x=>x.id===pid);return(fdDrops[pid]||0)+fdUp(pb,n+1)};
   const fdRows=s.tabs.map(b=>{
     const R=RS[b.id],syB=BS[b.id],defL=b.from==='main'||b.from[0]==='X'?10:20,protF=feederProt(s,RS,TR,b),fs=feederSpec(ex.e,b.id,protF,defL,+d.temp||30);
-    const gn=gnd(protF),nf=syB.f===3?3:(R.ph.length===1?1:2),nn=1,fp=(ex.e.lines||{})[b.id]||{};
+    const fp=(ex.e.lines||{})[b.id]||{},gn=fp.gnd||gnd(protF),nf=syB.f===3?3:(R.ph.length===1?1:2),nn=1;
     const cn=feederCanal(fp,fs,nf,nn,gn);
     const eA=fdDrops[b.id]||0,eAcum=eA+fdUp(b);
     const eC=Math.max(0,...R.L.map(l=>s.circ[l.id]?s.circ[l.id].e:0)),eTot=eAcum+eC;
@@ -4725,7 +4725,7 @@ function planG(s,RS,TR,ex,tmp){
     const segs=[],ps=[];for(let i=0;i<pts.length-1;i++){segs.push(Ln(pts[i][0],pts[i][1],pts[i+1][0],pts[i+1][1],2));ps.push(Math.abs(pts[i+1][0]-pts[i][0])+Math.abs(pts[i+1][1]-pts[i][1]))}
     const lp=ps.reduce((a,v)=>a+v,0)/PU,k=ps.indexOf(Math.max(...ps)),a=pts[k],b=pts[k+1],hz=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]),frac=sib.length>1?.28+.44*(si/(sib.length-1)):.5,mx=a[0]+(b[0]-a[0])*frac,my=a[1]+(b[1]-a[1])*frac,defY=hz?(si%2?my+12:my-30):my-10,defX=hz?mx:mx+8,an=hz?'middle':'start';
     const lKey='lbl:'+t.id,lPos=ovr(lKey,(pl.lbl||{})[t.id]||null),x0=lPos?X(lPos[0]):defX,y0=lPos?Y(lPos[1]):defY;
-    const t1='ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A',t2=(fs.par>1?fs.par+'x ':'')+sv.nf+'#'+fs.cal+(sv.n?'+1#'+fs.cal+'(N)':'')+'+1#'+gnd(R.main)+'(T) AWG',t3='L plano = '+fmt(lp,1)+' m (calc. '+fs.len+' m)';
+    const t1='ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A',t2=(fs.par>1?fs.par+'x ':'')+sv.nf+'#'+fs.cal+(sv.n?'+1#'+fs.cal+'(N)':'')+'+1#'+(((s.ex.e&&s.ex.e.lines||{})[t.id]||{}).gnd||gnd(R.main))+'(T) AWG',t3='L plano = '+fmt(lp,1)+' m (calc. '+fs.len+' m)';
     const bw=Math.max(84,Math.ceil(Math.max(t1.length,t2.length,t3.length)*4.8)+10),bh=30,bx0=an==='middle'?x0-bw/2:x0-4,by0=y0-9;
     g('pl-fd-'+t.id,...segs,Tx(x0,y0,t1,'start'===an?'start':'middle',8),Tx(x0,y0+9,t2,an,8),Tx(x0,y0+18,t3,an,8));
     hsLbl.push({id:lKey,kind:'lbl',x:bx0,y:by0,w:bw,h:bh,ax:(x0-ox)/PU,ay:(y0-oy)/PU});
