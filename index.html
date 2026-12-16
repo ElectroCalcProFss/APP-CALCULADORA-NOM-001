@@ -1636,11 +1636,11 @@ function Tableros({s,dp,RS,TR,tb,setTb}){
 function Cuadro({s,dp,RS,TR,tb,setTb,setTab,trG}){
   tb=RS[tb]?tb:s.tabs[0].id;const CID=cids(s),[msg,setMsg]=useState('');
   const b=s.tabs.find(t=>t.id===tb),ctTxt=tabCatTxt(b,s),pl=boardPoles(s,RS,tb);
-  const R=RS[tb], bad=R.des>5, mx=Math.max(...R.ph.map(p=>R.P[p]),.001);
+  const R=RS[tb], bad=R.des>5, mx=Math.max(...R.ph.map(p=>R.P[p]),.001),fdPct=(+(s.datos&&s.datos.fdGlobal)>0&&+(s.datos&&s.datos.fdGlobal)<=100)?+s.datos.fdGlobal:100;
   const expCsv=()=>{
     const rows=[['CUADRO DE CARGAS - NOM-001-SEDE-2012','','','','','','','',''],
       ['Proyecto',s.proy.proyecto||'-','Tablero',bn(s.tabs,tb),'Equipo comercial',ctTxt||'-','Sistema',R.ll+'/'+R.ln+' V',''],
-      ['Demanda (kVA)',R.dem.toFixed(2),'I alimentador (A)',R.Ia.toFixed(1),'ITM Principal (A)',R.main,'Polos (ocup/sug)',pl.occ+'/'+pl.com,'Desbalance (%) '+R.des.toFixed(1)],
+      ['Conectada (kW/kVA)',R.instKW.toFixed(2)+' / '+R.inst.toFixed(2),'FD (%)',fdPct,'Demanda (kW/kVA)',R.demKW.toFixed(2)+' / '+R.dem.toFixed(2),'I alim. (A) '+R.Ia.toFixed(1),'ITM '+R.main+' A · Polos '+pl.occ+'/'+pl.com,'Desb. '+R.des.toFixed(1)+'%'],
       [],
       ['Circuito','Carga','Condición','Tipo','Fase','Valor','Unidad','kVA','I diseño (A)','Calibre','ITM (A)']];
     const exSimL=R.L.filter(l=>isExSim(l,d)),actL=R.L.filter(l=>!isExSim(l,d));
@@ -1678,7 +1678,7 @@ function Cuadro({s,dp,RS,TR,tb,setTb,setTab,trG}){
     </div>
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <${Stat} l="Carga instalada" v=${fmt(R.inst)} u="kVA" sub=${fmt(R.instKW)+' kW'+(R.existKW>0||R.futKW>0?' (N:'+fmt(R.nuevaKW,1)+' E:'+fmt(R.existKW,1)+' F:'+fmt(R.futKW,1)+')':'')}/>
-      <${Stat} l="Demanda máxima (Art. 220)" v=${fmt(R.dem)} u="kVA" sub=${R.inst?fmt(R.dem/R.inst*100,0)+' % de la instalada':'Sin cargas'}/>
+      <${Stat} l=${'Demanda máxima (FD '+fdPct+'%)'} v=${fmt(R.dem)} u="kVA" sub=${fmt(R.demKW)+' kW'+(R.inst?' · '+fmt(R.dem/R.inst*100,0)+' % de inst.':'')}/>
       <${Stat} l="Corriente del alimentador" v=${fmt(R.Ia,1)} u="A"/>
       <${Stat} l="Interruptor principal" v=${(R.f===3?'3P · ':R.ph.length===1?'1P · ':'2P · ')+R.main} u="A" sub="Art. 215-3 y 240-6"/></div>
     <div className=${cx(card,'p-4')}>
@@ -2015,7 +2015,8 @@ function drawCuadroBoard(g,s,RS,TR,b,idx,x0,y0,CID,aicFn){
   g(kP+'box',false,...lines);
   const tipoLbl=b.tipo==='TG'?'TABLERO GENERAL':'TABLERO DE DISTRIBUCION';
   g(kP+'tit',true,Tx(x0+10,y0+18,'CUADRO DE CARGAS '+(idx+1)+' · '+bn(s.tabs,b.id).toUpperCase()+' ('+tipoLbl+')','start',11.5));
-  const subTxt=(R.f===3?'3F-4H':R.ph.length===1?'1F-2H':'1F-3H')+' '+R.ll+'/'+R.ln+' V · Demanda max: '+fmt(R.dem)+' kVA · I alim: '+fmt(R.Ia,1)+' A · ITM ppal: '+(R.f===3?'3P':R.ph.length===1?'1P':'2P')+'-'+R.main+' A · Polos '+pl.occ+'/'+pl.com+(ctTxt?' · '+ctTxt:'');
+  const fdPct=(+(d&&d.fdGlobal)>0&&+(d&&d.fdGlobal)<=100)?+d.fdGlobal:100;
+  const subTxt=(R.f===3?'3F-4H':R.ph.length===1?'1F-2H':'1F-3H')+' '+R.ll+'/'+R.ln+' V · Conectada: '+fmt(R.instKW,1)+' kW · FD '+fdPct+'% · Demanda: '+fmt(R.demKW,1)+' kW / '+fmt(R.dem)+' kVA · I alim: '+fmt(R.Ia,1)+' A · ITM ppal: '+(R.f===3?'3P':R.ph.length===1?'1P':'2P')+'-'+R.main+' A · Polos '+pl.occ+'/'+pl.com;
   g(kP+'sub',true,Tx(x0+10,y0+hTit+14,subTxt.slice(0,155),'start',9));
   cx=x0;
   const hTexts=[];
@@ -2027,7 +2028,7 @@ function drawCuadroBoard(g,s,RS,TR,b,idx,x0,y0,CID,aicFn){
     g(kP+'r'+ri,true,...rt);
   });
   const totCols=[CC_COLS[0][1],CC_COLS[1][1],CC_COLS[2][1]+CC_COLS[3][1]+CC_COLS[4][1]+CC_COLS[5][1],CC_COLS[6][1],CC_COLS[7][1],CC_COLS[8][1],CC_COLS[9][1],CC_COLS[10][1]+CC_COLS[11][1],CC_COLS[12][1]+CC_COLS[13][1]+CC_COLS[14][1]+CC_COLS[15][1]+CC_COLS[16][1]];
-  const totVals=['TOTAL',R.L.length+' ctos.','CARGA CONECTADA TOTAL: '+fmt(R.instKW,2)+' kW / '+fmt(R.inst,2)+' kVA',R.ph.includes('A')?fmt(R.P.A,2):'-',R.ph.includes('B')?fmt(R.P.B,2):'-',R.ph.includes('C')?fmt(R.P.C,2):'-',fmt(R.instKW,2)+' / '+fmt(R.inst,2),'Desb. '+fmt(R.des,1)+' %',R.des<=5?'Cumple <= 5%':'Revisar > 5%'];
+  const totVals=['TOTAL',R.L.length+' ctos.','CONECTADA: '+fmt(R.instKW,2)+' kW · DEM. (FD '+fdPct+'%): '+fmt(R.demKW,2)+' kW / '+fmt(R.dem,2)+' kVA',R.ph.includes('A')?fmt(R.P.A,2):'-',R.ph.includes('B')?fmt(R.P.B,2):'-',R.ph.includes('C')?fmt(R.P.C,2):'-',fmt(R.instKW,2)+' / '+fmt(R.inst,2),'Desb. '+fmt(R.des,1)+' %',R.des<=5?'Cumple <= 5%':'Revisar > 5%'];
   cx=x0;const tt=[];
   totVals.forEach((v,i)=>{const al=i===2||i===8?'start':'middle',txX=al==='start'?cx+6:cx+totCols[i]/2;tt.push(Tx(txX,yTot+15,v,al,8.5));cx+=totCols[i]});
   g(kP+'ft',true,...tt);
@@ -2070,7 +2071,8 @@ function build(s,RS,TR,showCC=true){
     tab:(x,y)=>[Re(x-18,y-10,36,20),Ln(x-18,y-4,x+18,y-4,3)],bar:(x,y)=>[Ln(x-20,y,x+20,y,4)],mot:(x,y)=>[Ci(x,y,12),Tx(x,y+4.5,'M','middle',13)],lum:(x,y)=>[Ci(x,y,11),Ln(x-7.7,y-7.7,x+7.7,y+7.7),Ln(x-7.7,y+7.7,x+7.7,y-7.7)],con:(x,y)=>[Ci(x,y,11),Ln(x-11,y,x+11,y)],arr:(x,y)=>[Re(x-15,y-9,30,18)],otr:(x,y)=>[Re(x-16,y-9,32,18)]};
   const SIM=[[SY.cfe,'Acometida / suministro CFE'],sinT?[SY.med,'Medidor (base socket)']:[SY.trf,'Transformador tipo '+s.tr.sub.toLowerCase()],(hasMedBT||hasMedMT)&&[SY.med,'Medidor kWh / Base CFE ('+(hasMedMT?'MT':'BT')+')'],[SY.itm,'Interruptor termomagnético (ITM)'],difAny&&[SY.dif,'Interruptor diferencial (ID)'],[SY.tab,'Tablero / centro de carga'],[SY.bar,'Barra de distribución'],hasM&&[SY.mot,'Motor / bomba / compresor'],hasM&&[SY.arr,'Arrancador / VFD'],s.cargas.some(l=>l.tipo==='alumbrado'||l.tipo==='alumbrado y contactos')&&[SY.lum,'Luminaria'],s.cargas.some(l=>l.tipo==='contactos'||l.tipo==='alumbrado y contactos')&&[SY.con,'Contacto'],hasTT&&[SY.trf,'Transformador seco (carga)'],hasOt&&[SY.otr,'Otra carga']].filter(Boolean);
   const ABR=[[null,'ITM 3P-60 A / 18 kA: polos - In / cap. interruptiva (AIC)'],difAny&&[null,'ID: diferencial (sensibilidad, clase y retardo)'],[null,'Fase / Neutro / Tierra: conductores y calibre AWG'],[null,'Cu / Al: material; °C = temp. de aislamiento'],[null,'EMT / PVC: tubería en mm (pulg.); L = longitud'],[null,'dV: caída de tensión en % (límite 3 % deriv.)'],[null,'Dem.: demanda del tablero en kVA'],ic&&[null,'Icc 3F: cortocircuito trifásico en kA'],hasM&&[null,'ARR. / VFD: tipo de arrancador'+(hasVfd?' o variador':'')],[null,'M-n / C-n'+(hasTT?' / T-n':'')+': clave de motor / carga'+(hasTT?' / t. seco':'')]].filter(Boolean);
-  const rows=[['PROYECTO',s.proy.proyecto||'-'],['CLIENTE',s.proy.cliente||'-'],['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],['SUPERFICIE UTIL',sup?sup+' m2 · '+fmt(kwC*1000/sup,1)+' W/m2':'-'],['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'+(kwE>0||kwF>0?' (N:'+fmt(kwN,1)+' E:'+fmt(kwE,1)+' F:'+fmt(kwF,1)+')':'')],['SISTEMA',d.tension],['FECHA / NORMA',(s.proy.fecha||'-')+' · NOM-001-SEDE-2012']];
+  const fdPctU=(+(d&&d.fdGlobal)>0&&+(d&&d.fdGlobal)<=100)?+d.fdGlobal:100;
+  const rows=[['PROYECTO',s.proy.proyecto||'-'],['CLIENTE',s.proy.cliente||'-'],['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],['SUPERFICIE UTIL',sup?sup+' m2 · '+fmt(kwC*1000/sup,1)+' W/m2':'-'],['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'+(kwE>0||kwF>0?' (N:'+fmt(kwN,1)+' E:'+fmt(kwE,1)+' F:'+fmt(kwF,1)+')':'')],['DEMANDA (FD '+fdPctU+'%)',fmt(kwD)+' kW / '+fmt(kvaD)+' kVA'],['SISTEMA',d.tension],['FECHA / NORMA',(s.proy.fecha||'-')+' · NOM-001-SEDE-2012']];
   const w1=560,w2=460,w3=480,stripW=w1+16+w2+16+w3,simRows=Math.ceil(SIM.length/2),h1=28+simRows*34,h2=28+ABR.length*23,h3=28+rows.length*25,stripH=Math.max(h1,h2,h3);
   const diagR=Math.max(xs-80,820),cx=Math.max((x00+diagR)/2,fvOn?660:460);
   const fy0=216+dyM,Y0=(fvOn?420:380)+dyM+(tgCC_h?tgCC_h+56:0);
