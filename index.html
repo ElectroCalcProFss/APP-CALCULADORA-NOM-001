@@ -2200,8 +2200,8 @@ function build(s,RS,TR,showCC=true){
     }
     g('itm',false,...brk(cx,172+dyM),Ln(cx,198+dyM,cx,fy0));
     const gp=prL(s.tr.pr);g('l-itm',true,Tx(cx+16,182+dyM,'ITM general '+pg+'-'+TR.pS+' A / '+aicOf('N0',TR.pS)+' kA','start',11.5),Tx(cx+16,195+dyM,gp[0],'start',10),Tx(cx+16,207+dyM,gp[1],'start',10));
-    {const trFd=feederSpec(ex.e,'__TR__:main',TR.pS,5,+d.temp||30),trFp=(ex.e.lines||{})['__TR__:main']||{},trGn=trFp.gnd||gnd(TR.pS),trPar=trFd.par>1?trFd.par+'x':'',trCn=feederCanal(trFp,trFd,f3?3:2,f3?1:1,trGn),trRow=CT.find(q=>q[0]===trFd.cal)||CT[0],trIa=TR.dem*1000/((f3?Math.sqrt(3):1)*sy0.ll),trDr=(f3?Math.sqrt(3):2)*trIa*trRow[7]*trFd.len/1000/trFd.par/sy0.ll*100;
-      g('l-tr-out',true,Tx(cx+16,225+dyM,'Salida TR: '+trPar+(f3?3:2)+'#'+trFd.cal+' AWG · Cu '+trFd.ais+' '+trFd.tLim+'C ('+fmt(MM2[trFd.cal]*trFd.par,1)+' mm2)','start',10.5),Tx(cx+16,238+dyM,'Neutro: '+(f3?trPar+'1#'+trFd.cal+' AWG':'-')+' · Tierra: '+(trFd.par>1?trFd.par+'x':'')+'1#'+trGn+' AWG','start',10.5),Tx(cx+16,251+dyM,trCn.txt+' · L = '+trFd.len+' m','start',10.5),Tx(cx+16,264+dyM,'dV = '+fmt(trDr,2)+' % · I = '+fmt(trIa,1)+' A · Amp. = '+fmt(trFd.amp,0)+' A','start',10.5));}
+    {const trFd=feederSpec(ex.e,'__TR__:main',TR.pS,5,+d.temp||30),trFp=(ex.e.lines||{})['__TR__:main']||{},trGn=trFp.gnd||gnd(TR.pS),trCn=feederCanal(trFp,trFd,f3?3:2,f3?1:1,trGn),trRow=CT.find(q=>q[0]===trFd.cal)||CT[0],trIa=TR.dem*1000/((f3?Math.sqrt(3):1)*sy0.ll),trDr=(f3?Math.sqrt(3):2)*trIa*trRow[7]*trFd.len/1000/trFd.par/sy0.ll*100,hTr=c=>(trFd.par>1?trFd.par+' hilos':'1 hilo')+' #'+c+' AWG';
+      g('l-tr-out',true,Tx(cx+16,222+dyM,'Salida TR · Fases: '+hTr(trFd.cal)+' por fase · Cu '+trFd.ais+' '+trFd.tLim+'C · '+fmt(MM2[trFd.cal]*trFd.par,1)+' mm2','start',10.5),Tx(cx+16,234.5+dyM,'Neutro: '+(f3?hTr(trFd.cal):'-'),'start',10.5),Tx(cx+16,247+dyM,'Puesta a tierra: '+hTr(trGn),'start',10.5),Tx(cx+16,259.5+dyM,trCn.txt+' · L = '+trFd.len+' m','start',10.5),Tx(cx+16,272+dyM,'dV = '+fmt(trDr,2)+' % '+(trDr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(cx+16,284.5+dyM,'I alim = '+fmt(trIa,1)+' A · Amp. = '+fmt(trFd.amp,0)+' A','start',10.5));}
   }else{
     g('med',false,Ci(cx,110,14),Tx(cx,114,'kWh','middle',9.5),Ln(cx,124,cx,fy0));
     g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',11.5),Tx(cx+24,119,'Sin transformador propio: servicio en baja tension','start',10.5));
@@ -2228,9 +2228,9 @@ function build(s,RS,TR,showCC=true){
       }
       if(!isDir&&b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-28,y0-54,16,11),Tx(bx-20,y0-45.5,'ID','middle',7.5));
       if(src)g(id+'-src',true,Tx(x0+w-42,y0-69,src,'end',11.5));
-      if(fd){const sy2=bsys(T,s.cargas,d,s.subs)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),fp=(ex.e.lines||{})[id]||{},gn=fp.gnd||gnd(protF),par=fd.par>1?fd.par+'x':'';
+      if(fd){const sy2=bsys(T,s.cargas,d,s.subs)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),fp=(ex.e.lines||{})[id]||{},gn=fp.gnd||gnd(protF),hFd=c=>(fd.par>1?fd.par+' hilos':'1 hilo')+' #'+c+' AWG';
         const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
-        g(id+'-fc',true,Tx(bx+10,fy+14,'Fase: '+par+svc.nf+'#'+fd.cal+' AWG · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',10.5),Tx(bx+10,fy+26.5,'Neutro: '+(svc.n?par+'1#'+fd.cal+' AWG':'-'),'start',10.5),Tx(bx+10,fy+39,'Puesta a tierra: '+(fd.par>1?fd.par+'x':'')+'1#'+gn+' AWG','start',10.5),Tx(bx+10,fy+51.5,cn.txt+' · L = '+fd.len+' m','start',10.5),Tx(bx+10,fy+64,'dV = '+fmt(dr,2)+' % '+(dr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(bx+10,fy+76.5,'I alim = '+fmt(R.Ia,1)+' A · Amp. = '+fmt(fd.amp,0)+' A','start',10.5))}
+        g(id+'-fc',true,Tx(bx+10,fy+14,'Fases: '+hFd(fd.cal)+' por fase · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',10.5),Tx(bx+10,fy+26.5,'Neutro: '+(svc.n?hFd(fd.cal):'-'),'start',10.5),Tx(bx+10,fy+39,'Puesta a tierra: '+hFd(gn),'start',10.5),Tx(bx+10,fy+51.5,cn.txt+' · L = '+fd.len+' m','start',10.5),Tx(bx+10,fy+64,'dV = '+fmt(dr,2)+' % '+(dr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(bx+10,fy+76.5,'I alim = '+fmt(R.Ia,1)+' A · Amp. = '+fmt(fd.amp,0)+' A','start',10.5))}
       const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
       g(id+'-n',true,Tx(x0+6,y0-12,'Dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',12.5));
       if(sinT&&b.from==='main')g(id+'-cc',true,Tx(x0+6,y0-27,'Centro de carga '+polos+' polos · barras '+busA+' A','start',11));
@@ -2323,8 +2323,8 @@ function build(s,RS,TR,showCC=true){
       g('sub-'+sb.id+'-ltrf',true,Tx(scx+26,96+dyMT,sb.id+' · '+(sb.nombre||'Subestación')+' '+sbTR.sel+' kVA'+(sbTR.Kt>1?' K-'+sbTR.Kt:''),'start',12),Tx(scx+26,109+dyMT,Number(+d.kv*1000).toLocaleString('es-MX')+' V - '+sbNom,'start',11),Tx(scx+26,122+dyMT,sbF3?'Delta - Estrella aterrizada':'Monofasico, secundario aterrizado','start',11),Tx(scx+26,135+dyMT,'Z = '+sbTR.Z+' %','start',11));
       g('sub-'+sb.id+'-itm',false,...brk(scx,172+dyM),Ln(scx,198+dyM,scx,fy0));
       g('sub-'+sb.id+'-litm',true,Tx(scx+16,182+dyM,'ITM general '+sbPg+'-'+sbTR.pS+' A','start',11.5));
-      {const sFd=feederSpec(ex.e,'__TR__:SE:'+sb.id,sbTR.pS,5,+d.temp||30),sFp=(ex.e.lines||{})['__TR__:SE:'+sb.id]||{},sGn=sFp.gnd||gnd(sbTR.pS),sPar=sFd.par>1?sFd.par+'x':'',sCn=feederCanal(sFp,sFd,sbF3?3:2,sbF3?1:1,sGn),sRow=CT.find(q=>q[0]===sFd.cal)||CT[0],sIa=sbTR.dem*1000/((sbF3?Math.sqrt(3):1)*sbSy.ll),sDr=(sbF3?Math.sqrt(3):2)*sIa*sRow[7]*sFd.len/1000/sFd.par/sbSy.ll*100;
-        g('sub-'+sb.id+'-lout',true,Tx(scx+16,225+dyM,'Salida TR: '+sPar+(sbF3?3:2)+'#'+sFd.cal+' AWG · Cu '+sFd.ais+' '+sFd.tLim+'C ('+fmt(MM2[sFd.cal]*sFd.par,1)+' mm2)','start',10.5),Tx(scx+16,238+dyM,'Neutro: '+(sbF3?sPar+'1#'+sFd.cal+' AWG':'-')+' · Tierra: '+(sFd.par>1?sFd.par+'x':'')+'1#'+sGn+' AWG','start',10.5),Tx(scx+16,251+dyM,sCn.txt+' · L = '+sFd.len+' m','start',10.5),Tx(scx+16,264+dyM,'dV = '+fmt(sDr,2)+' % · I = '+fmt(sIa,1)+' A · Amp. = '+fmt(sFd.amp,0)+' A','start',10.5));}
+      {const sFd=feederSpec(ex.e,'__TR__:SE:'+sb.id,sbTR.pS,5,+d.temp||30),sFp=(ex.e.lines||{})['__TR__:SE:'+sb.id]||{},sGn=sFp.gnd||gnd(sbTR.pS),sCn=feederCanal(sFp,sFd,sbF3?3:2,sbF3?1:1,sGn),sRow=CT.find(q=>q[0]===sFd.cal)||CT[0],sIa=sbTR.dem*1000/((sbF3?Math.sqrt(3):1)*sbSy.ll),sDr=(sbF3?Math.sqrt(3):2)*sIa*sRow[7]*sFd.len/1000/sFd.par/sbSy.ll*100,hSub=c=>(sFd.par>1?sFd.par+' hilos':'1 hilo')+' #'+c+' AWG';
+        g('sub-'+sb.id+'-lout',true,Tx(scx+16,222+dyM,'Salida TR · Fases: '+hSub(sFd.cal)+' por fase · Cu '+sFd.ais+' '+sFd.tLim+'C · '+fmt(MM2[sFd.cal]*sFd.par,1)+' mm2','start',10.5),Tx(scx+16,234.5+dyM,'Neutro: '+(sbF3?hSub(sFd.cal):'-'),'start',10.5),Tx(scx+16,247+dyM,'Puesta a tierra: '+hSub(sGn),'start',10.5),Tx(scx+16,259.5+dyM,sCn.txt+' · L = '+sFd.len+' m','start',10.5),Tx(scx+16,272+dyM,'dV = '+fmt(sDr,2)+' % '+(sDr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(scx+16,284.5+dyM,'I alim = '+fmt(sIa,1)+' A · Amp. = '+fmt(sFd.amp,0)+' A','start',10.5));}
       g('sub-'+sb.id+'-dist',false,Ln(Math.min(sbBxs[0],scx),fy0,Math.max(sbBxs[sbBxs.length-1],scx),fy0,2));
     });
     g('mt-bus',false,Ln(Math.min(...subCxs),mtY,Math.max(...subCxs),mtY,2));
@@ -2346,6 +2346,7 @@ function build(s,RS,TR,showCC=true){
   rows.forEach((r,i)=>{g('caj-r'+i,false,Ln(lx3,ty0+28+(i+1)*25,lx3+w3,ty0+28+(i+1)*25));g('caj-t'+i,true,Tx(lx3+10,ty0+28+i*25+16.5,r[0],'start',10),Tx(lx3+156,ty0+28+i*25+16.5,String(r[1]).slice(0,52),'start',11))});
   const blks=[...ccBlks,{id:'blk-sim',n:'Simbología',x:lx1,y:ty0,w:w1,h:stripH},{id:'blk-abr',n:'Nomenclatura',x:lx2,y:ty0,w:w2,h:stripH},{id:'blk-dat',n:'Datos generales',x:lx3,y:ty0,w:w3,h:stripH}];
   let H=ty0+stripH+36;
+  if(s.proy&&s.proy.logo&&s.proy.logo.d){const[lw,lh]=fitLogo(s.proy.logo,150,44);g('uni-logo',false,Im(W-40-lw,14,lw,lh,s.proy.logo.d));}
   if(ex.m&&ex.m.locImg){
     const lsz=+(ex.m.locSz||1),wLoc=Math.round(380*lsz),hLoc=Math.round(stripH*lsz);
     const lxLoc=lx1>=wLoc+76?lx1-wLoc-16:60,tyLoc=lx1>=wLoc+76?ty0:52;
@@ -2750,12 +2751,13 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     ['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],
     ['FECHA / ESCALA',(s.proy.fecha||'-')+' · S/E (ACOTACIONES EN METROS)']
   ];
-  const cRH=Math.floor((ch-28)/pRows.length);
-  const cL=[Re(dx,cy,dw,ch),Ln(dx,cy+28,dx+dw,cy+28),Ln(dx+145,cy+28,dx+145,cy+ch)];
-  pRows.forEach((_,i)=>{if(i<pRows.length-1)cL.push(Ln(dx,cy+28+(i+1)*cRH,dx+dw,cy+28+(i+1)*cRH))});
+  const hasLg=!!(s.proy&&s.proy.logo&&s.proy.logo.d),hdrH=hasLg?46:28,cRH=Math.floor((ch-hdrH)/pRows.length);
+  const cL=[Re(dx,cy,dw,ch),Ln(dx,cy+hdrH,dx+dw,cy+hdrH),Ln(dx+145,cy+hdrH,dx+145,cy+ch)];
+  pRows.forEach((_,i)=>{if(i<pRows.length-1)cL.push(Ln(dx,cy+hdrH+(i+1)*cRH,dx+dw,cy+hdrH+(i+1)*cRH))});
   g('sub-caj-p',false,...cL);
-  g('sub-txt-ph',true,Tx(dx+10,cy+19,'DATOS DEL PROYECTO','start',11));
-  pRows.forEach((r,i)=>g('sub-txt-p'+i,true,Tx(dx+8,cy+28+i*cRH+17,r[0],'start',8.5),Tx(dx+152,cy+28+i*cRH+17,String(r[1]).slice(0,46),'start',9.5)));
+  g('sub-txt-ph',true,Tx(dx+10,cy+(hdrH/2)+4,'DATOS DEL PROYECTO','start',11));
+  if(hasLg){const[lw,lh]=fitLogo(s.proy.logo,140,38);g('sub-logo',false,Im(dx+dw-lw-10,cy+(hdrH-lh)/2,lw,lh,s.proy.logo.d));}
+  pRows.forEach((r,i)=>g('sub-txt-p'+i,true,Tx(dx+8,cy+hdrH+i*cRH+17,r[0],'start',8.5),Tx(dx+152,cy+hdrH+i*cRH+17,String(r[1]).slice(0,46),'start',9.5)));
   return{G,W,H};
 }
 function buildCorteSub(s,RS,TR,cfg){
@@ -4828,6 +4830,7 @@ function planG(s,RS,TR,ex,tmp){
   });
   const cx0=X(L)-250,cy0=Y(A)+62;
   g('caj-pl',Re(cx0,cy0,250,64),Tx(cx0+8,cy0+16,'Proyecto: '+(s.proy.proyecto||'-'),'start',9),Tx(cx0+8,cy0+30,'Cliente: '+(s.proy.cliente||'-'),'start',9),Tx(cx0+8,cy0+44,'Superficie: '+fmt(L*A,0)+' m2 · '+fmt(L,1)+' x '+fmt(A,1)+' m','start',9),Tx(cx0+8,cy0+58,'Plano de planta · NOM-001-SEDE-2012','start',8));
+  if(s.proy&&s.proy.logo&&s.proy.logo.d){const[lw,lh]=fitLogo(s.proy.logo,92,54);g('pl-logo',Re(cx0-110,cy0,104,64),Im(cx0-110+(104-lw)/2,cy0+(64-lh)/2,lw,lh,s.proy.logo.d));}
   return{G,hs:hs.concat(hsLbl),fd,cd,pos,ox,oy,W:Math.max(X(L)+170,1000),H:Y(A)+150};
 }
 function PlanoPlanta({s,RS,TR,ex,dp,trG,ov}){
