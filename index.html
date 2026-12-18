@@ -2349,35 +2349,83 @@ function build(s,RS,TR,showCC=true){
     g('mt-bus',false,Ln(Math.min(...subCxs),mtY,Math.max(...subCxs),mtY,2));
   }
   if(fvOn){const F=fvInfo(s,RS,TR);fvUni(g,F,s,40,Y0-(F.V.isAis?430:340));if(!F.V.isAis){const bp=pos.find(q=>q.t.id===F.bd.id)||pos[0];g('fv-bus',false,Ln(80,Y0,(bp?bp.x0:x00),Y0,4))}}
-  /* Pie de plano abajo a la derecha: Simbología (2 cols), Nomenclatura y Datos Generales (alineados a la misma altura) */
-  const ty0=maxY+36,lx1=Math.max(60,diagR-stripW),lx2=lx1+w1+16,lx3=lx2+w2+16;
-  const spr=[Re(lx1,ty0,w1,stripH),Ln(lx1,ty0+28,lx1+w1,ty0+28),Ln(lx1+w1/2,ty0+28,lx1+w1/2,ty0+stripH),Ln(lx1+56,ty0+28,lx1+56,ty0+stripH),Ln(lx1+w1/2+56,ty0+28,lx1+w1/2+56,ty0+stripH)];
-  for(let r=1;r<simRows;r++)spr.push(Ln(lx1,ty0+28+r*34,lx1+w1,ty0+28+r*34));
-  SIM.forEach((it,idx)=>{const col=idx>=simRows?1:0,row=idx%simRows,bx=lx1+col*(w1/2),by=ty0+28+row*34;
-    g('lgs1_'+idx+'_0',false,...it[0](bx+28,by+17));g('lgt1_'+idx+'_0',true,Tx(bx+64,by+21,it[1],'start',11))});
-  g('caj-lgb1',false,...spr);g('lgh',true,Tx(lx1+10,ty0+19,'SIMBOLOGÍA (NMX-J-136-ANCE / NOM-001)','start',12.5));
-  const apr=[Re(lx2,ty0,w2,stripH),Ln(lx2,ty0+28,lx2+w2,ty0+28)];
-  ABR.forEach((it,ri)=>{if(ri<ABR.length-1)apr.push(Ln(lx2,ty0+28+(ri+1)*23,lx2+w2,ty0+28+(ri+1)*23));
-    g('lgt2_'+ri+'_0',true,Tx(lx2+10,ty0+28+ri*23+15.5,it[1],'start',10.5))});
-  g('caj-lgb2',false,...apr);g('lgh2',true,Tx(lx2+10,ty0+19,'NOMENCLATURA Y ABREVIATURAS','start',12.5));
-  g('caj-box',false,Re(lx3,ty0,w3,stripH),Ln(lx3,ty0+28,lx3+w3,ty0+28),Ln(lx3+148,ty0+28,lx3+148,ty0+stripH));
-  g('caj-h',true,Tx(lx3+10,ty0+19,'DATOS GENERALES DEL PROYECTO','start',12.5));
-  rows.forEach((r,i)=>{g('caj-r'+i,false,Ln(lx3,ty0+28+(i+1)*25,lx3+w3,ty0+28+(i+1)*25));g('caj-t'+i,true,Tx(lx3+10,ty0+28+i*25+16.5,r[0],'start',10),Tx(lx3+156,ty0+28+i*25+16.5,String(r[1]).slice(0,52),'start',11))});
-  const blks=[...ccBlks,{id:'blk-sim',n:'Simbología',x:lx1,y:ty0,w:w1,h:stripH},{id:'blk-abr',n:'Nomenclatura',x:lx2,y:ty0,w:w2,h:stripH},{id:'blk-dat',n:'Datos generales',x:lx3,y:ty0,w:w3,h:stripH}];
-  let H=ty0+stripH+36;
-  if(s.proy&&s.proy.logo&&s.proy.logo.d){const[lw,lh]=fitLogo(s.proy.logo,150,44);g('uni-logo',false,Im(W-40-lw,14,lw,lh,s.proy.logo.d));}
-  if(ex.m&&ex.m.locImg){
-    const lsz=+(ex.m.locSz||1),wLoc=Math.round(380*lsz),hLoc=Math.round(stripH*lsz);
-    const lxLoc=lx1>=wLoc+76?lx1-wLoc-16:60,tyLoc=lx1>=wLoc+76?ty0:52;
-    const [iw,ih]=fitLogo({w:ex.m.locW||16,h:ex.m.locH||10},wLoc-10,hLoc-36);
-    g('caj-loc',false,Re(lxLoc,tyLoc,wLoc,hLoc),Ln(lxLoc,tyLoc+28,lxLoc+wLoc,tyLoc+28));
-    g('loc-h',true,Tx(lxLoc+10,tyLoc+19,'CROQUIS DE LOCALIZACIÓN','start',12.5));
-    g('loc-img',false,Im(lxLoc+(wLoc-iw)/2,tyLoc+32+(hLoc-36-ih)/2,iw,ih,ex.m.locImg));
-    blks.push({id:'blk-loc',n:'Croquis de localización',x:lxLoc,y:tyLoc,w:wLoc,h:hLoc});
-    H=Math.max(H,tyLoc+hLoc+36);
+  /* Lámina profesional estilo DU-001: marco doble perimetral + solapa vertical derecha */
+  const solW=460,sx=diagR+46,W0=sx+solW+28,slx=sx+2,slR=sx+solW;
+  let syS=26;
+  const solBox=(k,title,h)=>{g(k+'-box',false,Re(slx,syS,solW-2,h),Ln(slx,syS+24,slR,syS+24));g(k+'-hdr',true,Tx(slx+10,syS+16,title,'start',10.5));const yIn=syS+24;syS+=h+10;return yIn;};
+  /* 1. Logo de la empresa arriba en la solapa */
+  if(s.proy&&s.proy.logo&&s.proy.logo.d){
+    const[lw,lh]=fitLogo(s.proy.logo,solW-24,58);
+    g('uni-logo',false,Re(slx,syS,solW-2,68),Im(slx+(solW-2-lw)/2,syS+(68-lh)/2,lw,lh,s.proy.logo.d));
+    syS+=78;
   }
-  g('firma',true,Tx(60,H-14,'Ing. '+(s.proy.ing||'________')+' · Cédula prof. '+(s.proy.ced||'________')+' · Cliente: '+(s.proy.cliente||'________'),'start',13));
-  return{G,W,H,blks};
+  /* 2. Simbología (2 columnas compactas) */
+  const sRowH=28,sRows=Math.ceil(SIM.length/2),ySim=solBox('caj-sim','SIMBOLOGÍA (NMX-J-136-ANCE / NOM-001)',24+sRows*sRowH+6);
+  SIM.forEach((it,idx)=>{const col=idx>=sRows?1:0,rw=idx%sRows,bx=slx+col*((solW-2)/2),by=ySim+rw*sRowH;
+    g('lgs1_'+idx+'_0',false,...it[0](bx+22,by+15));g('lgt1_'+idx+'_0',true,Tx(bx+48,by+19,String(it[1]).slice(0,26),'start',9));});
+  /* 3. Coordenadas / Croquis de localización + Norte */
+  const hasLoc=!!(ex.m&&ex.m.locImg),locH=hasLoc?210:120;
+  const yLoc=solBox('caj-loc','COORDENADAS / LOCALIZACIÓN',24+locH);
+  const nw=76,imgW=solW-nw-18;
+  if(hasLoc){
+    const[iw,ih]=fitLogo({w:ex.m.locW||16,h:ex.m.locH||10},imgW,locH-14);
+    g('loc-img',false,Im(slx+6+(imgW-iw)/2,yLoc+(locH-ih)/2,iw,ih,ex.m.locImg));
+  }else{
+    const lat=(ex.f&&ex.f.lat)||'',lon=(ex.f&&ex.f.lon)||'';
+    g('loc-txt',true,Tx(slx+10,yLoc+26,lat&&lon?('Lat: '+lat+'  Lon: '+lon):'Sin imagen de ubicación','start',9),Tx(slx+10,yLoc+42,'Pega captura en "+ Ubicación / Mapa"','start',8.2));
+  }
+  const ncx=slR-nw/2,ncy=yLoc+locH/2+6;
+  g('loc-norte',false,Ci(ncx,ncy,22),Ln(ncx,ncy+20,ncx,ncy-22,1.6),Ln(ncx,ncy-22,ncx-7,ncy-6,1.6),Ln(ncx,ncy-22,ncx+7,ncy-6,1.6),Ln(ncx-20,ncy,ncx+20,ncy,0.8));
+  g('loc-nt',true,Tx(ncx,ncy-27,'N','middle',11));
+  /* 4. Relación de materiales */
+  const matItems=[
+    sinT?'- Medidor y base socket CFE':('- Transformador tipo '+s.tr.sub.toLowerCase()+' '+TR.sel+' kVA'),
+    ...(sinT?[]:['- Apartarrayos óxido de zinc y CCF en MT','- Equipo de medición CFE (GWH00-11)']),
+    '- Cable Cu THW-LS / THHW diferentes calibres',
+    '- Interruptores termomagnéticos (ITM) según carga',
+    '- Gabinetes metálicos y tableros de distribución',
+    '- Tubería conduit EMT / PVC C40 / Charola',
+    '- Sistema de puesta a tierra (Copperweld)'
+  ];
+  const yMat=solBox('caj-mat','RELACIÓN DE MATERIALES',24+matItems.length*15+10);
+  matItems.forEach((t,i)=>g('mat-t'+i,true,Tx(slx+10,yMat+15+i*15,t,'start',8.8)));
+  /* 5. Notas generales y nomenclatura */
+  const notaItems=[
+    '- Todo el material y equipo deberá ser nuevo y certificado NOM/ANCE.',
+    '- Cumplir con NOM-001-SEDE-2012 vigente.',
+    '- Código de colores: Fases (N/R/A), Neutro (Blanco), Tierra (Verde/Desn.).',
+    '- Caída máx.: 2 % en alimentador, 3 % en derivado, 5 % total.',
+    '- Verificar capacidad interruptiva (AIC) vs Icc en cada tablero.',
+    ...ABR.slice(0,6).map(a=>'- '+a[1])
+  ];
+  const yNot=solBox('caj-not','NOTAS GENERALES Y NOMENCLATURA',24+notaItems.length*14+10);
+  notaItems.forEach((t,i)=>g('not-t'+i,true,Tx(slx+10,yNot+14+i*14,String(t).slice(0,72),'start',8)));
+  /* 6. Cajetín del proyecto (abajo en la solapa, estilo DU-001) */
+  const cajRows=[
+    ['PROPIETARIO / CLIENTE',s.proy.cliente||'-'],
+    ['PROYECTO',s.proy.proyecto||'-'],
+    ['CLAVE / PLANO','DU-001'],
+    ['UBICACIÓN',s.proy.domicilio||d.ciudad||'-'],
+    ['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'+(kwE>0||kwF>0?' (N:'+fmt(kwN,1)+' E:'+fmt(kwE,1)+' F:'+fmt(kwF,1)+')':'')],
+    ['DEMANDA (FD '+fdPctU+'%)',fmt(kwD)+' kW / '+fmt(kvaD)+' kVA'],
+    ['SISTEMA',d.tension],
+    ['CONTIENE','DIAGRAMA UNIFILAR'],
+    ['ING. RESPONSABLE',(s.proy.ing||'-')+(s.proy.ced?' · CED. '+s.proy.ced:'')],
+    ['CONTACTO / FECHA',(s.proy.icontacto||'-')+' · '+(s.proy.fecha||'-')],
+    ['FIRMA DEL INGENIERO','____________________________________']
+  ];
+  const cajRowH=26,cajH=24+cajRows.length*cajRowH;
+  const H=Math.max(maxY+48,syS+cajH+28);
+  const cajY=H-26-cajH;
+  const cajPrims=[Re(slx,cajY,solW-2,cajH),Ln(slx,cajY+24,slR,cajY+24),Ln(slx+138,cajY+24,slx+138,cajY+cajH)];
+  cajRows.forEach((_,i)=>{if(i<cajRows.length-1)cajPrims.push(Ln(slx,cajY+24+(i+1)*cajRowH,slR,cajY+24+(i+1)*cajRowH));});
+  g('caj-box',false,...cajPrims);
+  g('caj-h',true,Tx(slx+10,cajY+16,'DATOS GENERALES DEL PROYECTO','start',10.5));
+  cajRows.forEach((r,i)=>g('caj-t'+i,true,Tx(slx+8,cajY+24+i*cajRowH+16.5,r[0],'start',8.2),Tx(slx+145,cajY+24+i*cajRowH+16.5,String(r[1]).slice(0,48),'start',9)));
+  /* Marco doble perimetral + línea divisoria solapa */
+  g('uni-marco',false,Re(12,12,W0-24,H-24),Re(20,20,W0-40,H-40),Ln(sx-8,20,sx-8,H-20,1.5));
+  const blks=[...ccBlks];
+  return{G,W:W0,H,blks};
 }
 const blkOf=k=>{const mc=k.match(/^cc__(.+?)__/);if(mc)return 'blk-cc-'+mc[1];return k==='caj-lgb1'||k==='lgh'||/^lg[st]1_/.test(k)?'blk-sim':k==='caj-lgb2'||k==='lgh2'||/^lgt2_/.test(k)?'blk-abr':k==='caj-box'||k==='caj-h'||/^caj-[rt]\d+$/.test(k)?'blk-dat':k==='caj-loc'||k==='loc-h'||k==='loc-img'?'blk-loc':null};
 const fin=(G,ov)=>G.concat((ov.extra||[]).map(e=>({k:e.k,ed:true,prims:[Tx(e.x,e.y,e.txt,'start',11)]}))).filter(g=>!(ov.o[g.k]&&ov.o[g.k].h)).map(g=>{const o=ov.o[g.k]||{},bk=blkOf(g.k),bo=(bk&&ov.o[bk])||{},dx=(o.dx||0)+(bo.dx||0),dy=(o.dy||0)+(bo.dy||0);
