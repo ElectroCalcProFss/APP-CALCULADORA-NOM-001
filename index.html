@@ -2353,12 +2353,8 @@ function build(s,RS,TR,showCC=true){
   const solW=460,sx=diagR+46,W0=sx+solW+28,slx=sx+2,slR=sx+solW;
   let syS=26;
   const solBox=(k,title,h)=>{g(k+'-box',false,Re(slx,syS,solW-2,h),Ln(slx,syS+24,slR,syS+24));g(k+'-hdr',true,Tx(slx+10,syS+16,title,'start',10.5));const yIn=syS+24;syS+=h+10;return yIn;};
-  /* 1. Logo de la empresa arriba en la solapa */
-  if(s.proy&&s.proy.logo&&s.proy.logo.d){
-    const[lw,lh]=fitLogo(s.proy.logo,solW-24,58);
-    g('uni-logo',false,Re(slx,syS,solW-2,68),Im(slx+(solW-2-lw)/2,syS+(68-lh)/2,lw,lh,s.proy.logo.d));
-    syS+=78;
-  }
+  /* 1. Logo de la empresa (se coloca grande abajo a la izquierda de la lámina) */
+  const hasUniLogo=!!(s.proy&&s.proy.logo&&s.proy.logo.d);
   /* 2. Simbología (2 columnas compactas) */
   const sRowH=28,sRows=Math.ceil(SIM.length/2),ySim=solBox('caj-sim','SIMBOLOGÍA (NMX-J-136-ANCE / NOM-001)',24+sRows*sRowH+6);
   SIM.forEach((it,idx)=>{const col=idx>=sRows?1:0,rw=idx%sRows,bx=slx+col*((solW-2)/2),by=ySim+rw*sRowH;
@@ -2415,7 +2411,11 @@ function build(s,RS,TR,showCC=true){
     ['FIRMA DEL INGENIERO','____________________________________']
   ];
   const cajRowH=26,cajH=24+cajRows.length*cajRowH;
-  const H=Math.max(maxY+48,syS+cajH+28);
+  const H=Math.max(maxY+(hasUniLogo?196:48),syS+cajH+28);
+  if(hasUniLogo){
+    const[lw,lh]=fitLogo(s.proy.logo,220,140),lbx=36,lby=H-28-156;
+    g('uni-logo',false,Re(lbx,lby,240,156),Im(lbx+(240-lw)/2,lby+(156-lh)/2,lw,lh,s.proy.logo.d));
+  }
   const cajY=H-26-cajH;
   const cajPrims=[Re(slx,cajY,solW-2,cajH),Ln(slx,cajY+24,slR,cajY+24),Ln(slx+138,cajY+24,slx+138,cajY+cajH)];
   cajRows.forEach((_,i)=>{if(i<cajRows.length-1)cajPrims.push(Ln(slx,cajY+24+(i+1)*cajRowH,slR,cajY+24+(i+1)*cajRowH));});
