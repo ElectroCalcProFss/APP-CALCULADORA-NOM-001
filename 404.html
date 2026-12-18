@@ -2246,14 +2246,14 @@ function build(s,RS,TR,showCC=true){
         g(id+'-m',true,Tx(bx+16,y0-52,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',11.5),Tx(bx+16,y0-39,bp[0],'start',10),Tx(bx+16,y0-27,bp[1],'start',10));
       }
       if(!isDir&&b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-28,y0-54,16,11),Tx(bx-20,y0-45.5,'ID','middle',7.5));
-      if(src)g(id+'-src',true,Tx(x0+w-42,y0-69,src,'end',11.5));
+      if(src)g(id+'-src',true,Tx(x0+w-46,y0-69,src,'end',11.5));
       if(fd){const sy2=bsys(T,s.cargas,d,s.subs)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),fp=(ex.e.lines||{})[id]||{},gn=fp.gnd||gnd(protF),hFd=c=>(fd.par>1?fd.par+' hilos':'1 hilo')+' #'+c+' AWG';
         const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
         g(id+'-fc',true,Tx(bx+10,fy+14,'Fases: '+hFd(fd.cal)+' por fase · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',10.5),Tx(bx+10,fy+26.5,'Neutro: '+(svc.n?hFd(fd.cal):'-'),'start',10.5),Tx(bx+10,fy+39,'Puesta a tierra: '+hFd(gn),'start',10.5),Tx(bx+10,fy+51.5,cn.txt+' · L = '+fd.len+' m','start',10.5),Tx(bx+10,fy+64,'dV = '+fmt(dr,2)+' % '+(dr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(bx+10,fy+76.5,'I alim = '+fmt(R.Ia,1)+' A · Amp. = '+fmt(fd.amp,0)+' A','start',10.5))}
       const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
       g(id+'-n',true,Tx(x0+6,y0-12,'Dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',12.5));
       if(sinT&&b.from==='main')g(id+'-cc',true,Tx(x0+6,y0-27,'Centro de carga '+polos+' polos · barras '+busA+' A','start',11));
-      g(id+'-b',false,Ln(x0,y0,x0+w-36,y0,4));
+      g(id+'-b',false,Ln(x0,y0,x0+w-42,y0,4));
     }
     let my=y0+30;
     const exSimL=R.L.filter(l=>isExSim(l,d)),actL=R.L.filter(l=>!isExSim(l,d));
@@ -2287,7 +2287,7 @@ function build(s,RS,TR,showCC=true){
       my=Math.max(my,yb+52);
     });
     const bb=Math.max(my,y0+86)+8;my=bb;
-    const ctTxt=tabCatTxt(b,s),boxW=b.tipo==='TG'?w-30:Math.max(m.wo0,360)-30;
+    const ctTxt=tabCatTxt(b,s),boxW=inCcm?Math.max(m.wo0,360)-30:w-30;
     if(!inCcm)g(id+'-box',false,Re(x0-6,y0-86,boxW,bb-(y0-86)),Tx(x0+6,y0-69,(isBD?'BLOCK DE DISTRIBUCION ('+id+')':bn(T,id))+(ctTxt&&!isBD?' · '+ctTxt:''),'start',14));
     else g(id+'-sbox',false,Re(x0-2,y0-74,boxW,bb-(y0-74)));
     if(showCC&&!tgTop){
