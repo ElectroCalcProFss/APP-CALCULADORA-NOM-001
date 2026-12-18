@@ -2506,11 +2506,36 @@ function Unifilar({s,RS,TR,ov,setOv,dp,trG}){
     setMsg('Listo: descomprime el .zip, abre el .dxf en AutoCAD y escribe ZOOM → E. Los textos están separados por capas (TEXTO-PROTECCIONES, TEXTO-CONDUCTORES, TEXTO-CARGAS...).'+(w?' Aviso: '+w+' texto(s) podrían tocarse; muévelos con el botón de flechas antes de exportar.':''));
   }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo guardar el archivo.')}};
   const expAll=()=>exportAllDxf(s,RS,TR,ovL,trG,setMsg);
+  const expPdf=async()=>{if(!chkExp(trG,setMsg))return;try{
+    const J=window.jspdf&&window.jspdf.jsPDF;if(!J){setMsg('jsPDF no cargó. Recarga la página e inténtalo de nuevo.');return}
+    const pr=[];FG.forEach(g=>g.prims.forEach(p=>pr.push(p)));if(!pr.length){setMsg('No hay elementos para exportar.');return}
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const bb=(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y};
+    pr.forEach(p=>{if(p[0]==='l'){bb(p[1],p[2]);bb(p[3],p[4])}else if(p[0]==='c'){bb(p[1]-p[3],p[2]-p[3]);bb(p[1]+p[3],p[2]+p[3])}else if(p[0]==='r'||p[0]==='i'){bb(p[1],p[2]);bb(p[1]+p[3],p[2]+p[4])}else{const w=String(p[3]).length*p[5]*.55,x=p[1];bb(p[4]==='start'?x:p[4]==='end'?x-w:x-w/2,p[2]-p[5]);bb(p[4]==='start'?x+w:p[4]==='end'?x:x+w/2,p[2]+3)}});
+    const bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0),pad=24,maxDim=3000;
+    const sc=Math.min(1,maxDim/(bw+pad*2),maxDim/(bh+pad*2));
+    const pw=Math.max(400,bw*sc+pad*2),ph=Math.max(300,bh*sc+pad*2);
+    const ox=pad-x0*sc,oy=pad-y0*sc;
+    const doc=new J({unit:'pt',orientation:pw>=ph?'l':'p',format:[pw,ph]});
+    doc.setFillColor(255,255,255);doc.rect(0,0,pw,ph,'F');
+    doc.setDrawColor(25,40,83);doc.setTextColor(25,40,83);
+    pr.forEach(p=>{
+      if(p[0]==='l'){doc.setLineWidth(Math.max(.25,(p[5]||1.5)*sc*.75));doc.line(ox+p[1]*sc,oy+p[2]*sc,ox+p[3]*sc,oy+p[4]*sc)}
+      else if(p[0]==='c'){doc.setLineWidth(Math.max(.25,1.1*sc));doc.circle(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc)}
+      else if(p[0]==='r'){doc.setLineWidth(Math.max(.25,1.1*sc));doc.rect(ox+p[1]*sc,oy+p[2]*sc,p[3]*sc,p[4]*sc)}
+      else if(p[0]==='i'){try{doc.addImage(p[5],p[5].indexOf('image/png')>=0?'PNG':'JPEG',ox+p[1]*sc,oy+p[2]*sc,p[3]*sc,p[4]*sc)}catch(e){}}
+      else{const txt=S(asc(p[3]).replace(/%%d/g,'°').replace(/%%p/g,'+/-'));if(!txt)return;doc.setFont('helvetica','normal');doc.setFontSize(Math.max(.5,p[5]*sc*.9));doc.text(txt,ox+p[1]*sc,oy+p[2]*sc,{align:p[4]==='start'?'left':p[4]==='end'?'right':'center'})}
+    });
+    if(trG&&trG.wm){doc.setFont('helvetica','bold');doc.setFontSize(Math.max(24,Math.min(pw,ph)*.06));doc.setTextColor(216,222,230);doc.text('VERSION DE PRUEBA',pw/2,ph/2,{align:'center',angle:25})}
+    await saveFile({filename:'unifilar-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.pdf',data:doc.output('arraybuffer')});
+    logEv('pdf');trG&&trG.bump();
+    setMsg('Listo: Diagrama Unifilar descargado en PDF vectorial de alta calidad.');
+  }catch(e){setMsg(e&&e.code==='declined'?'Descarga cancelada.':'No se pudo generar el PDF: '+(e&&e.message||e))}};
   const add=()=>{const k='n'+((ov.extra||[]).length+1);setOv(v=>({...v,extra:[...(v.extra||[]),{k,x:60,y:B.H-70,txt:'Nota'}]}));setSel(k)};
   return html`<div className=${full?'fixed inset-0 z-50 bg-white flex flex-col gap-2 px-3 pb-3 overflow-hidden':'space-y-3'} style=${full?{paddingTop:'calc(env(safe-area-inset-top,0px) + 12px)'}:undefined}>
     ${!full&&html`<p className="text-sm text-gray-600">Diagrama generado desde las cargas y tableros; si cambias una carga, se actualiza. Arrastra la barra superior de <strong>Simbología</strong>, <strong>Nomenclatura</strong> o <strong>Datos Generales</strong> para mover cada cuadro libremente (doble clic para restablecer) y se guarda también en el PDF y DXF. Haz clic en una etiqueta para editarla; Ctrl + rueda hace zoom y arrastrando el fondo te desplazas.</p>`}
     <div className="flex flex-wrap items-center gap-2">
       <${Btn} c=${1} onClick=${exp}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar a AutoCAD (.dxf)</span><//>
+      <${Btn} c=${1} onClick=${expPdf}><span className="flex items-center gap-2"><${Ic} n="exp"/>Descargar PDF</span><//>
       <${Btn} onClick=${expAll}><span className="flex items-center gap-2"><${Ic} n="exp"/>Todo en 1 plano (.dxf)</span><//>
       <${Btn} c=${showCC?1:0} onClick=${()=>setShowCC(v=>!v)}>${showCC?'✓ Cuadros de carga por tablero':'+ Cuadros de carga por tablero'}<//>
       <${Btn} onClick=${add}>+ Nota de texto<//>
