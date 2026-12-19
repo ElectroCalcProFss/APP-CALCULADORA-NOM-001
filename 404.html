@@ -1069,7 +1069,7 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
     .concat(s.tabs.filter(x=>!D.has(x.id)&&(b.tipo==='TG'?x.tipo==='TG':true)).map(x=>[x.id,x.id+' '+x.nombre+(isBlockDist(s,x)?' (Barras · Block dist.)':' ('+x.tipo+')')]))
     .concat(s.cargas.filter(l=>l.tipo==='transformador seco'&&!D.has(l.tab)).map(l=>['X:'+l.id,'T. seco «'+l.nombre+'» ('+l.tab+')']));
   const isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),upP=upstreamProt(s,RS,TR,b),effMain=isDir?upP:R.main;
-  const ct=catTabById(b.catTab,s),it=catItmById(b.pr&&b.pr.catId,s),pol=R.f===3?3:R.ph.length===1?1:2,allT=allCatTabs(s),allI=allCatItms(s);
+  const ct=catTabById(b.catTab,s),it=catItmById(b.pr&&b.pr.catId,s),polAuto=R.f===3?3:R.ph.length===1?1:2,pol=+b.polItmOv||polAuto,allT=allCatTabs(s),allI=allCatItms(s);
   const tabOpts=allT.filter(x=>x.tipo===(b.tipo==='TG'?'TG':'TD')),itmOpts=allI.filter(x=>x.polos.includes(pol)&&x.amax>=effMain&&x.vmax>=R.ll);
   const isManTab=b.catTab==='__manual__',isManItm=(b.pr&&b.pr.catId==='__manual__')||(b.pr&&b.pr.marca&&!b.pr.catId);
   const pl=boardPoles(s,RS,b.id),icc=boardIccKa(s,RS,TR,b.id);
@@ -1099,7 +1099,7 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
     </select><//>
     ${isDir
       ? html`<div className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium">Directo a barras (sin ITM propio · protegido por ${upP} A)</div>`
-      : html`<${Fld} l="ITM principal (A)"><${ItmPick} val=${b.itmOv||''} auto=${R.mainAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{itmOv:v}})}/><//>`}
+      : html`<${Fld} l="ITM principal (A)"><div className="flex items-center gap-1.5"><select className=${cx(inp,'!w-24')} value=${b.polItmOv||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{polItmOv:e.target.value}})}><option value="">Auto (${polAuto}P)</option><option value="1">1P (1 polo)</option><option value="2">2P (2 polos)</option><option value="3">3P (3 polos)</option></select><${ItmPick} val=${b.itmOv||''} auto=${R.mainAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{itmOv:v}})}/></div><//>`}
     <${Fld} l="Tablero comercial (México)"><select className=${cx(inp,'!w-56')} value=${b.catTab||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{catTab:e.target.value}})}><option value="">— Sin asignar —</option><option value="__manual__">✏ Escribir manual…</option>${tabOpts.map(x=>html`<option key=${x.id} value=${x.id}>${x.marca} · ${x.linea} (${x.amin}-${x.amax} A)${x.custom?' [Manual]':''}</option>`)}</select><//>
     ${isManTab&&html`<${Fld} l="Tablero manual (marca / modelo)"><input className=${cx(inp,'!w-56')} placeholder="Ej. Rittal VX25 800A NEMA 12" value=${b.catTabManual||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{catTabManual:e.target.value}})}/><//>`}
     ${!isDir&&html`<${Fld} l="ITM principal comercial"><select className=${cx(inp,'!w-56')} value=${isManItm?'__manual__':((b.pr&&b.pr.catId)||'')} onChange=${e=>{const v=e.target.value;if(v==='__manual__')dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:'__manual__'}}});else{const sel=catItmById(v,s);dp({t:'tabSet',id:b.id,p:{pr:{...(b.pr||{}),catId:v,marca:sel?sel.marca+' '+sel.modelo:''}}})}}}><option value="">— Sin asignar —</option><option value="__manual__">✏ Escribir manual…</option>${(itmOpts.length?itmOpts:allI).map(x=>html`<option key=${x.id} value=${x.id}>${x.marca} · ${x.modelo} (${x.amin}-${x.amax} A)${x.custom?' [Manual]':''}</option>`)}</select><//>`}
@@ -1112,7 +1112,7 @@ function BoardBar({s,dp,tb,setTb,R,RS,TR}){
       <span><strong>Cortocircuito en barra:</strong> ${fmt(icc,1)} kA (AIC mín. ${up(AIC_STD,icc)} kA)</span>
     </div>
     ${ct?html`<div className="text-xs bg-green-50/70 border border-green-200 rounded-lg px-3 py-2 text-green-900"><strong>Equipo asignado:</strong> ${ct.marca} ${ct.linea} (${ct.sub}) · Barras ${ct.amin}–${ct.amax} A · Hasta ${ct.vmax} V · ${ct.esp} · ${ct.nema} · Interruptores compatibles: ${ct.itm} · ${ct.norma}.</div>`:isManTab&&b.catTabManual?html`<div className="text-xs bg-green-50/70 border border-green-200 rounded-lg px-3 py-2 text-green-900"><strong>Tablero manual asignado:</strong> ${b.catTabManual}</div>`:''}
-    ${warn.length?html`<${Msg} ok=${false}>${warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`:html`<div className="text-xs text-gray-500">✓ Coordinado: alimentador ${fmt(R.Ia,1)} A · mayor ITM de circuito ${R.mc} A${R.mk?' · mayor ITM de tablero hijo '+R.mk+' A':''} · ITM principal ${R.main} A${R.ov?' (manual)':''}.</div>`}</div>`;
+    ${warn.length?html`<${Msg} ok=${false}>${warn.map(w=>html`<div key=${w}>⚠ ${w}</div>`)}<//>`:html`<div className="text-xs text-gray-500">✓ Coordinado: alimentador ${fmt(R.Ia,1)} A · mayor ITM de circuito ${R.mc} A${R.mk?' · mayor ITM de tablero hijo '+R.mk+' A':''} · ITM principal ${pol}P-${R.main} A${R.ov||b.polItmOv?' (manual)':''}.</div>`}</div>`;
 }
 function FeedersPanel({s,dp,RS,TR}){
   const lines=(s.ex.e&&s.ex.e.lines)||{},sys=bsys(s.tabs,s.cargas,s.datos,s.subs),distTipo=(s.tr&&s.tr.distTipo)||'TG';
@@ -1180,7 +1180,7 @@ function FeedersPanel({s,dp,RS,TR}){
       return html`<tr key=${b.id} className="border-t border-gray-100">
         <td className="px-3 py-1.5 whitespace-nowrap font-medium">${fromLbl} → ${toLbl}</td>
         <td className="px-3 py-1.5 font-mono">${fmt(R.Ia,1)}</td>
-        <td className="px-3 py-1.5 font-mono">${isDirectBus(s,b)?html`${protF}<div className="text-[10px] text-gray-500">${isBlockDist(s,b)?'ITM gral.':'Barras'}</div>`:html`<${ItmPick} val=${b.itmOv||''} auto=${R.mainAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{itmOv:v}})} w="!w-28"/>`}</td>
+        <td className="px-3 py-1.5 font-mono">${isDirectBus(s,b)?html`${protF}<div className="text-[10px] text-gray-500">${isBlockDist(s,b)?'ITM gral.':'Barras'}</div>`:html`<div className="flex items-center gap-1"><select className=${cx(inp,'!w-20 text-xs')} value=${b.polItmOv||''} onChange=${e=>dp({t:'tabSet',id:b.id,p:{polItmOv:e.target.value}})}><option value="">Auto (${R.f===3?3:R.ph.length===1?1:2}P)</option><option value="1">1P</option><option value="2">2P</option><option value="3">3P</option></select><${ItmPick} val=${b.itmOv||''} auto=${R.mainAuto} onChange=${v=>dp({t:'tabSet',id:b.id,p:{itmOv:v}})} w="!w-24"/></div>`}</td>
         <td className="px-3 py-1.5 w-20"><input type="number" className=${cx(inp,'!w-20')} value=${fp.len!=null&&fp.len!==''?fp.len:defL} onChange=${e=>setL(b.id,{len:e.target.value})}/></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-36')} value=${fs.ais} onChange=${e=>setL(b.id,{ais:e.target.value,cal:''})}>${Object.keys(INS).map(k=>html`<option key=${k} value=${k}>${k} (${INS[k][0]} °C)</option>`)}</select></td>
         <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${String(fs.tReq)} onChange=${e=>setL(b.id,{tTerm:e.target.value,cal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
@@ -2270,7 +2270,7 @@ function build(s,RS,TR,showCC=true){
         g(id+'-m',true,Tx(bx+16,y0-50,isBD?'BLOCK DE DISTRIBUCION':'DIRECTO A BARRAS (ZAPATAS)','start',11.5),Tx(bx+16,y0-36,'Protegido por ITM '+protF+' A','start',10.5));
       }else{
         g(id+'-f',false,Ln(bx,fy,bx,y0-62),...brk(bx,y0-62),Ln(bx,y0-36,bx,y0));
-        g(id+'-m',true,Tx(bx+16,y0-52,'ITM '+(R.f===3?'3P':'2P')+'-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',11.5),Tx(bx+16,y0-39,bp[0],'start',10),Tx(bx+16,y0-27,bp[1],'start',10));
+        g(id+'-m',true,Tx(bx+16,y0-52,'ITM '+(+b.polItmOv||(R.f===3?3:R.ph.length===1?1:2))+'P-'+R.main+' A / '+aicOf(id,R.main)+' kA','start',11.5),Tx(bx+16,y0-39,bp[0],'start',10),Tx(bx+16,y0-27,bp[1],'start',10));
       }
       if(!isDir&&b.pr&&b.pr.dif&&b.pr.dif!=='no')g(id+'-id',false,Re(bx-28,y0-54,16,11),Tx(bx-20,y0-45.5,'ID','middle',7.5));
       if(src)g(id+'-src',true,Tx(x0+w-46,y0-69,src,'end',11.5));
