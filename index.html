@@ -75,7 +75,7 @@ const TS_MONO=[1,1.5,2,3,5,7.5,10,15,25,37.5,50,75,100,167,250,333,500,750,1000]
 const FO={1:['A','B','C'],2:['AB','BC','AC'],3:['ABC']};
 const TSV={'220Y/127 V · 3F-4H':{ll:220,f:3},'208Y/120 V · 3F-4H':{ll:208,f:3},'480Y/277 V · 3F-4H':{ll:480,f:3},'240/120 V · 1F-3H':{ll:240,f:1}};
 const TS0={vs:'220Y/127 V · 3F-4H',res:'20',eta:'98',z:'4',kvaOv:'',ovSec:''};
-const STD=[15,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250,300,350,400,450,500,600,700,800,1000,1200,1600,2000];
+const STD=[15,16,20,25,30,35,40,45,50,60,70,80,90,100,110,125,150,175,200,225,250,300,350,400,450,500,600,700,800,1000,1200,1600,2000];
 const HP=[[.5,2.2],[.75,3.2],[1,4.2],[1.5,6],[2,6.8],[3,9.6],[5,15.2],[7.5,22],[10,28],[15,42],[20,54],[25,68],[30,80],[40,104],[50,130],[60,154],[75,192],[100,248],[125,312],[150,360],[200,480]];
 /* Tabla 430-248, monofásicos a 230 V (se escala a la tensión del circuito) */
 const HP1=[[.5,4.9],[.75,6.9],[1,8],[1.5,10],[2,12],[3,17],[5,28],[7.5,40],[10,50]];
@@ -251,10 +251,13 @@ function calc(l,d,sy){
   const mat=l.mat==='Al'?'Al':'Cu', ais=INS[l.ais]?l.ais:'THW-LS', col=INS[ais][0], tReq=+l.tTerm||75, tLim=Math.min(col,tReq);
   const ix=(mat==='Cu'?0:3)+(col===60?1:col===75?2:3), ixLim=(mat==='Cu'?0:3)+(tLim===60?1:tLim===75?2:3);
   const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>Math.min(r[ix]*ftc(+d.temp,col)*fa,r[ixLim]), Rr=r=>r[7]*(mat==='Al'?1.64:1);
-  const protA=up(STD,mot?Math.max(Id,ar[1]*I):trf?I*ts.pri:Id), prot=+l.ovProt||protA;
+  const acProt=l.tipo==='aire acondicionado'?(kW<=1.2?16:kW<=2.5?20:0):0;
+  const protA=Math.max(acProt,up(STD,mot?Math.max(Id,ar[1]*I):trf?I*ts.pri:Id)), prot=+l.ovProt||protA;
   const sn=Math.sqrt(Math.max(0,1-fp*fp)),drop=r=>(tri?k:2)*I*(Rr(r)*fp+(XL[r[0]]||.15)*sn)*(+l.long||0)/1000/V*100;
   const minAmp=Math.max(Id,prot);
-  let i=rows.findIndex(r=>eff(r)>=minAmp-1e-9&&!(mat==='Cu'&&sm[r[0]]&&prot>sm[r[0]])); if(i<0)i=rows.length-1;
+  const acMinCal=l.tipo==='aire acondicionado'?(kW<=1.2?'12':kW<=2.5?'10':null):null;
+  const acMinIdx=acMinCal?rows.findIndex(r=>r[0]===acMinCal):0;
+  let i=rows.findIndex((r,idx)=>idx>=acMinIdx&&eff(r)>=minAmp-1e-9&&!(mat==='Cu'&&sm[r[0]]&&prot>sm[r[0]])); if(i<0)i=rows.length-1;
   while(drop(rows[i])>3&&i<rows.length-1)i++;
   const cA=rows[i], c=rows.find(x=>x[0]===l.ovCal)||cA, gn=l.ovGnd||gnd(prot), e=drop(c), w=[];
   if(mot&&v>0&&I<.2)w.push('Corriente muy baja ('+fmt(I,2)+' A): verifica la unidad (W vs kW/HP) en Cargas');
@@ -2301,11 +2304,11 @@ function build(s,RS,TR,showCC=true){
       let yy=Y(442);
       if(mo){g(k+'-a',false,Re(x-34,Y(442),68,24),Ln(x,Y(466),x,Y(484)));g(k+'-at',true,Tx(x,Y(458),NR[l.arr]||NR['Tensión plena'],'middle',10));yy=Y(484)}
       const tt=l.tipo==='transformador seco',ttVis=tt||isTsTxt(l),r=mo?18:ttVis?13:l.tipo==='alumbrado'||l.tipo==='alumbrado y contactos'?14:12,cy=Y(484+r);
-      const sy=tt?[Ci(x,Y(497),13),Ci(x,Y(514),13)]:ttVis?[Ci(x,Y(457),12),Ci(x,Y(472),12),Ln(x,Y(484),x,Y(492)),Re(x-22,Y(492),44,24)]:mo?[Ci(x,cy,r),Tx(x,cy+5.5,'M','middle',15)]:l.tipo==='alumbrado y contactos'?[Ci(x,cy,r),Ln(x-9.8,cy-9.8,x+9.8,cy+9.8),Ln(x-9.8,cy+9.8,x+9.8,cy-9.8),Ln(x-r,cy,x+r,cy)]:l.tipo==='alumbrado'?[Ci(x,cy,r),Ln(x-9.8,cy-9.8,x+9.8,cy+9.8),Ln(x-9.8,cy+9.8,x+9.8,cy-9.8)]:l.tipo==='contactos'?[Ci(x,cy,r),Ln(x-r,cy,x+r,cy)]:[Re(x-20,Y(484),40,26)];
+      const sy=tt?[Ci(x,Y(497),13),Ci(x,Y(514),13),Ln(x,Y(527),x,Y(534)),...brk(x,Y(534))]:ttVis?[Ci(x,Y(457),12),Ci(x,Y(472),12),Ln(x,Y(484),x,Y(492)),...brk(x,Y(492)),Ln(x,Y(518),x,Y(526)),Re(x-22,Y(526),44,24)]:mo?[Ci(x,cy,r),Tx(x,cy+5.5,'M','middle',15)]:l.tipo==='alumbrado y contactos'?[Ci(x,cy,r),Ln(x-9.8,cy-9.8,x+9.8,cy+9.8),Ln(x-9.8,cy+9.8,x+9.8,cy-9.8),Ln(x-r,cy,x+r,cy)]:l.tipo==='alumbrado'?[Ci(x,cy,r),Ln(x-9.8,cy-9.8,x+9.8,cy+9.8),Ln(x-9.8,cy+9.8,x+9.8,cy-9.8)]:l.tipo==='contactos'?[Ci(x,cy,r),Ln(x-r,cy,x+r,cy)]:[Re(x-20,Y(484),40,26)];
       g(k+'-s',false,Ln(x,yy,x,ttVis&&!tt?Y(445):Y(484)),...sy);
-      if(tt)g(k+'-tl',true,Tx(x+20,Y(503),'TR SECO','start',9.5),Tx(x+20,Y(515),c.ts.kn+' kVA','start',9));
-      else if(ttVis){const mk=String(l.nombre||'').match(/(\d+(?:\.\d+)?)\s*kva/i);g(k+'-tl',true,Tx(x+18,Y(462),'TR SECO','start',9.5),Tx(x+18,Y(474),mk?mk[1]+' kVA':'Seco','start',9),Tx(x,Y(508),'CARGA','middle',8.5));}
-      const yb=Y((ttVis?527:l.tipo==='otros'?510:484+2*r)+18);
+      if(tt)g(k+'-tl',true,Tx(x+20,Y(503),'TR SECO','start',9.5),Tx(x+20,Y(515),c.ts.kn+' kVA','start',9),Tx(x+16,Y(548),'ITM sec. '+pol+'P-'+c.ts.isec+' A','start',9.5));
+      else if(ttVis){const mk=String(l.nombre||'').match(/(\d+(?:\.\d+)?)\s*kva/i),mv=String(l.nombre||'').match(/\d{3}\s*\/\s*(\d{3})\s*v?/i),vSec=mv?+mv[1]:0,pSec=vSec?up(STD,1.25*c.kVA*1000/((c.tri?Math.sqrt(3):1)*vSec)):c.prot;g(k+'-tl',true,Tx(x+18,Y(462),'TR SECO','start',9.5),Tx(x+18,Y(474),mk?mk[1]+' kVA':'Seco','start',9),Tx(x+16,Y(507),'ITM sec. '+pol+'P-'+pSec+' A'+(vSec?' ('+vSec+'V)':''),'start',9.5),Tx(x,Y(542),'CARGA','middle',8.5));}
+      const yb=Y((tt?560:ttVis?550:l.tipo==='otros'?510:484+2*r)+18);
       g(k+'-n1',true,Tx(x,yb,CID[l.id]+' · '+l.nombre.slice(0,l.cond&&l.cond!=='nueva'?14:18)+condTag(l),'middle',11.5));
       g(k+'-n2',true,Tx(x,yb+15,tt?'T. seco '+c.ts.kn+' kVA '+(c.tri||c.ll?R.ll:R.ln)+'/'+c.ts.Vsll+' V':l.valor+' '+l.unidad+' · '+l.fases+'F','middle',11));
       g(k+'-n3',true,Tx(x,yb+30,fmt(c.I,1)+' A','middle',11));
