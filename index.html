@@ -2729,8 +2729,21 @@ function buildUniLaminas(s,RS,TR){
 async function exportUniLaminasPdf(s,RS,TR,trG,setMsg){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J){setMsg('jsPDF no cargó. Recarga la página e inténtalo de nuevo.');return}
   const {sheets,oTabs}=buildUniLaminas(s,RS,TR);
+  const allSheets=[...sheets];
+  const subKeys=[];
+  if(!isSinSub(s.datos)){
+    const allSubs=[{id:'SE-1',nombre:'Subestación Principal',tension:s.datos.tension,trObj:s.tr,trCalc:TR,isMain:true},...(s.subs||[]).map(sb=>({id:sb.id,nombre:sb.nombre||sb.id,tension:sb.tension||s.datos.tension,trObj:sb,trCalc:trafo(RS,s.datos,sb,s,'SE:'+sb.id),isMain:false}))];
+    allSubs.forEach((sub,si)=>{
+      const one=buildCorteSubOne(s,RS,sub.trCalc,(s.ex&&s.ex.subCfg)||{},sub);
+      const cl='CS-'+String(si+1).padStart(3,'0');
+      subKeys.push(cl);
+      allSheets.push({clave:cl,G:one.G,W:one.W,H:one.H});
+    });
+  }
+  const PP=planG(s,RS,TR,s.ex,null);
+  if(PP&&PP.G&&PP.G.length)allSheets.push({clave:'PL-001',G:PP.G,W:PP.W,H:PP.H});
   const doc=new J({unit:'pt',orientation:'l',format:[1152,768]});
-  sheets.forEach((sh,idx)=>{
+  allSheets.forEach((sh,idx)=>{
     const pw=1152,ph=768,pad=16;if(idx>0)doc.addPage([pw,ph],'l');
     doc.setFillColor(255,255,255);doc.rect(0,0,pw,ph,'F');
     const pr=[];sh.G.forEach(g=>g.prims.forEach(p=>pr.push(p)));if(!pr.length)return;
@@ -2751,7 +2764,7 @@ async function exportUniLaminasPdf(s,RS,TR,trG,setMsg){
   const fn='unifilar-uvie-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.pdf';
   await saveFile({filename:fn,data:doc.output('arraybuffer')});
   logEv('pdf');trG&&trG.bump();
-  setMsg('Listo: '+fn+' descargado ('+sheets.length+' láminas: DU-001 general y DU-002 a DU-'+String(oTabs.length+1).padStart(3,'0')+' con su cuadro de carga integrado).');
+  setMsg('Listo: '+fn+' descargado ('+allSheets.length+' láminas: DU-001 a DU-'+String(oTabs.length+1).padStart(3,'0')+(subKeys.length?', '+subKeys.join('/')+' corte de subestación':'')+', y PL-001 plano de planta).');
 }
 async function exportUniLaminasDxf(s,RS,TR,trG,setMsg){
   const {sheets,oTabs}=buildUniLaminas(s,RS,TR);
