@@ -1735,14 +1735,36 @@ function Cuadro({s,dp,RS,TR,tb,setTb,setTab,trG}){
       ['Conectada (kW/kVA)',R.instKW.toFixed(2)+' / '+R.inst.toFixed(2),'FD (%)',fdPct,'Demanda (kW/kVA)',R.demKW.toFixed(2)+' / '+R.dem.toFixed(2),'I alim. (A) '+R.Ia.toFixed(1),'ITM '+R.main+' A · Polos '+pl.occ+'/'+pl.com,'Desb. '+R.des.toFixed(1)+'%'],
       [],
       ['Circuito','Carga','Condición','Tipo','Fase','Valor','Unidad','kVA','I diseño (A)','Calibre','ITM (A)']];
-    const exSimL=R.L.filter(l=>isExSim(l,d)),actL=R.L.filter(l=>!isExSim(l,d));
-  if(exSimL.length){
-    const exKW=exSimL.reduce((a,l)=>a+s.circ[l.id].kW,0),exKVA=exSimL.reduce((a,l)=>a+s.circ[l.id].kVA,0),ep={A:0,B:0,C:0};
-    exSimL.forEach(l=>part(l,s.circ[l.id],R.ph).forEach(([q,v])=>ep[q]+=v));
-    rows.push(['EXIST',b.id,'CARGA EXISTENTE INSTALADA','-',fmt(exKW,2)+' kW','-',R.ph.includes('A')?fmt(ep.A,2):'-',R.ph.includes('B')?fmt(ep.B,2):'-',R.ph.includes('C')?fmt(ep.C,2):'-',fmt(exKW,2)+' / '+fmt(exKVA,2),'- / -','ITM EXISTENTE','Sin verificacion (existente)','-','-','-','-']);
-  }
-  actL.forEach(l=>{const c=s.circ[l.id];rows.push([CID[l.id],l.nombre,condLbl(l.cond),l.tipo,c.tri?'ABC':part(l,c,R.ph).map(x=>x[0]).join(''),l.valor,l.unidad,c.kVA.toFixed(2),c.Id.toFixed(2),'#'+c.cal+' '+c.mat,c.prot])});
+    const exSimL=R.L.filter(l=>isExSim(l,s.datos)),actL=R.L.filter(l=>!isExSim(l,s.datos));
+    if(exSimL.length){
+      const exKW=exSimL.reduce((a,l)=>a+s.circ[l.id].kW,0),exKVA=exSimL.reduce((a,l)=>a+s.circ[l.id].kVA,0),ep={A:0,B:0,C:0};
+      exSimL.forEach(l=>part(l,s.circ[l.id],R.ph).forEach(([q,v])=>ep[q]+=v));
+      rows.push(['EXIST','CARGA EXISTENTE INSTALADA','Existente','existente','ABC',fmt(exKW,2),'kW',fmt(exKVA,2),'-','Sin verif.','ITM EXISTENTE']);
+    }
+    actL.forEach(l=>{const c=s.circ[l.id];rows.push([CID[l.id],l.nombre,condLbl(l.cond),l.tipo,c.tri?'ABC':part(l,c,R.ph).map(x=>x[0]).join(''),l.valor,l.unidad,c.kVA.toFixed(2),c.Id.toFixed(2),'#'+c.cal+' '+c.mat,c.prot])});
     saveCsv('cuadro-cargas-'+tb+'.csv',rows,setMsg,trG);
+  };
+  const expCsvAll=()=>{
+    const tabsAll=orderedTabs(s.tabs),rows=[
+      ['CUADROS DE CARGAS (TODOS LOS TABLEROS) - NOM-001-SEDE-2012'],
+      ['Proyecto',s.proy.proyecto||'-','Cliente',s.proy.cliente||'-','FD (%)',fdPct,'Tableros',tabsAll.length,'Total cargas',s.cargas.length],
+      [],
+      ['Tablero','Grupo / Tipo','Circuito','Carga','Condición','Tipo','Fase','Valor','Unidad','FP','kW','kVA','I (A)','I diseño (A)','Calibre','Tierra','ITM (A)','Long. (m)','dV (%)']
+    ];
+    tabsAll.forEach(bb=>{
+      const Rb=RS[bb.id];if(!Rb)return;
+      const lblB=bn(s.tabs,bb.id),grpB=ccmGroupOf(bb)||bb.tipo,plB=boardPoles(s,RS,bb.id);
+      rows.push(['>>> '+lblB,grpB,'SUBTOTAL','Conectada: '+fmt(Rb.instKW,2)+' kW / '+fmt(Rb.inst,2)+' kVA','FD '+fdPct+'%','Dem.: '+fmt(Rb.demKW,2)+' kW / '+fmt(Rb.dem,2)+' kVA','I alim.: '+fmt(Rb.Ia,1)+' A','ITM: '+Rb.main+' A','Polos: '+plB.occ+'/'+plB.com,'Desb.: '+fmt(Rb.des,1)+'%']);
+      const exS=Rb.L.filter(l=>isExSim(l,s.datos)),acL=Rb.L.filter(l=>!isExSim(l,s.datos));
+      if(exS.length){
+        const exKW=exS.reduce((a,l)=>a+s.circ[l.id].kW,0),exKVA=exS.reduce((a,l)=>a+s.circ[l.id].kVA,0);
+        rows.push([lblB,grpB,'EXIST','CARGA EXISTENTE INSTALADA','Existente','existente','ABC',fmt(exKW,2),'kW','-',fmt(exKW,2),fmt(exKVA,2),'-','-','Sin verif.','-','ITM EXISTENTE','-','-']);
+      }
+      acL.forEach(l=>{const c=s.circ[l.id];rows.push([lblB,grpB,CID[l.id],l.nombre,condLbl(l.cond),l.tipo,c.tri?'ABC':part(l,c,Rb.ph).map(x=>x[0]).join(''),l.valor,l.unidad,l.fp||1,c.kW.toFixed(2),c.kVA.toFixed(2),c.I.toFixed(2),c.Id.toFixed(2),'#'+c.cal+' '+c.mat,'#'+c.gn,c.prot,l.long,c.e.toFixed(2)])});
+      rows.push([]);
+    });
+    const fn='todas-las-cargas-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.csv';
+    saveCsv(fn,rows,setMsg,trG);
   };
   const expDxfOne=async()=>{if(!chkExp(trG,setMsg))return;try{
     const FG=buildCuadrosDxf(s,RS,TR,[b]);
@@ -1760,6 +1782,7 @@ function Cuadro({s,dp,RS,TR,tb,setTb,setTab,trG}){
       <div className="ml-auto flex flex-wrap items-center gap-2">
         ${setTab&&html`<${Btn} onClick=${()=>setTab('Tableros')}>Gestionar tableros →<//>`}
         <${Btn} onClick=${expCsv}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>Excel (.csv)</span><//>
+        <${Btn} c=${1} onClick=${expCsvAll}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>Todos a Excel (.csv)</span><//>
         <${Btn} onClick=${expDxfOne}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>AutoCAD (.dxf)</span><//>
         <${Btn} c=${1} onClick=${expDxfAll}><span className="flex items-center gap-1.5"><${Ic} n="exp"/>Todos a AutoCAD (.dxf)</span><//>
         <button onClick=${()=>dp({t:'bal',tab:tb})} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-800 text-white text-sm font-medium hover:bg-green-900"><${Ic} n="bal"/>Balancear fases</button></div></div>
