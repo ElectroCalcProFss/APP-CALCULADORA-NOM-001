@@ -665,7 +665,7 @@ function Datos({s,dp,TR,RS}){
     setLogo=lg=>{dp({t:'proy',p:{logo:lg}});try{lg?localStorage.setItem('nomLogo',JSON.stringify(lg)):localStorage.removeItem('nomLogo')}catch(e){}},
     onLogo=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);setLogo({d:c.toDataURL('image/png'),w:c.width,h:c.height})};im.src=r.result};r.readAsDataURL(f);e.target.value=''},
     setFirma=fm=>{dp({t:'proy',p:{firma:fm}});try{fm?localStorage.setItem('nomFirma',JSON.stringify(fm)):localStorage.removeItem('nomFirma')}catch(e){}},
-    onFirma=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);setFirma({d:c.toDataURL('image/png'),w:c.width,h:c.height})};im.src=r.result};r.readAsDataURL(f);e.target.value=''},F=(l,k,ph)=>html`<${Fld} l=${l}><input className=${inp} value=${py[k]} placeholder=${ph||''} onChange=${e=>dp({t:'proy',p:{[k]:e.target.value}})}/><//>`;
+    onFirma=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k0=Math.min(1,1200/Math.max(im.width,im.height)),sw=Math.max(1,Math.round(im.width*k0)),sh=Math.max(1,Math.round(im.height*k0)),c0=document.createElement('canvas');c0.width=sw;c0.height=sh;const x0=c0.getContext('2d');x0.drawImage(im,0,0,sw,sh);const dt=x0.getImageData(0,0,sw,sh).data;let mnX=sw,mnY=sh,mxX=-1,mxY=-1;for(let yy=0;yy<sh;yy++){for(let xx=0;xx<sw;xx++){const p=(yy*sw+xx)*4,a=dt[p+3],rv=dt[p],gv=dt[p+1],bv=dt[p+2];if(a>24&&(rv<240||gv<240||bv<240)){if(xx<mnX)mnX=xx;if(xx>mxX)mxX=xx;if(yy<mnY)mnY=yy;if(yy>mxY)mxY=yy}}}const pad=8,sx=mxX>=mnX?Math.max(0,mnX-pad):0,sy=mxY>=mnY?Math.max(0,mnY-pad):0,cw=mxX>=mnX?Math.min(sw-sx,mxX-mnX+1+pad*2):sw,ch=mxY>=mnY?Math.min(sh-sy,mxY-mnY+1+pad*2):sh,k=Math.min(1,640/Math.max(cw,ch)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(cw*k));c.height=Math.max(1,Math.round(ch*k));c.getContext('2d').drawImage(c0,sx,sy,cw,ch,0,0,c.width,c.height);setFirma({d:c.toDataURL('image/png'),w:c.width,h:c.height})};im.src=r.result};r.readAsDataURL(f);e.target.value=''},F=(l,k,ph)=>html`<${Fld} l=${l}><input className=${inp} value=${py[k]} placeholder=${ph||''} onChange=${e=>dp({t:'proy',p:{[k]:e.target.value}})}/><//>`;
   return html`<div className="space-y-4 max-w-3xl">
     <div className=${cx(card,'p-5 grid sm:grid-cols-2 gap-4')}>
       <div className="sm:col-span-2 text-sm font-semibold text-green-900">Ubicación y alcance del proyecto</div>
@@ -2455,7 +2455,7 @@ function build(s,RS,TR,showCC=true){
     ['FIRMA DEL INGENIERO','____________________________________']
   ];
   const hasUniFirma=!!(s.proy&&s.proy.firma&&s.proy.firma.d);
-  const cajRowH=26,sigRowH=hasUniFirma?56:cajRowH,cajH=24+(cajRows.length-1)*cajRowH+sigRowH;
+  const cajRowH=26,sigRowH=hasUniFirma?64:cajRowH,cajH=24+(cajRows.length-1)*cajRowH+sigRowH;
   const H=Math.max(maxY+48,syS+(hasUniLogo?190:0)+cajH+28);
   const cajY=H-26-cajH;
   if(hasUniLogo){
@@ -2470,9 +2470,9 @@ function build(s,RS,TR,showCC=true){
   cajRows.forEach((r,i)=>{
     const ry=cajY+24+i*cajRowH,isSig=i===cajRows.length-1&&hasUniFirma;
     if(isSig){
-      const[fw,fh]=fitLogo(s.proy.firma,solW-162,sigRowH-14);
-      g('caj-t'+i,true,Tx(slx+8,ry+sigRowH/2+3,r[0],'start',8.2),Tx(slx+145,ry+sigRowH-7,'____________________________________','start',8.5));
-      g('uni-firma',false,Im(slx+145+(solW-162-fw)/2,ry+3+(sigRowH-14-fh)/2,fw,fh,s.proy.firma.d));
+      const cwF=solW-144,chF=sigRowH-6,[fw,fh]=fitLogo(s.proy.firma,cwF,chF);
+      g('caj-t'+i,true,Tx(slx+8,ry+sigRowH/2+3,r[0],'start',8.2));
+      g('uni-firma',false,Im(slx+140+(cwF-fw)/2,ry+3+(chF-fh)/2,fw,fh,s.proy.firma.d));
     }else{
       g('caj-t'+i,true,Tx(slx+8,ry+16.5,r[0],'start',8.2),Tx(slx+145,ry+16.5,String(r[1]).slice(0,48),'start',9));
     }
@@ -2603,7 +2603,7 @@ function buildUniLaminas(s,RS,TR){
     const notas=['1.- Material y equipo nuevo con certificación NOM/ANCE.','2.- Cumple NOM-001-SEDE-2012 vigente.','3.- Colores: Fases (N/R/A), Neutro (Bco), Tierra (Vde/Desn).','4.- Caída máx.: 2% alim., 3% deriv., 5% total.','5.- Ocupación máx. canalización: 40% (>2 cond.).','6.- Verificar AIC vs Icc y aterrizar gabinetes/tubería.'];
     const yNot=sb('sol-not','NOTAS GENERALES',22+notas.length*13.5+8);notas.forEach((t,i)=>g('snt'+i,true,Tx(slx+8,yNot+13.5+i*13.5,t,'start',7.6)));
     const cajR=[['CLIENTE',s.proy.cliente||'-'],['PROYECTO',s.proy.proyecto||'-'],['CLAVE / PLANO',clave],['UBICACIÓN',s.proy.domicilio||d.ciudad||'-'],['CARGA CONECTADA',fmt(kwC)+' kW / '+fmt(kvaC)+' kVA'],['DEMANDA (FD '+fdPctU+'%)',fmt(kwD)+' kW / '+fmt(kvaD)+' kVA'],['SISTEMA',d.tension],['CONTIENE',contiene],['ING. RESPONSABLE',(s.proy.ing||'-')+(s.proy.ced?' · CED. '+s.proy.ced:'')],['CONTACTO / FECHA',(s.proy.icontacto||'-')+' · '+(s.proy.fecha||'-')],['FIRMA ING.','_____________________________']];
-    const rH=22,hasFm=!!(s.proy&&s.proy.firma&&s.proy.firma.d),sRH=hasFm?50:rH,cajH=22+(cajR.length-1)*rH+sRH,hasLg=!!(s.proy&&s.proy.logo&&s.proy.logo.d);
+    const rH=22,hasFm=!!(s.proy&&s.proy.firma&&s.proy.firma.d),sRH=hasFm?58:rH,cajH=22+(cajR.length-1)*rH+sRH,hasLg=!!(s.proy&&s.proy.logo&&s.proy.logo.d);
     const H=Math.max(minH+42,syS+(hasLg?120:0)+cajH+28),cajY=H-26-cajH;
     if(hasLg){const av=Math.max(100,cajY-syS-12),bh=Math.min(av,160),ly=syS+Math.max(0,(av-bh)/2),[lw,lh]=fitLogo(s.proy.logo,solW-32,bh-16);g('slg',false,Re(slx,ly,solW-2,bh),Im(slx+(solW-2-lw)/2,ly+(bh-lh)/2,lw,lh,s.proy.logo.d))}
     const cp=[Re(slx,cajY,solW-2,cajH),Ln(slx,cajY+22,slR,cajY+22),Ln(slx+124,cajY+22,slx+124,cajY+cajH)];
@@ -2612,9 +2612,9 @@ function buildUniLaminas(s,RS,TR){
     cajR.forEach((r,i)=>{
       const ry=cajY+22+i*rH,isSig=i===cajR.length-1&&hasFm;
       if(isSig){
-        const[fw,fh]=fitLogo(s.proy.firma,solW-148,sRH-12);
-        g('scajt'+i,true,Tx(slx+7,ry+sRH/2+3,r[0],'start',7.5),Tx(slx+130,ry+sRH-6,'_____________________________','start',7.8));
-        g('sfirma',false,Im(slx+130+(solW-148-fw)/2,ry+2+(sRH-12-fh)/2,fw,fh,s.proy.firma.d));
+        const cwF=solW-130,chF=sRH-6,[fw,fh]=fitLogo(s.proy.firma,cwF,chF);
+        g('scajt'+i,true,Tx(slx+7,ry+sRH/2+3,r[0],'start',7.5));
+        g('sfirma',false,Im(slx+126+(cwF-fw)/2,ry+3+(chF-fh)/2,fw,fh,s.proy.firma.d));
       }else{
         g('scajt'+i,true,Tx(slx+7,ry+14.5,r[0],'start',7.5),Tx(slx+130,ry+14.5,String(r[1]).slice(0,44),'start',8.2));
       }
@@ -5032,8 +5032,8 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
     dM.text('Elaboro',bx1+8,fy+13);dM.text('Cedula profesional',c1+8,fy+13);dM.text('Firma',c2+8,fy+13);
     dM.setFont('helvetica','normal');dM.setFontSize(9.5);dM.setTextColor(...k.th.navy);
     dM.text(S(v(py.ing)),bx1+8,fy+rh1+rh2/2+3);dM.text(S(v(py.ced)),c1+8,fy+rh1+rh2/2+3);
-    const[fw,fh]=fitLogo(py.firma,c3w-24,rh2-16);
-    try{dM.addImage(py.firma.d,'PNG',c2+(c3w-fw)/2,fy+rh1+3+(rh2-16-fh)/2,fw,fh)}catch(e){}
+    const[fw,fh]=fitLogo(py.firma,c3w-8,rh2-8);
+    try{dM.addImage(py.firma.d,'PNG',c2+(c3w-fw)/2,fy+rh1+4+(rh2-8-fh)/2,fw,fh)}catch(e){}
     dM.setDrawColor(...k.th.steel);dM.setLineWidth(.5);dM.line(c2+12,fy+rh1+rh2-8,bx1+bw1-12,fy+rh1+rh2-8);
     k.sy(fy+rh1+rh2+14);
   }else{
