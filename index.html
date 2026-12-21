@@ -3003,7 +3003,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
   const isMedMT=!!(TR.med&&TR.med.mt);
   const sharedMed=!subMeta.isMain&&s.tr&&s.tr.medBT&&s.tr.medBT!=='none';
   if(tipo==='Pedestal'){
-    const WP=1560,HP=940,gP=[],gp=(k,ed,...prims)=>gP.push({k,ed,prims});
+    const WP=1660,HP=940,gP=[],gp=(k,ed,...prims)=>gP.push({k,ed,prims});
     const cVp=(k,x,y1,y2,txt,al='end')=>gp('sub-cot-'+k,false,Ln(x,y1,x,y2),Ln(x-5,y1,x+5,y1),Ln(x-5,y2,x+5,y2),Tx(al==='end'?x-8:x+8,(y1+y2)/2+3,txt,al,8));
     gp('sub-caj-m',false,Re(16,16,WP-32,HP-32),Re(24,24,WP-48,HP-48));
     gp('sub-txt-t',true,Tx(40,46,'CORTE DE SUBESTACION '+subMeta.id+(subMeta.nombre&&!subMeta.isMain?' ('+subMeta.nombre+')':'')+' · TIPO PEDESTAL · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',13.5),Tx(WP-40,46,'NOM-001-SEDE-2012 · CFE DCCSSUBT · REVISION UVIE','end',9.5));
@@ -3059,11 +3059,11 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       Ln(px+dx,yCr1,px+dx,yCr2,1.3),Re(px+dx-4,yCr2+6,8,20),
       Ln(px+dx,yCr2+26,px+dx,yCr3-10,1.3),Re(px+dx-4,yCr3-10,8,10),
       Ln(px+dx,yCr3+6,px+16,yCr3+42,1.4)));
-    /* Medicion MT ECM en poste si aplica */
+    /* Medicion MT ECM en poste SOLO cuando es medicion en Media Tension */
     if(isMedMT){
-      gp('sub-eq-fmed',false,Re(px-54,yCr2+34,108,8));
-      [-34,0,34].forEach((dx,i)=>gp('sub-mt-fecm'+i,false,Re(px+dx-5,yCr2+24,10,10)));
-      gp('sub-txt-fecm',true,Tx(px-64,yCr2+40,'ECM: 3 TC '+TR.med.tc+':5A + 3 TP','end',7.2));
+      gp('sub-eq-fmed',false,Re(px-64,yCr2+36,128,8));
+      [-40,0,40].forEach((dx,i)=>gp('sub-mt-fecm'+i,false,Re(px+dx-7,yCr2+22,14,14),Ci(px+dx,yCr2+29,4)));
+      gp('sub-txt-fecm',true,Ln(px-64,yCr2+40,px-120,yCr2+40,.6),Tx(px-124,yCr2+36,'EQUIPO COMPACTO (ECM)','end',7.2),Tx(px-124,yCr2+46,'3 TC '+TR.med.tc+':5A + 3 TP '+TR.med.tp,'end',7));
     }
     /* Cotas verticales a la izquierda del poste */
     const cxCot=px-96;
@@ -3073,6 +3073,18 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     cVp('c4',cxCot,yCr3,yCr3+54,'0.90');
     cVp('c5',cxCot,yCr3+54,yNpt,'7.00');
     cVp('c6',cxCot,yNpt,yEmp,'1.80');
+    /* Llamadas con texto de accesorios directamente en el dibujo (estilo Estación) */
+    const pCall=(k,x1,y1,x2,y2,txt,al='start')=>gp('sub-txt-pc'+k,true,Ln(x1,y1,x2,y2,.6),Ln(x2,y2,al==='start'?x2+10:x2-10,y2,.6),Tx(al==='start'?x2+14:x2-14,y2+3,txt,al,7.1));
+    pCall('1',px-46,yCr1-15,px-120,yCr1-32,'AISLADOR 25 kV NEMA 56-2','end');
+    pCall('2',px-56,yCr1+3,px-120,yCr1+2,'CRUCETA PR-200 / PT-200','end');
+    pCall('3',px+46,yCr2+16,px+78,yCr2+12,'CCF ('+fusA.slice(0,14)+')','start');
+    pCall('4',px+46,yCr3-5,px+78,yCr3-10,'APARTARRAYOS '+kvAp,'start');
+    pCall('5',px+62,yCr3+3,px+78,yCr3+16,'CRUCETA PT-200','start');
+    pCall('6',px+16,yCr3+42,px+78,yCr3+46,'TERMINAL MT','start');
+    pCall('7',px+16,yCr3+120,px+78,yCr3+120,'TUBO PVC C-40 4"','start');
+    pCall('8',px+20,yCr3+168,px+78,yCr3+168,'ABRAZADERA 20S','start');
+    pCall('9',px+10,yNpt-110,px+78,yNpt-110,'POSTE PCR-12-750','start');
+    pCall('10',px-12,yNpt+68,px-58,yNpt+96,'CURVA PVC 90° 4"','end');
     /* Gabinete de medición + Transformador Pedestal (izquierda del poste sobre losa) */
     const lx0=456,lw0=196;
     gp('sub-est-losa',false,Re(lx0,yNpt,lw0,10));
@@ -3083,10 +3095,10 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     /* Varilla Copperweld + ductos subterráneos */
     gp('sub-tie-v1',false,Ln(lx0+28,yNpt+10,lx0+28,yNpt+68,1.6),Ln(lx0+114,yNpt+10,lx0+114,yNpt+68,1.6));
     gp('sub-bt-d1',false,Ln(lx0+14,yNpt+10,lx0+14,yNpt+38,2),Ln(lx0+14,yNpt+38,lx0+96,yNpt+38,2),Ln(lx0+136,yNpt+10,lx0+136,yNpt+44,2),Ln(lx0+136,yNpt+44,lx0+176,yNpt+44,2));
-    gp('sub-txt-cl',true,Tx(lx0+28,yNpt-94,'MEDICION CFE','middle',7.2),Tx(lx0+118,yNpt-88,'TR PEDESTAL '+TR.sel+' kVA','middle',7.5),Tx(lx0+28,yNpt+80,'Copperweld','middle',7));
+    gp('sub-txt-cl',true,Tx(lx0+28,yNpt-94,isMedMT?'MED. MT (13T/10P)':'MEDICION CFE','middle',7.2),Tx(lx0+118,yNpt-88,'TR PEDESTAL '+TR.sel+' kVA','middle',7.5),Tx(lx0+28,yNpt+80,'Copperweld 5/8"x3m','middle',7));
 
     /* 4. ESPECIFICACIONES (arriba derecha-centro) */
-    const ex0=884,ey0=68,ew0=348,esp=[
+    const ex0=944,ey0=68,ew0=372,esp=[
       '1.-  CONDUCTOR DE COBRE CAL. 1/0 AWG',
       '2.-  AISLADOR DE VIDRIO Y/O PORCELANA DE SUSPENSION',
       '3.-  AISLADOR TIPO ALFILER 25 KV NEMA 56-2',
@@ -3119,7 +3131,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     esp.forEach((ln,i)=>gp('sub-txt-es'+i,true,Tx(ex0+12,ey0+38+i*15.2,ln,'start',7.3)));
 
     /* 5. VISTA LATERAL POSTE + VISTA FRONTAL TR PEDESTAL -> TABLERO PRINCIPAL (derecha / abajo) */
-    const rx=1392,ryTop=118,ryCr1=146,ryCr2=212,ryCr3=284,ryNpt=724,ryEmp=ryNpt+134;
+    const rx=1482,ryTop=118,ryCr1=146,ryCr2=212,ryCr3=284,ryNpt=724,ryEmp=ryNpt+134;
     gp('sub-est-pl',false,
       Ln(rx-5,ryTop,rx-10,ryEmp,2),Ln(rx+5,ryTop,rx+10,ryEmp,2),Ln(rx-5,ryTop,rx+5,ryTop,1.6),Ln(rx-10,ryEmp,rx+10,ryEmp,1.6),
       /* Cruceta lateral + aislador + CCF + apartarrayos */
@@ -3129,10 +3141,10 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       Ln(rx-16,ryCr3,rx-16,ryNpt+52,2.8),Ln(rx-16,ryNpt+52,rx-42,ryNpt+68,2.5),Ln(rx-42,ryNpt+68,rx-164,ryNpt+68,2.5),
       Ln(rx-18,ryCr3+88,rx+12,ryCr3+88,1.5),Ln(rx-18,ryCr3+196,rx+12,ryCr3+196,1.5),Ln(rx-18,ryCr3+310,rx+12,ryCr3+310,1.5),Ln(rx-18,ryNpt-28,rx+12,ryNpt-28,1.5),
       /* Terreno / banqueta continua con corte */
-      Re(1234,ryNpt,246,10),
+      Re(1324,ryNpt,246,10),
       /* Losa + Vista frontal Transformador Pedestal */
-      Re(928,ryNpt,268,10));
-    const txF=1052,tyF=ryNpt-96,twF=84,thF=96;
+      Re(1008,ryNpt,268,10));
+    const txF=1132,tyF=ryNpt-96,twF=84,thF=96;
     gp('sub-eq-tfr',false,
       Re(txF,tyF,twF,thF),Re(txF+8,tyF+10,68,78),Ln(txF+42,tyF+10,txF+42,tyF+88),Ci(txF+28,tyF+48,3.5),
       /* Radiadores laterales */
@@ -3140,8 +3152,8 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       /* Ductos subterráneos BT hacia Tablero Principal */
       Ln(txF+42,ryNpt+10,txF+42,ryNpt+68,2.4),Ln(txF+42,ryNpt+68,1212,ryNpt+68,2.4),
       Ln(txF-32,ryNpt+10,txF-32,ryNpt+32,2),Ln(txF-32,ryNpt+32,txF-112,ryNpt+32,2));
-    gp('sub-tie-v2',false,Ln(982,ryNpt+10,982,ryNpt+68,1.4));
-    gp('sub-txt-b2',true,Tx(916,ryNpt+52,'HACIA TABLERO PRINCIPAL BT','end',7.5),Tx(txF+twF/2,tyF-8,'TR PEDESTAL '+TR.sel+' kVA','middle',7.5));
+    gp('sub-tie-v2',false,Ln(1062,ryNpt+10,1062,ryNpt+68,1.4));
+    gp('sub-txt-b2',true,Tx(1016,ryNpt+54,'HACIA TABLERO PRINCIPAL BT','start',7.4),Tx(txF+twF/2,tyF-8,'TR PEDESTAL '+TR.sel+' kVA','middle',7.5));
 
     /* 6. MINI CAJETIN PROYECTO (abajo izquierda, debajo de corte de tablero) */
     const cxP=48,cyP=766,cwP=368,chP=144,pRows=[
@@ -3180,11 +3192,11 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     fx.forEach((xf,i)=>ge('sub-mt-f'+i,false,
       Ln(xf,yTop+18,xf,yCrA-12,1.2),Ci(xf,yCrA-6,3),Re(xf-4,yCrA-4,8,16),
       Ln(xf,yCrA+12,xf,yCrB-10,1.2),Re(xf-4,yCrB-6,8,24),Ln(xf,yCrB+18,520+(i-1)*24,yPar-84,1.3)));
-    /* Medicion MT ECM en cruceta si aplica */
+    /* Medicion MT ECM en cruceta SOLO cuando es medicion en Media Tension */
     if(isMedMT){
       ge('sub-eq-ecm',false,Re(p1-34,yCrB+36,232,7));
-      fx.forEach((xf,i)=>ge('sub-mt-ecm'+i,false,Re(xf-6,yCrB+26,12,12)));
-      ge('sub-txt-ecm',true,Tx(p2+48,yCrB+42,'ECM: 3 TC '+TR.med.tc+':5A + 3 TP','start',7.5));
+      fx.forEach((xf,i)=>ge('sub-mt-ecm'+i,false,Re(xf-7,yCrB+22,14,14),Ci(xf,yCrB+29,4)));
+      ge('sub-txt-ecm',true,Ln(p2+32,yCrB+39,668,yCrB+39,.6),Tx(686,yCrB+36,'EQUIPO COMPACTO (ECM)','start',7.5),Tx(686,yCrB+46,'3 TC '+TR.med.tc+':5A + 3 TP '+TR.med.tp,'start',7.2));
     }
     /* Transformador sobre parrilla doble poste */
     ge('sub-eq-tr',false,Re(458,yPar-68,124,62),Re(452,yPar-62,6,50),Re(582,yPar-62,6,50),Re(474,yPar-6,16,6),Re(550,yPar-6,16,6),Re(492,yPar-84,8,16),Re(516,yPar-84,8,16),Re(540,yPar-84,8,16));
@@ -3311,10 +3323,11 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     fx.forEach((xf,i)=>gp('sub-mt-f'+i,false,
       Ln(xf,yTop+18,xf,yCrA-12,1.2),Ci(xf,yCrA-6,3),Re(xf-4,yCrA-4,8,16),
       Ln(xf,yCrA+12,xf,yCrB-10,1.2),Re(xf-4,yCrB-6,8,24),Ln(xf,yCrB+18,px+(i-1)*20,yTr-68,1.3)));
+    /* Medicion MT ECM en poste SOLO cuando es medicion en Media Tension */
     if(isMedMT){
       gp('sub-eq-ecm',false,Re(px-84,yCrB+36,168,7));
-      fx.forEach((xf,i)=>gp('sub-mt-ecm'+i,false,Re(xf-6,yCrB+26,12,12)));
-      gp('sub-txt-ecm',true,Tx(px+92,yCrB+42,'ECM: 3 TC '+TR.med.tc+':5A + 3 TP','start',7.5));
+      fx.forEach((xf,i)=>gp('sub-mt-ecm'+i,false,Re(xf-7,yCrB+22,14,14),Ci(xf,yCrB+29,4)));
+      gp('sub-txt-ecm',true,Ln(px+84,yCrB+39,668,yCrB+39,.6),Tx(686,yCrB+36,'EQUIPO COMPACTO (ECM)','start',7.5),Tx(686,yCrB+46,'3 TC '+TR.med.tc+':5A + 3 TP '+TR.med.tp,'start',7.2));
     }
     /* Transformador tipo poste montado con abrazadera al poste */
     gp('sub-eq-tr',false,Re(px+12,yTr-56,76,66),Re(px+88,yTr-48,6,48),Re(px-10,yTr-40,22,8),Re(px-10,yTr-16,22,8),Re(px+24,yTr-70,7,14),Re(px+46,yTr-70,7,14),Re(px+68,yTr-70,7,14));
@@ -6123,6 +6136,12 @@ function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
     setBusy(true);const r=await sb.from('projects').select('id,nombre,data').eq('id',id).single();setBusy(false);
     if(r.error){setMsg('No se pudo abrir: '+r.error.message);return}
     dp({t:'load',data:r.data.data});setPj({id:r.data.id,nombre:r.data.nombre});setSaved('__load__');setNm(r.data.nombre);onClose()};
+  const dup=async(id,n)=>{const nn=window.prompt('Nombre para la copia del proyecto:',(n||'Proyecto')+' (copia)');if(nn===null)return;const name=nn.trim().slice(0,120)||((n||'Proyecto')+' (copia)');
+    setBusy(true);setMsg('');const g=await sb.from('projects').select('data').eq('id',id).single();
+    if(g.error){setBusy(false);setMsg('No se pudo leer el proyecto: '+g.error.message);return}
+    const r=await sb.from('projects').insert({user_id:prof.id,nombre:name,data:g.data.data}).select('id,nombre').single();setBusy(false);
+    if(r.error){setMsg(r.error.message.indexOf('row-level')>=0?'No se pudo duplicar: llegaste al máximo de 500 proyectos o tu acceso venció.':('No se pudo duplicar: '+r.error.message));return}
+    setMsg('✓ Proyecto duplicado: «'+r.data.nombre+'».');refresh()};
   const del=async(id,n)=>{if(!window.confirm('¿Eliminar «'+n+'»? Esta acción no se puede deshacer.'))return;
     const r=await sb.from('projects').delete().eq('id',id);if(r.error){setMsg('No se pudo eliminar: '+r.error.message);return}
     if(pj.id===id)setPj({id:null,nombre:''});setMsg('Proyecto eliminado.');refresh()};
@@ -6143,7 +6162,7 @@ function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
             <span>${isOpen?'📂':'📁'} ${f.lbl}</span>
             <span className="px-2 py-0.5 rounded bg-green-100 text-green-900 font-mono">${f.items.length} ${f.items.length===1?'proyecto':'proyectos'}</span>
           </button>
-          ${isOpen&&html`<ul className="divide-y divide-gray-100">${f.items.map(r=>html`<li key=${r.id} className="flex items-center gap-2 px-3 py-2 bg-white"><div className="flex-1 min-w-0"><div className="text-sm truncate">${r.nombre}${pj.id===r.id?' · abierto':''}</div><div className="text-xs text-gray-500">${fdt(r.updated_at)}</div></div><${Btn} onClick=${()=>open(r.id)} disabled=${busy}>Abrir<//><button onClick=${()=>del(r.id,r.nombre)} className="text-gray-400 hover:text-red-600" title="Eliminar">🗑</button></li>`)}</ul>`}
+          ${isOpen&&html`<ul className="divide-y divide-gray-100">${f.items.map(r=>html`<li key=${r.id} className="flex items-center gap-2 px-3 py-2 bg-white"><div className="flex-1 min-w-0"><div className="text-sm truncate">${r.nombre}${pj.id===r.id?' · abierto':''}</div><div className="text-xs text-gray-500">${fdt(r.updated_at)}</div></div><${Btn} onClick=${()=>open(r.id)} disabled=${busy}>Abrir<//><${Btn} onClick=${()=>dup(r.id,r.nombre)} disabled=${busy}>Duplicar<//><button onClick=${()=>del(r.id,r.nombre)} className="text-gray-400 hover:text-red-600" title="Eliminar">🗑</button></li>`)}</ul>`}
         </div>`;})}</div>`}</div>
     </div></div>`;
 }
