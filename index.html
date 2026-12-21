@@ -250,30 +250,32 @@ function calc(l,d,sy){
   const mot=isM(l.tipo), ar=ARR[l.arr]||ARR['Tensión plena'], fc=mot||trf||l.tipo==='alumbrado'||l.tipo==='alumbrado y contactos'?1.25:1, Id=I*fc;
   const mat=l.mat==='Al'?'Al':'Cu', ais=INS[l.ais]?l.ais:'THW-LS', col=INS[ais][0], tReq=+l.tTerm||75, tLim=Math.min(col,tReq);
   const ix=(mat==='Cu'?0:3)+(col===60?1:col===75?2:3), ixLim=(mat==='Cu'?0:3)+(tLim===60?1:tLim===75?2:3);
-  const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>Math.min(r[ix]*ftc(+d.temp,col)*fa,r[ixLim]), Rr=r=>r[7]*(mat==='Al'?1.64:1);
+  const par=Math.max(1,Math.min(8,Math.round(+l.par||1)));
+  const ncc=+l.cc||(tri?3:2), fa=fag(ncc), rows=CT.filter(r=>r[ix]>0), eff=r=>Math.min(r[ix]*ftc(+d.temp,col)*fa,r[ixLim]), effP=r=>eff(r)*par, Rr=r=>r[7]*(mat==='Al'?1.64:1);
   const acProt=l.tipo==='aire acondicionado'?(kW<=1.2?16:kW<=2.5?20:0):0;
   const protA=Math.max(acProt,up(STD,mot?Math.max(Id,ar[1]*I):trf?I*ts.pri:Id)), prot=+l.ovProt||protA;
-  const sn=Math.sqrt(Math.max(0,1-fp*fp)),drop=r=>(tri?k:2)*I*(Rr(r)*fp+(XL[r[0]]||.15)*sn)*(+l.long||0)/1000/V*100;
+  const sn=Math.sqrt(Math.max(0,1-fp*fp)),drop=r=>(tri?k:2)*I*(Rr(r)*fp+(XL[r[0]]||.15)*sn)*(+l.long||0)/1000/par/V*100;
   const minAmp=Math.max(Id,prot);
   const acMinCal=l.tipo==='aire acondicionado'?(kW<=1.2?'12':kW<=2.5?'10':null):null;
   const acMinIdx=acMinCal?rows.findIndex(r=>r[0]===acMinCal):0;
-  let i=rows.findIndex((r,idx)=>idx>=acMinIdx&&eff(r)>=minAmp-1e-9&&!(mat==='Cu'&&sm[r[0]]&&prot>sm[r[0]])); if(i<0)i=rows.length-1;
+  let i=rows.findIndex((r,idx)=>idx>=acMinIdx&&effP(r)>=minAmp-1e-9&&!(par===1&&mat==='Cu'&&sm[r[0]]&&prot>sm[r[0]])); if(i<0)i=rows.length-1;
   while(drop(rows[i])>3&&i<rows.length-1)i++;
   const cA=rows[i], c=rows.find(x=>x[0]===l.ovCal)||cA, gn=l.ovGnd||gnd(prot), e=drop(c), w=[];
+  if(par>1&&['14','12','10','8','6','4','3','2','1'].includes(c[0]))w.push('Conductores en paralelo permitidos desde 1/0 AWG (Art. 310-10(h))');
   if(mot&&v>0&&I<.2)w.push('Corriente muy baja ('+fmt(I,2)+' A): verifica la unidad (W vs kW/HP) en Cargas');
   if(tReq>col)w.push('Terminales a '+tReq+' °C pero el aislamiento '+ais+' es de '+col+' °C: se usa '+col+' °C (110-14(c))');
-  if(eff(c)<Id-1e-9)w.push('Ampacidad corregida menor que I diseño (310-15)');
+  if(effP(c)<Id-1e-9)w.push('Ampacidad corregida menor que I diseño (310-15)');
   if(fa<1&&!+l.cc)w.push('Agrupamiento: verifica cuántos conductores van en el mismo tubo (310-15(b)(3)(a))');
   if(e>3)w.push('Caída mayor a 3 % (210-19)');
   if(prot<Id-1e-9)w.push('ITM menor que I diseño (240-4)');
-  if(prot>eff(c)+1e-9)w.push('ITM ('+prot+' A) supera la ampacidad corregida del conductor ('+fmt(eff(c),1)+' A): riesgo de sobrecalentamiento (240-4)');
+  if(prot>effP(c)+1e-9)w.push('ITM ('+prot+' A) supera la ampacidad corregida del conductor ('+fmt(effP(c),1)+' A): riesgo de sobrecalentamiento (240-4)');
   if(mot&&prot>up(STD,2.5*I))w.push('ITM mayor a 250 % FLC (430-52)');
   if(trf&&prot>up(STD,2.5*I))w.push('ITM primario mayor a 250 % de Ip (450-3(b))');
-  if(mat==='Cu'&&sm[c[0]]&&prot>sm[c[0]])w.push('ITM mayor al máximo del conductor pequeño (240-4(D))');
+  if(par===1&&mat==='Cu'&&sm[c[0]]&&prot>sm[c[0]])w.push('ITM mayor al máximo del conductor pequeño (240-4(D))');
   if(ts&&ts.isec>ts.isecA)w.push('ITM secundario mayor a 125 % de Is (450-3(b))');
   if(ts&&ts.isec>ts.ampS+1e-9)w.push('ITM secundario ('+ts.isec+' A) supera la ampacidad del conductor secundario ('+fmt(ts.ampS,1)+' A)');
   const exSim=isExSim(l,d);
-  return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,ft:ftc(+d.temp,col),fa,ncc,ol:mot?1.25*I:0,cal:c[0],calA:cA[0],amp:eff(c),e,prot,protA,gn,w:exSim?[]:w,tri,ll,mat,ais,col,tReq,tLim,opts:rows.map(r=>r[0])};
+  return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,ft:ftc(+d.temp,col),fa,ncc,par,ol:mot?1.25*I:0,cal:c[0],calA:cA[0],amp:effP(c),e,prot,protA,gn,w:exSim?[]:w,tri,ll,mat,ais,col,tReq,tLim,opts:rows.map(r=>r[0])};
 }
 const mk=(cargas,d,tabs,subs)=>{const sys=bsys(tabs,cargas,d,subs);return Object.fromEntries(cargas.map(l=>[l.id,calc(l,d,sys[l.tab])]))};
 
@@ -949,14 +951,15 @@ function Circuitos({s,dp,tb,setTb}){
         ${selIds.length>0&&html`<${Btn} onClick=${()=>setSelIds([])}>Limpiar<//>`}
       </div>
     </div>
-    <table className="w-full text-sm"><thead className="bg-gray-50"><tr><th className="px-2 py-2 text-center"><input type="checkbox" checked=${allVis} onChange=${togAll} title="Seleccionar todos los visibles"/></th>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Temp. term.','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
-    <tbody>${list.length===0?html`<tr><td colSpan="18" className="px-4 py-6 text-center text-sm text-gray-500">Este tablero aún no tiene circuitos.</td></tr>`:list.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0;return html`<tr key=${l.id} className="border-t border-gray-100">
+    <table className="w-full text-sm"><thead className="bg-gray-50"><tr><th className="px-2 py-2 text-center"><input type="checkbox" checked=${allVis} onChange=${togAll} title="Seleccionar todos los visibles"/></th>${['Carga','Tablero','I (A)','I diseño (A)','I arranque (A)','Material','Aislamiento','Temp. term.','Cond./fase','Calibre','Cond. en tubo','Tubo común','Ampac. corr. (A)','Caída (%)','ITM (A)','Tierra','Estado','Recálc.'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+    <tbody>${list.length===0?html`<tr><td colSpan="19" className="px-4 py-6 text-center text-sm text-gray-500">Este tablero aún no tiene circuitos.</td></tr>`:list.map(l=>{const c=s.circ[l.id],n=s.rev[l.id]||0;return html`<tr key=${l.id} className="border-t border-gray-100">
       <td className="px-2 py-1.5 text-center"><input type="checkbox" checked=${selSet.has(l.id)} onChange=${()=>togOne(l.id)}/></td>
       <td className="px-3 py-1.5"><span className="font-mono text-xs text-gray-500">${CID[l.id]}</span> ${l.nombre}</td><td className="px-3 py-1.5">${l.tab}</td>
       <td className="px-3 py-1.5"><${Fl} n=${n}>${fmt(c.I)}<//></td><td className="px-3 py-1.5">${fmt(c.Id)}</td><td className="px-3 py-1.5">${fmt(c.Ia,0)}</td>
       <td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.mat} onChange=${e=>set(l.id,{mat:e.target.value,ovCal:''})}>${Opts(['Cu','Al'])}</select></td>
       <td className="px-3 py-1.5"><select className=${cx(inp,'!w-40')} value=${l.ais} onChange=${e=>set(l.id,{ais:e.target.value,ovCal:''})}>${Object.keys(INS).map(k=>html`<option key=${k} value=${k}>${k} (${INS[k][0]} °C)</option>`)}</select></td>
       <td className="px-3 py-1.5"><select className=${cx(inp,'!w-20')} value=${l.tTerm||'75'} onChange=${e=>set(l.id,{tTerm:e.target.value,ovCal:''})}><option value="60">60 °C</option><option value="75">75 °C</option><option value="90">90 °C</option></select></td>
+      <td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.par||'1'} onChange=${e=>set(l.id,{par:e.target.value,ovCal:''})} title="Conductores en paralelo por fase (Art. 310-10(h))">${[1,2,3,4,5,6].map(k=>html`<option key=${k} value=${String(k)}>${k}×</option>`)}</select></td>
       <td className="px-3 py-1.5">${Sel(l,'ovCal',c.calA,c.opts)}</td><td className="px-3 py-1.5">${Sel(l,'cc',c.ncc,Array.from({length:40},(_,i)=>String(i+3)),'!w-20')}${c.fa<1?html`<div className="text-xs text-gray-500">× ${c.fa}</div>`:''}</td><td className="px-3 py-1.5"><select className=${cx(inp,'!w-16')} value=${l.grp||''} onChange=${e=>setGrp(l,e.target.value)}><option value="">—</option>${'ABCDEFGH'.split('').map(x=>html`<option key=${x} value=${x}>${x}</option>`)}</select></td><td className=${cx('px-3 py-1.5',c.prot>c.amp+1e-9&&'text-red-700 font-medium')}>${fmt(c.amp,1)}</td>
       <td className=${cx('px-3 py-1.5',c.e>3&&'text-red-700 font-medium')}>${fmt(c.e)}</td>
       <td className="px-3 py-1.5">${isExSim(l,s.datos)?html`<span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-medium">ITM EXISTENTE</span>`:html`<${ItmPick} val=${l.ovProt} auto=${c.protA} onChange=${v=>set(l.id,{ovProt:v})} w="!w-28"/>`}</td><td className="px-3 py-1.5">${isExSim(l,s.datos)?'—':Sel(l,'ovGnd',gnd(c.prot),CN)}</td>
@@ -974,7 +977,7 @@ function Circuitos({s,dp,tb,setTb}){
 }
 
 function canal(l,c,Aov){
-  const nf=c.tri?3:c.ll?2:1,nn=c.tri||c.ll?0:1,n=nf+nn+1,A0=(nf+nn)*ao(c.cal,c.ais)+ao(c.gn,'THW'),A=Aov||A0,lim=Aov?.4:n===1?.53:n===2?.31:.4;
+  const par=c.par||1,nf=(c.tri?3:c.ll?2:1)*par,nn=(c.tri||c.ll?0:1)*par,n=nf+nn+1,A0=(nf+nn)*ao(c.cal,c.ais)+ao(c.gn,'THW'),A=Aov||A0,lim=Aov?.4:n===1?.53:n===2?.31:.4;
   const ar=TUB[l.tTipo].map(d=>Math.PI/4*d*d);let mi=ar.findIndex(a=>A<=a*lim);if(mi<0)mi=ar.length-1;
   const si=l.ovTub?DN.findIndex(d=>d[0]===l.ovTub):mi,fill=A/ar[si]*100;
   return{nf,nn,A,A0,lim,mi,si,fill,ok:fill<=lim*100+1e-9,di:TUB[l.tTipo][si]};
