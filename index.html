@@ -3001,6 +3001,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
   g('sub-txt-n',true,Tx(W-40,46,'NOM-001-SEDE-2012 · ESPECIFICACION CFE · REVISION UVIE','end',10.5));
   const xDraw=40,wDraw=910,yNPT=670;
   const isMedMT=!!(TR.med&&TR.med.mt);
+  const hasTcBT=!!(TR.med&&!TR.med.mt&&TR.med.tc);
   const sharedMed=!subMeta.isMain&&s.tr&&s.tr.medBT&&s.tr.medBT!=='none';
   if(tipo==='Pedestal'){
     const WP=1660,HP=940,gP=[],gp=(k,ed,...prims)=>gP.push({k,ed,prims});
@@ -3201,12 +3202,16 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     /* Transformador sobre parrilla doble poste */
     ge('sub-eq-tr',false,Re(458,yPar-68,124,62),Re(452,yPar-62,6,50),Re(582,yPar-62,6,50),Re(474,yPar-6,16,6),Re(550,yPar-6,16,6),Re(492,yPar-84,8,16),Re(516,yPar-84,8,16),Re(540,yPar-84,8,16));
     ge('sub-txt-trk',true,Tx(520,yPar-26,TR.sel+' kVA','middle',9.5));
-    /* Doble cruceta canal U inferior + Gabinete TCs + Base medicion */
+    /* Doble cruceta canal U inferior + (Gabinete TCs SOLO si medicion indirecta BT >200 A) + Base medicion */
     ge('sub-est-cg',false,Re(p1-32,yG1,228,6),Re(p1-32,yG2,228,6));
-    ge('sub-eq-tcs',false,Re(458,yG1-18,46,56),Re(464,yG1-6,10,14),Re(478,yG1+6,10,14),Re(490,yG1-6,10,14));
-    ge('sub-eq-bm',false,Re(518,yG1-6,32,36),Ci(534,yG1+12,8));
-    /* Tubo de acero galvanizado 3" (BT salida TR -> gabinete TCs -> subterráneo derecha) */
-    ge('sub-bt-tub',false,Ln(480,yPar-16,480,yG1-18,3.2),Ln(480,yG1+38,480,yNpt+26,3.2),Ln(480,yNpt+26,784,yNpt+26,3.2));
+    if(hasTcBT){
+      ge('sub-eq-tcs',false,Re(458,yG1-18,46,56),Re(464,yG1-6,10,14),Re(478,yG1+6,10,14),Re(490,yG1-6,10,14));
+      ge('sub-eq-bm',false,Re(518,yG1-6,32,36),Ci(534,yG1+12,8));
+      ge('sub-bt-tub',false,Ln(480,yPar-16,480,yG1-18,3.2),Ln(480,yG1+38,480,yNpt+26,3.2),Ln(480,yNpt+26,784,yNpt+26,3.2));
+    }else{
+      ge('sub-eq-bm',false,Re(464,yG1-6,34,38),Ci(481,yG1+13,8.5));
+      ge('sub-bt-tub',false,Ln(480,yPar-16,480,yG1-6,3.2),Ln(480,yG1+32,480,yNpt+26,3.2),Ln(480,yNpt+26,784,yNpt+26,3.2));
+    }
     /* Sistema de puesta a tierra: 2 varillas Copperweld 5/8" x 3 m + bajante Cu #4 */
     ge('sub-tie-v',false,
       Ln(352,yNpt-6,352,yNpt+150,2.2),Ln(688,yNpt-6,688,yNpt+150,2.2),
@@ -3236,8 +3241,12 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     callR('7',436,p2+42,yPar+2,'ABRAZADERA UL');
     callR('8',458,p2+48,yPar+6,'PARRILLA DOBLE POSTE');
     callR('9',518,482,518,'TUBO DE ACERO GALVANIZADO 3"');
-    callR('10',594,504,yG1-6,'GABINETE PARA TC\'S 60x70 cm');
-    callR('11',614,550,yG1+10,(TR.med?TR.med.label.slice(0,38):'BASE DE MEDICION 7 TERMINALES C/ TABLILLA'));
+    if(hasTcBT){
+      callR('10',594,504,yG1-6,'GABINETE PARA TC\'S 60x70 cm (3 TC '+TR.med.tc+':5A)');
+      callR('11',614,550,yG1+10,(TR.med?TR.med.label.slice(0,38):'BASE 13 TERMINALES C/ TABLILLA 10P'));
+    }else{
+      callR('11',614,498,yG1+10,(isMedMT?'BASE 13T + TABLILLA 10P (GWH00-11)':(TR.med?TR.med.label.slice(0,38)+' (DIRECTA SIN TCs)':'BASE MEDICION DIRECTA CFE (SIN TCs)')));
+    }
     callR('12',634,p2+42,yG1+2,'DOBLE CRUCETA CANAL "U" DE 3" Y PERNO DR');
     callR('13',676,418,676,'ALAMBRE '+tieCal);
     callR('14',704,648,yNpt+26,'TUBO DE ACERO GALVANIZADO 3"');
@@ -3257,8 +3266,8 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       '11.- 1 pza   Transformador '+TR.sel+' kVA ('+kv+' kV/'+nom+')',
       '12.- 1 lote  Cable BT '+tFdE.par+'x(3#'+tFdE.cal+' AWG Cu)',
       '13.- 1 lote  Tubo acero galvanizado 3" + curvas 90°',
-      '14.- 1 pza   Gabinete para TC\'s 60x70 cm (CFE)',
-      '15.- 1 pza   '+(TR.med?TR.med.label.slice(0,32):'Base medicion 7T c/ tablilla 10P'),
+      ...(hasTcBT?['14.- 1 pza   Gabinete para TC\'s 60x70 cm (3 TC '+TR.med.tc+':5A)']:isMedMT?['14.- 1 jgo   ECM: 3 TC '+TR.med.tc+':5A + 3 TP (en poste)']:[]),
+      (hasTcBT||isMedMT?'15.- ':'14.- ')+'1 pza   '+(TR.med?TR.med.label.slice(0,32)+(hasTcBT||isMedMT?'':' (sin TCs)'):'Base medicion directa CFE'),
       '16.- 2 pzas  Varilla Copperweld 5/8" x 3.0 m + conect.',
       '17.- 1 lote  Alambre '+tieCal+' (puesta a tierra)',
       '18.- 1 pza   ITM gral. '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'
@@ -3332,12 +3341,16 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     /* Transformador tipo poste montado con abrazadera al poste */
     gp('sub-eq-tr',false,Re(px+12,yTr-56,76,66),Re(px+88,yTr-48,6,48),Re(px-10,yTr-40,22,8),Re(px-10,yTr-16,22,8),Re(px+24,yTr-70,7,14),Re(px+46,yTr-70,7,14),Re(px+68,yTr-70,7,14));
     gp('sub-txt-trk',true,Tx(px+50,yTr-20,TR.sel+' kVA','middle',8.8));
-    /* Doble cruceta canal U inferior + Gabinete TCs + Base medicion */
+    /* Doble cruceta canal U inferior + (Gabinete TCs SOLO si medicion indirecta BT >200 A) + Base medicion */
     gp('sub-est-cg',false,Re(px-86,yG1,172,6),Re(px-86,yG2,172,6));
-    gp('sub-eq-tcs',false,Re(px-58,yG1-18,44,56),Re(px-52,yG1-6,10,14),Re(px-38,yG1+6,10,14),Re(px-26,yG1-6,10,14));
-    gp('sub-eq-bm',false,Re(px+22,yG1-6,32,36),Ci(px+38,yG1+12,8));
-    /* Tubo de acero galvanizado 3" (BT salida TR -> gabinete TCs -> subterráneo derecha) */
-    gp('sub-bt-tub',false,Ln(px+36,yTr+10,px+36,yTr+46,3),Ln(px+36,yTr+46,px-36,yTr+46,3),Ln(px-36,yTr+46,px-36,yG1-18,3),Ln(px-36,yG1+38,px-36,yNpt+26,3),Ln(px-36,yNpt+26,px+236,yNpt+26,3));
+    if(hasTcBT){
+      gp('sub-eq-tcs',false,Re(px-58,yG1-18,44,56),Re(px-52,yG1-6,10,14),Re(px-38,yG1+6,10,14),Re(px-26,yG1-6,10,14));
+      gp('sub-eq-bm',false,Re(px+22,yG1-6,32,36),Ci(px+38,yG1+12,8));
+      gp('sub-bt-tub',false,Ln(px+36,yTr+10,px+36,yTr+46,3),Ln(px+36,yTr+46,px-36,yTr+46,3),Ln(px-36,yTr+46,px-36,yG1-18,3),Ln(px-36,yG1+38,px-36,yNpt+26,3),Ln(px-36,yNpt+26,px+236,yNpt+26,3));
+    }else{
+      gp('sub-eq-bm',false,Re(px-52,yG1-6,34,38),Ci(px-35,yG1+13,8.5));
+      gp('sub-bt-tub',false,Ln(px+36,yTr+10,px+36,yTr+46,3),Ln(px+36,yTr+46,px-36,yTr+46,3),Ln(px-36,yTr+46,px-36,yG1-6,3),Ln(px-36,yG1+32,px-36,yNpt+26,3),Ln(px-36,yNpt+26,px+236,yNpt+26,3));
+    }
     /* Sistema de puesta a tierra: varilla Copperweld 5/8" x 3 m + bajante Cu */
     gp('sub-tie-v',false,
       Ln(378,yNpt-6,378,yNpt+150,2.2),Ln(378,yNpt+102,438,yNpt+102,1.1),Ln(438,yNpt+102,438,yTop+16,1.1),
@@ -3361,8 +3374,12 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     callR('6',412,px+68,yTr-10,'CABLE '+tFdP.par+'x(3#'+tFdP.cal+' AWG Cu) POR FASE');
     callR('7',434,px+10,yTr-16,'ABRAZADERA DE MONTAJE AL POSTE');
     callR('8',518,px-34,518,'TUBO DE ACERO GALVANIZADO 3"');
-    callR('9',594,px-14,yG1-6,'GABINETE PARA TC\'S 60x70 cm');
-    callR('10',614,px+54,yG1+10,(TR.med?TR.med.label.slice(0,38):'BASE DE MEDICION 7 TERMINALES C/ TABLILLA'));
+    if(hasTcBT){
+      callR('9',594,px-14,yG1-6,'GABINETE PARA TC\'S 60x70 cm (3 TC '+TR.med.tc+':5A)');
+      callR('10',614,px+54,yG1+10,(TR.med?TR.med.label.slice(0,38):'BASE 13 TERMINALES C/ TABLILLA 10P'));
+    }else{
+      callR('10',614,px-18,yG1+10,(isMedMT?'BASE 13T + TABLILLA 10P (GWH00-11)':(TR.med?TR.med.label.slice(0,38)+' (DIRECTA SIN TCs)':'BASE MEDICION DIRECTA CFE (SIN TCs)')));
+    }
     callR('11',634,px+86,yG1+2,'DOBLE CRUCETA CANAL "U" DE 3" Y PERNO DR');
     callR('12',676,438,676,'ALAMBRE '+tieCal);
     callR('13',704,px+120,yNpt+26,'TUBO DE ACERO GALVANIZADO 3"');
@@ -3383,8 +3400,8 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       '12.- 1 jgo   Herraje / abrazadera montaje al poste',
       '13.- 1 lote  Cable BT '+tFdP.par+'x(3#'+tFdP.cal+' AWG Cu)',
       '14.- 1 lote  Tubo acero galvanizado 3" + curvas 90°',
-      '15.- 1 pza   Gabinete para TC\'s 60x70 cm (CFE)',
-      '16.- 1 pza   '+(TR.med?TR.med.label.slice(0,32):'Base medicion 7T c/ tablilla 10P'),
+      ...(hasTcBT?['15.- 1 pza   Gabinete para TC\'s 60x70 cm (3 TC '+TR.med.tc+':5A)']:isMedMT?['15.- 1 jgo   ECM: 3 TC '+TR.med.tc+':5A + 3 TP (en poste)']:[]),
+      (hasTcBT||isMedMT?'16.- ':'15.- ')+'1 pza   '+(TR.med?TR.med.label.slice(0,32)+(hasTcBT||isMedMT?'':' (sin TCs)'):'Base medicion directa CFE'),
       '17.- 1 pza   Varilla Copperweld 5/8" x 3.0 m + conect.',
       '18.- 1 lote  Alambre '+tieCal+' (puesta a tierra)',
       '19.- 1 pza   ITM gral. '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'
