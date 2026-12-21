@@ -3002,6 +3002,421 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
   const xDraw=40,wDraw=910,yNPT=670;
   const isMedMT=!!(TR.med&&TR.med.mt);
   const sharedMed=!subMeta.isMain&&s.tr&&s.tr.medBT&&s.tr.medBT!=='none';
+  if(tipo==='Pedestal'){
+    const WP=1560,HP=940,gP=[],gp=(k,ed,...prims)=>gP.push({k,ed,prims});
+    const cVp=(k,x,y1,y2,txt,al='end')=>gp('sub-cot-'+k,false,Ln(x,y1,x,y2),Ln(x-5,y1,x+5,y1),Ln(x-5,y2,x+5,y2),Tx(al==='end'?x-8:x+8,(y1+y2)/2+3,txt,al,8));
+    gp('sub-caj-m',false,Re(16,16,WP-32,HP-32),Re(24,24,WP-48,HP-48));
+    gp('sub-txt-t',true,Tx(40,46,'CORTE DE SUBESTACION '+subMeta.id+(subMeta.nombre&&!subMeta.isMain?' ('+subMeta.nombre+')':'')+' · TIPO PEDESTAL · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',13.5),Tx(WP-40,46,'NOM-001-SEDE-2012 · CFE DCCSSUBT · REVISION UVIE','end',9.5));
+
+    /* 1. SIMBOLOGIA (arriba izquierda) */
+    const sx0=78,sy0=92,sw0=228,sRows=[
+      ['APARTARRAYO OXIDO DE ZINC',(x,y)=>[Ln(x-12,y,x+12,y),Re(x-5,y-3,10,6)]],
+      ['CUCHILLA CORTO CIRCUITO FUSIBLE',(x,y)=>[Ln(x,y-8,x,y-3),Ln(x,y-3,x+6,y+4),Ln(x,y+5,x,y+8)]],
+      ['TRANSFORMADOR',(x,y)=>[Ci(x-5,y,5.5),Ci(x+5,y,5.5)]],
+      ['BASE DE MEDIDOR',(x,y)=>[Re(x-10,y-7,20,14),Ci(x,y,5)]],
+      ['INTERRUPTOR TERMOMAGNETICO',(x,y)=>[Ln(x-10,y,x-4,y),Ln(x-4,y,x+4,y-5),Ln(x+4,y,x+10,y)]],
+      ['DESCONECTADOR',(x,y)=>[Re(x-9,y-6,18,12),Ln(x-5,y,x+5,y)]],
+      ['MOTOR ELECTRICO',(x,y)=>[Ci(x,y,7),Tx(x,y+2.5,'M','middle',7)]],
+      ['ILUMINACION',(x,y)=>[Ci(x,y,6),Ln(x-4.5,y-4.5,x+4.5,y+4.5),Ln(x-4.5,y+4.5,x+4.5,y-4.5)]],
+      ['CONTACTOS 127V',(x,y)=>[Ci(x,y,6),Ln(x-6,y,x+6,y)]]
+    ],sh0=22+sRows.length*22;
+    gp('sub-caj-sim',false,Re(sx0,sy0,sw0,sh0),Ln(sx0,sy0+22,sx0+sw0,sy0+22),Ln(sx0+42,sy0+22,sx0+42,sy0+sh0));
+    gp('sub-txt-simh',true,Tx(sx0+sw0/2,sy0+15,'SIMBOLOGIA','middle',10));
+    sRows.forEach((r,i)=>{const ry=sy0+22+i*22;gp('sub-caj-sr'+i,false,Ln(sx0,ry+22,sx0+sw0,ry+22),...r[1](sx0+21,ry+11));gp('sub-txt-sr'+i,true,Tx(sx0+48,ry+14.5,r[0],'start',7.5));});
+
+    /* 2. CORTE DE PLANTA DE TABLERO (abajo izquierda) */
+    const tx0=48,ty0=552,tw0=316,th0=182;
+    gp('sub-txt-plth',true,Tx(tx0+tw0/2,ty0-8,'CORTE DE PLANTA DE TABLERO','middle',9.5));
+    gp('sub-eq-pltb',false,Re(tx0,ty0,tw0,th0),
+      /* Vista Lateral */
+      Re(tx0+20,ty0+42,24,116),Ln(tx0+36,ty0+42,tx0+36,ty0+158),
+      /* Vista Frontal */
+      Re(tx0+86,ty0+36,88,128),Re(tx0+92,ty0+42,76,116),Ln(tx0+130,ty0+42,tx0+130,ty0+158),Re(tx0+125,ty0+92,3,16),
+      /* Placa de Montaje */
+      Re(tx0+212,ty0+54,10,8),Re(tx0+225,ty0+54,10,8),Re(tx0+238,ty0+54,10,8),Re(tx0+251,ty0+54,10,8),
+      Re(tx0+214,ty0+76,14,10),Re(tx0+244,ty0+76,14,10),
+      Re(tx0+210,ty0+98,18,9),Re(tx0+244,ty0+98,18,9),
+      Re(tx0+210,ty0+118,18,9),Re(tx0+244,ty0+118,18,9),
+      Re(tx0+214,ty0+138,46,6));
+    gp('sub-txt-pltl',true,Tx(tx0+32,ty0+24,'Vista','middle',8),Tx(tx0+32,ty0+33,'Lateral','middle',8),Tx(tx0+130,ty0+24,'Vista Frontal','middle',8.5),Tx(tx0+238,ty0+24,'Placa de Montaje','middle',8.5));
+
+    /* 3. VISTA FRONTAL: TRANSICION AEREO-SUBTERRANEA + SUBESTACION PEDESTAL (centro) */
+    const px=762,topY=128,yCr1=174,yCr2=228,yCr3=294,yNpt=694,yEmp=yNpt+134;
+    gp('sub-est-pf',false,
+      Ln(px-6,topY,px-12,yEmp,2),Ln(px+6,topY,px+12,yEmp,2),Ln(px-6,topY,px+6,topY,1.6),Ln(px-12,yEmp,px+12,yEmp,1.6),
+      /* Cruceta 1 (superior), 2 (media), 3 (inferior) + tornapuntas */
+      Re(px-56,yCr1,112,6),Re(px-58,yCr2,116,6),Re(px-62,yCr3,124,6),
+      Ln(px-42,yCr1+6,px-8,yCr1+38,1.1),Ln(px+42,yCr1+6,px+8,yCr1+38,1.1),
+      Ln(px-42,yCr2+6,px-8,yCr2+38,1.1),Ln(px+42,yCr2+6,px+8,yCr2+38,1.1),
+      /* Piso / banqueta alrededor del poste */
+      Re(px-68,yNpt,136,10),
+      /* Bajada PVC C-40 4" + abrazaderas + curva 90 */
+      Ln(px+16,yCr3+6,px+16,yNpt+52,3),Ln(px+16,yNpt+52,px-12,yNpt+68,2.5),Ln(px-12,yNpt+68,px-58,yNpt+68,2.5),
+      Ln(px-14,yCr3+66,px+20,yCr3+66,1.6),Ln(px-14,yCr3+168,px+20,yCr3+168,1.6),Ln(px-14,yCr3+270,px+20,yCr3+270,1.6),Ln(px-14,yNpt-28,px+20,yNpt-28,1.6));
+    /* Aisladores, CCF, Apartarrayos y cables curvos MT */
+    [-46,0,46].forEach((dx,i)=>gp('sub-mt-f'+i,false,
+      Re(px+dx-3,yCr1-12,6,12),Ci(px+dx,yCr1-15,2.6),
+      Ln(px+dx,yCr1,px+dx,yCr2,1.3),Re(px+dx-4,yCr2+6,8,20),
+      Ln(px+dx,yCr2+26,px+dx,yCr3-10,1.3),Re(px+dx-4,yCr3-10,8,10),
+      Ln(px+dx,yCr3+6,px+16,yCr3+42,1.4)));
+    /* Medicion MT ECM en poste si aplica */
+    if(isMedMT){
+      gp('sub-eq-fmed',false,Re(px-54,yCr2+34,108,8));
+      [-34,0,34].forEach((dx,i)=>gp('sub-mt-fecm'+i,false,Re(px+dx-5,yCr2+24,10,10)));
+      gp('sub-txt-fecm',true,Tx(px-64,yCr2+40,'ECM: 3 TC '+TR.med.tc+':5A + 3 TP','end',7.2));
+    }
+    /* Cotas verticales a la izquierda del poste */
+    const cxCot=px-96;
+    cVp('c1',cxCot,topY,yCr1,'0.20');
+    cVp('c2',cxCot,yCr1,yCr2,'0.90');
+    cVp('c3',cxCot,yCr2,yCr3,'1.20');
+    cVp('c4',cxCot,yCr3,yCr3+54,'0.90');
+    cVp('c5',cxCot,yCr3+54,yNpt,'7.00');
+    cVp('c6',cxCot,yNpt,yEmp,'1.80');
+    /* Gabinete de medición + Transformador Pedestal (izquierda del poste sobre losa) */
+    const lx0=456,lw0=196;
+    gp('sub-est-losa',false,Re(lx0,yNpt,lw0,10));
+    /* Gabinete de medicion CFE */
+    gp('sub-eq-gmed',false,Re(lx0+18,yNpt-86,20,86),Ci(lx0+28,yNpt-64,4));
+    /* Transformador Pedestal vista lateral */
+    gp('sub-eq-tlat',false,Re(lx0+88,yNpt-68,30,68),Re(lx0+118,yNpt-78,24,78),Re(lx0+142,yNpt-64,6,34),Re(lx0+122,yNpt-72,16,22));
+    /* Varilla Copperweld + ductos subterráneos */
+    gp('sub-tie-v1',false,Ln(lx0+28,yNpt+10,lx0+28,yNpt+68,1.6),Ln(lx0+114,yNpt+10,lx0+114,yNpt+68,1.6));
+    gp('sub-bt-d1',false,Ln(lx0+14,yNpt+10,lx0+14,yNpt+38,2),Ln(lx0+14,yNpt+38,lx0+96,yNpt+38,2),Ln(lx0+136,yNpt+10,lx0+136,yNpt+44,2),Ln(lx0+136,yNpt+44,lx0+176,yNpt+44,2));
+    gp('sub-txt-cl',true,Tx(lx0+28,yNpt-94,'MEDICION CFE','middle',7.2),Tx(lx0+118,yNpt-88,'TR PEDESTAL '+TR.sel+' kVA','middle',7.5),Tx(lx0+28,yNpt+80,'Copperweld','middle',7));
+
+    /* 4. ESPECIFICACIONES (arriba derecha-centro) */
+    const ex0=884,ey0=68,ew0=348,esp=[
+      '1.-  CONDUCTOR DE COBRE CAL. 1/0 AWG',
+      '2.-  AISLADOR DE VIDRIO Y/O PORCELANA DE SUSPENSION',
+      '3.-  AISLADOR TIPO ALFILER 25 KV NEMA 56-2',
+      '4.-  CRUCETA DE MADERA TIPO PR-200 / PT-200',
+      '5.-  CRUCETA DE MADERA TIPO PT-200',
+      '6.-  POSTE DE CONCRETO 12m DE ALTURA, 750Kg',
+      '7.-  APARTARRAYO OXIDO DE ZINC '+kvAp+' 10 kA',
+      '8.-  CORTACIRCUITO FUSIBLE ('+fusA.slice(0,22)+')',
+      '9.-  CONDUCTOR DE COBRE CAL. 4 AWG',
+      '10.- TERMINAL AISLADA MONOPOLAR EXTERIOR '+kv+' KV',
+      '11.- CABLE DE ENERGIA XLP 100% CAL. '+(TR.mvOn?TR.mv.cal:'1/0 AWG'),
+      '12.- TUBO PVC C-40 GRADO ELECTRICO 100mm (4")',
+      '13.- CURVA PVC 90°x100mm (4") DE DIAMETRO',
+      '14.- ABRAZADERA 20S',
+      '15.- CONECTOR LINEA VIVA CAL. 1/0 AWG',
+      '16.- CONECTOR BIMETALICO PARA CONDUCTOR 1/0 AWG',
+      '17.- HERRAJE "Z" PARA SOPORTE DE APARTARRAYO',
+      '18.- ELECTRODO COPPERWELD CAL. 16 mm X 3.0 mts',
+      '19.- TORNAPUNTA PLANO H-1',
+      '20.- FLEJE DE ACERO GALVANIZADO 19mm',
+      '21.- TRANSFORMADOR TIPO PEDESTAL DE '+TR.sel+' KVA,',
+      '     '+kv+' KV / '+nom+', '+conx.slice(0,24),
+      '22.- GABINETE DE MEDICION AUTOSOPORTADO CFE',
+      '     '+(TR.med?TR.med.label.slice(0,34):'VM-10, BASE 13/15 NAVAJAS'),
+      '23.- INTERRUPTOR TERMOMAGNETICO '+(f3?'3P':'2P')+'-'+TR.pS+'A',
+      '24.- TERMINAL TIPO CODO OP. C/ CARGA 200 A'
+    ],eh0=28+esp.length*15.2+10;
+    gp('sub-caj-esp',false,Re(ex0,ey0,ew0,eh0),Re(ex0+4,ey0+4,ew0-8,eh0-8),Ln(ex0+4,ey0+24,ex0+ew0-4,ey0+24));
+    gp('sub-txt-esph',true,Tx(ex0+ew0/2,ey0+18,'ESPECIFICACIONES','middle',11.5));
+    esp.forEach((ln,i)=>gp('sub-txt-es'+i,true,Tx(ex0+12,ey0+38+i*15.2,ln,'start',7.3)));
+
+    /* 5. VISTA LATERAL POSTE + VISTA FRONTAL TR PEDESTAL -> TABLERO PRINCIPAL (derecha / abajo) */
+    const rx=1392,ryTop=118,ryCr1=146,ryCr2=212,ryCr3=284,ryNpt=724,ryEmp=ryNpt+134;
+    gp('sub-est-pl',false,
+      Ln(rx-5,ryTop,rx-10,ryEmp,2),Ln(rx+5,ryTop,rx+10,ryEmp,2),Ln(rx-5,ryTop,rx+5,ryTop,1.6),Ln(rx-10,ryEmp,rx+10,ryEmp,1.6),
+      /* Cruceta lateral + aislador + CCF + apartarrayos */
+      Ln(rx-52,ryCr1,rx+76,ryCr1,1.6),Re(rx-4,ryCr1-12,8,12),Re(rx+24,ryCr1-6,22,12),
+      Ln(rx-26,ryCr1,rx-26,ryCr2,1.2),Re(rx-32,ryCr2-6,12,26),Ln(rx-26,ryCr2+20,rx-26,ryCr3,1.2),
+      /* Bajada PVC C-40 4" + abrazaderas + curva 90 hacia pedestal */
+      Ln(rx-16,ryCr3,rx-16,ryNpt+52,2.8),Ln(rx-16,ryNpt+52,rx-42,ryNpt+68,2.5),Ln(rx-42,ryNpt+68,rx-164,ryNpt+68,2.5),
+      Ln(rx-18,ryCr3+88,rx+12,ryCr3+88,1.5),Ln(rx-18,ryCr3+196,rx+12,ryCr3+196,1.5),Ln(rx-18,ryCr3+310,rx+12,ryCr3+310,1.5),Ln(rx-18,ryNpt-28,rx+12,ryNpt-28,1.5),
+      /* Terreno / banqueta continua con corte */
+      Re(1234,ryNpt,246,10),
+      /* Losa + Vista frontal Transformador Pedestal */
+      Re(928,ryNpt,268,10));
+    const txF=1052,tyF=ryNpt-96,twF=84,thF=96;
+    gp('sub-eq-tfr',false,
+      Re(txF,tyF,twF,thF),Re(txF+8,tyF+10,68,78),Ln(txF+42,tyF+10,txF+42,tyF+88),Ci(txF+28,tyF+48,3.5),
+      /* Radiadores laterales */
+      Re(txF-8,tyF+14,8,64),Re(txF+twF,tyF+14,8,64),
+      /* Ductos subterráneos BT hacia Tablero Principal */
+      Ln(txF+42,ryNpt+10,txF+42,ryNpt+68,2.4),Ln(txF+42,ryNpt+68,1212,ryNpt+68,2.4),
+      Ln(txF-32,ryNpt+10,txF-32,ryNpt+32,2),Ln(txF-32,ryNpt+32,txF-112,ryNpt+32,2));
+    gp('sub-tie-v2',false,Ln(982,ryNpt+10,982,ryNpt+68,1.4));
+    gp('sub-txt-b2',true,Tx(916,ryNpt+52,'HACIA TABLERO PRINCIPAL BT','end',7.5),Tx(txF+twF/2,tyF-8,'TR PEDESTAL '+TR.sel+' kVA','middle',7.5));
+
+    /* 6. MINI CAJETIN PROYECTO (abajo izquierda, debajo de corte de tablero) */
+    const cxP=48,cyP=766,cwP=368,chP=144,pRows=[
+      ['PROYECTO',s.proy.proyecto||'-'],
+      ['CLIENTE',s.proy.cliente||'-'],
+      ['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],
+      ['TIERRAS / FECHA',tieCal+' · '+(s.proy.fecha||'-')]
+    ],cRH=Math.floor((chP-26)/pRows.length),hasLgP=!!(s.proy&&s.proy.logo&&s.proy.logo.d);
+    const cLP=[Re(cxP,cyP,cwP,chP),Ln(cxP,cyP+26,cxP+cwP,cyP+26),Ln(cxP+112,cyP+26,cxP+112,cyP+chP)];
+    pRows.forEach((_,i)=>{if(i<pRows.length-1)cLP.push(Ln(cxP,cyP+26+(i+1)*cRH,cxP+cwP,cyP+26+(i+1)*cRH))});
+    gp('sub-caj-p',false,...cLP);
+    gp('sub-txt-ph',true,Tx(cxP+8,cyP+17,'DATOS DEL PROYECTO · SUBESTACION PEDESTAL','start',8.5));
+    if(hasLgP){const[lw,lh]=fitLogo(s.proy.logo,90,22);gp('sub-logo',false,Im(cxP+cwP-lw-6,cyP+2,lw,lh,s.proy.logo.d));}
+    pRows.forEach((r,i)=>gp('sub-txt-p'+i,true,Tx(cxP+6,cyP+26+i*cRH+17,r[0],'start',7.2),Tx(cxP+118,cyP+26+i*cRH+17,String(r[1]).slice(0,38),'start',8)));
+    return{G:gP,W:WP,H:HP};
+  }
+  if(tipo==='Estación'){
+    const WE=1720,HE=960,gE=[],ge=(k,ed,...prims)=>gE.push({k,ed,prims});
+    ge('sub-caj-m',false,Re(16,16,WE-32,HE-32),Re(24,24,WE-48,HE-48));
+    ge('sub-txt-t',true,Tx(40,46,'CORTE DE SUBESTACION '+subMeta.id+(subMeta.nombre&&!subMeta.isMain?' ('+subMeta.nombre+')':'')+' · TIPO ESTACION (ESTRUCTURA EN H) · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',13),Tx(WE-40,46,'NOM-001-SEDE-2012 · CFE · REVISION UVIE','end',9.5));
+
+    /* Estructura en H: dos postes de concreto PCR-12-750 */
+    const p1=438,p2=602,yTop=118,yCrA=194,yCrB=260,yPar=448,yG1=624,yG2=648,yNpt=728,yEmp=878;
+    /* Tierra / concreto empotramiento */
+    ge('sub-est-tierra',false,Re(304,yNpt,432,168));
+    for(let hy=yNpt+18;hy<yNpt+160;hy+=18)ge('sub-est-ht'+hy,false,Ln(308,hy,732,hy,.4));
+    /* Dos postes */
+    ge('sub-est-p1',false,Ln(p1-8,yTop,p1-14,yEmp,2),Ln(p1+8,yTop,p1+14,yEmp,2),Ln(p1-8,yTop,p1+8,yTop,1.6),Ln(p1-14,yEmp,p1+14,yEmp,1.6));
+    ge('sub-est-p2',false,Ln(p2-8,yTop,p2-14,yEmp,2),Ln(p2+8,yTop,p2+14,yEmp,2),Ln(p2-8,yTop,p2+8,yTop,1.6),Ln(p2-14,yEmp,p2+14,yEmp,1.6));
+    /* Crucetas superiores y herrajes */
+    ge('sub-est-c1',false,Re(p1-38,yCrA,240,8),Re(p1-38,yCrB,240,8),Re(p1-44,yPar,252,10));
+    /* Lineas MT superiores + aisladores de porcelana y suspension */
+    const fx=[456,520,584];
+    ge('sub-mt-lin',false,Ln(p1,yTop+18,p2,yTop+18,1.5),Re(p1-4,yTop+6,8,20),Re(p2-4,yTop+6,8,20));
+    /* Apartarrayos (cruceta A) y Cortacircuito fusible (cruceta B) + bajadas a boquillas TR */
+    fx.forEach((xf,i)=>ge('sub-mt-f'+i,false,
+      Ln(xf,yTop+18,xf,yCrA-12,1.2),Ci(xf,yCrA-6,3),Re(xf-4,yCrA-4,8,16),
+      Ln(xf,yCrA+12,xf,yCrB-10,1.2),Re(xf-4,yCrB-6,8,24),Ln(xf,yCrB+18,520+(i-1)*24,yPar-84,1.3)));
+    /* Medicion MT ECM en cruceta si aplica */
+    if(isMedMT){
+      ge('sub-eq-ecm',false,Re(p1-34,yCrB+36,232,7));
+      fx.forEach((xf,i)=>ge('sub-mt-ecm'+i,false,Re(xf-6,yCrB+26,12,12)));
+      ge('sub-txt-ecm',true,Tx(p2+48,yCrB+42,'ECM: 3 TC '+TR.med.tc+':5A + 3 TP','start',7.5));
+    }
+    /* Transformador sobre parrilla doble poste */
+    ge('sub-eq-tr',false,Re(458,yPar-68,124,62),Re(452,yPar-62,6,50),Re(582,yPar-62,6,50),Re(474,yPar-6,16,6),Re(550,yPar-6,16,6),Re(492,yPar-84,8,16),Re(516,yPar-84,8,16),Re(540,yPar-84,8,16));
+    ge('sub-txt-trk',true,Tx(520,yPar-26,TR.sel+' kVA','middle',9.5));
+    /* Doble cruceta canal U inferior + Gabinete TCs + Base medicion */
+    ge('sub-est-cg',false,Re(p1-32,yG1,228,6),Re(p1-32,yG2,228,6));
+    ge('sub-eq-tcs',false,Re(458,yG1-18,46,56),Re(464,yG1-6,10,14),Re(478,yG1+6,10,14),Re(490,yG1-6,10,14));
+    ge('sub-eq-bm',false,Re(518,yG1-6,32,36),Ci(534,yG1+12,8));
+    /* Tubo de acero galvanizado 3" (BT salida TR -> gabinete TCs -> subterráneo derecha) */
+    ge('sub-bt-tub',false,Ln(480,yPar-16,480,yG1-18,3.2),Ln(480,yG1+38,480,yNpt+26,3.2),Ln(480,yNpt+26,784,yNpt+26,3.2));
+    /* Sistema de puesta a tierra: 2 varillas Copperweld 5/8" x 3 m + bajante Cu #4 */
+    ge('sub-tie-v',false,
+      Ln(352,yNpt-6,352,yNpt+150,2.2),Ln(688,yNpt-6,688,yNpt+150,2.2),
+      Ln(352,yNpt+102,418,yNpt+102,1.1),Ln(418,yNpt+102,418,yTop+16,1.1),
+      Ln(260,yTop+16,418,yTop+16,1),Ln(260,yCrA+4,418,yCrA+4,1),Ln(260,yCrB+4,418,yCrB+4,1),Ln(260,yPar+4,418,yPar+4,1),Ln(260,yTop+16,260,yNpt+102,1),Ln(260,yNpt+102,352,yNpt+102,1));
+
+    /* Llamadas / acotaciones izquierda */
+    const callL=(k,yT,xP,yP,txt)=>ge('sub-txt-l'+k,true,Ln(xP,yP,236,yT,.6),Ln(236,yT,222,yT,.6),Tx(218,yT+3,txt,'end',7.5));
+    callL('1',80,p1,yTop+10,'ABRAZADERA UC');
+    callL('2',96,p2-12,yTop+14,'CRUCETA PR-200');
+    callL('3',112,p2-38,yTop+18,'AISLADOR SUSP. 15 kV');
+    callL('4',128,p1+44,yTop+18,'CABLE CAL. ACSR 1/0');
+    callL('5',148,p1-2,yTop+14,'AISLADOR DE PORCELANA 13PD');
+    callL('6',164,p1-10,yTop+18,'CRUCETA PT-200');
+    callL('7',640,352,yNpt+6,'CONECTADOR MECANICO VARILLA 5/8"');
+    callL('8',660,352,yNpt+44,'VARILLA COPPERWELD 5/8", 3 m');
+
+    /* Llamadas / acotaciones derecha */
+    const callR=(k,yT,xP,yP,txt)=>ge('sub-txt-r'+k,true,Ln(xP,yP,668,yT,.6),Ln(668,yT,682,yT,.6),Tx(686,yT+3,txt,'start',7.5));
+    callR('1',192,fx[2],yCrA+4,'APARTARRAYOS '+kvAp+' CONTAMINACION');
+    callR('2',214,p2+42,yCrA+4,'CRUCETA CANAL "U" DE 3" Y ABRAZADERA UL');
+    callR('3',256,fx[2],yCrB+6,'CORTACIRCUITO FUSIBLE '+kv+' kV ('+fusA.slice(0,18)+')');
+    callR('4',278,p2+42,yCrB+4,'CRUCETA CANAL "U" DE 3" Y ABRAZADERA UL');
+    const trFk='__TR__:'+(subMeta.isMain?'main':'SE:'+subMeta.id),tFdE=feederSpec(s.ex.e,trFk,TR.pS,5,+d.temp||30);
+    callR('5',378,582,yPar-40,'TRANSFORMADOR '+kv+' kV / '+nom+', '+TR.sel+' kVA');
+    callR('6',398,546,yPar-26,'CABLE '+tFdE.par+'x(3#'+tFdE.cal+' AWG Cu) POR FASE');
+    callR('7',436,p2+42,yPar+2,'ABRAZADERA UL');
+    callR('8',458,p2+48,yPar+6,'PARRILLA DOBLE POSTE');
+    callR('9',518,482,518,'TUBO DE ACERO GALVANIZADO 3"');
+    callR('10',594,504,yG1-6,'GABINETE PARA TC\'S 60x70 cm');
+    callR('11',614,550,yG1+10,(TR.med?TR.med.label.slice(0,38):'BASE DE MEDICION 7 TERMINALES C/ TABLILLA'));
+    callR('12',634,p2+42,yG1+2,'DOBLE CRUCETA CANAL "U" DE 3" Y PERNO DR');
+    callR('13',676,418,676,'ALAMBRE '+tieCal);
+    callR('14',704,648,yNpt+26,'TUBO DE ACERO GALVANIZADO 3"');
+
+    /* Lista de accesorios y materiales (CFE) */
+    const axE=874,ayE=88,awE=356,accE=[
+      '1.-  2 pzas  Poste de concreto PCR-12-750 (12 m)',
+      '2.-  2 pzas  Cruceta PR-200 / PT-200 galvanizada',
+      '3.-  4 pzas  Cruceta canal "U" de 3" + perno DR 16x457',
+      '4.-  1 jgo   Parrilla doble poste p/ transformador',
+      '5.-  6 pzas  Abrazadera UC / UL de acero galvanizado',
+      '6.-  3 pzas  Aislador suspension 15 kV + grapa remate RAL8',
+      '7.-  3 pzas  Aislador porcelana 13PD / alfiler NEMA 56-2',
+      '8.-  3 pzas  Apartarrayos ZnO '+kvAp+' 10 kA',
+      '9.-  3 pzas  Cortacircuito fusible '+kv+' kV ('+fusA.slice(0,18)+')',
+      '10.- 1 lote  Cable ACSR 1/0 AWG + conectores bimet.',
+      '11.- 1 pza   Transformador '+TR.sel+' kVA ('+kv+' kV/'+nom+')',
+      '12.- 1 lote  Cable BT '+tFdE.par+'x(3#'+tFdE.cal+' AWG Cu)',
+      '13.- 1 lote  Tubo acero galvanizado 3" + curvas 90°',
+      '14.- 1 pza   Gabinete para TC\'s 60x70 cm (CFE)',
+      '15.- 1 pza   '+(TR.med?TR.med.label.slice(0,32):'Base medicion 7T c/ tablilla 10P'),
+      '16.- 2 pzas  Varilla Copperweld 5/8" x 3.0 m + conect.',
+      '17.- 1 lote  Alambre '+tieCal+' (puesta a tierra)',
+      '18.- 1 pza   ITM gral. '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'
+    ],ahE=28+accE.length*20+8;
+    ge('sub-caj-acc',false,Re(axE,ayE,awE,ahE),Ln(axE,ayE+26,axE+awE,ayE+26));
+    ge('sub-txt-acch',true,Tx(axE+10,ayE+18,'ACCESORIOS Y MATERIALES (CFE)','start',10));
+    accE.forEach((ln,i)=>ge('sub-txt-ac'+i,true,Tx(axE+10,ayE+42+i*20,ln,'start',7.6)));
+
+    /* Tabla de datos tecnicos + cajetin del proyecto a la derecha */
+    const dxE=1246,dwE=440,dyE=88;
+    const eSpecs=[
+      ['TIPO DE SUBESTACION','Tipo Estacion (Estructura en H)'],
+      ['CAPACIDAD NOMINAL',TR.sel+' kVA'],
+      ['TENSION PRIMARIA (MT)',kv+' kV'],
+      ['TENSION SECUNDARIA (BT)',nom],
+      ['CONEXION / IMPEDANCIA',conx+' · Z='+TR.Z+'%'],
+      ['CORRIENTE PRIM. / SEC.',fmt(TR.Ip,1)+' A / '+fmt(TR.Is,0)+' A'],
+      ['CORTOCIRCUITO 3F (BT)',fmt(TR.Isc/1000,1)+' kA sim.'],
+      ['PROTECCION PRIMARIA',fusA],
+      ['APARTARRAYOS (MT)','Oxido metalico '+kvAp+' · 10 kA'],
+      ['PROTECCION GENERAL (BT)','ITM '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'],
+      ['MEDICION CFE',sharedMed?'Unica en SE-1':isMedMT?('MT '+TR.med.cls+' Base 13T'):(TR.med?TR.med.label:'Segun tarifa CFE')],
+      ['TIERRAS / RESISTENCIA',tieCal+' · '+tieR]
+    ],rHE=26,tHE=28+eSpecs.length*rHE;
+    const tLE=[Re(dxE,dyE,dwE,tHE),Ln(dxE,dyE+28,dxE+dwE,dyE+28),Ln(dxE+168,dyE+28,dxE+168,dyE+tHE)];
+    eSpecs.forEach((_,i)=>{if(i<eSpecs.length-1)tLE.push(Ln(dxE,dyE+28+(i+1)*rHE,dxE+dwE,dyE+28+(i+1)*rHE))});
+    ge('sub-caj-tb',false,...tLE);
+    ge('sub-txt-tbh',true,Tx(dxE+10,dyE+19,'DATOS TECNICOS DE LA SUBESTACION (UVIE)','start',10));
+    eSpecs.forEach((r,i)=>ge('sub-txt-tb'+i,true,Tx(dxE+8,dyE+28+i*rHE+17,r[0],'start',8),Tx(dxE+176,dyE+28+i*rHE+17,String(r[1]).slice(0,40),'start',8.5)));
+
+    const cyE=dyE+tHE+20,chE=HE-40-cyE;
+    const pRowsE=[
+      ['PROYECTO',s.proy.proyecto||'-'],
+      ['CLIENTE',s.proy.cliente||'-'],
+      ['DOMICILIO',s.proy.domicilio||s.datos.ciudad||'-'],
+      ['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],
+      ['FECHA / ESCALA',(s.proy.fecha||'-')+' · S/E']
+    ],hasLgE=!!(s.proy&&s.proy.logo&&s.proy.logo.d),hdrHE=hasLgE?46:28,cRHE=Math.floor((chE-hdrHE)/pRowsE.length);
+    const cLE=[Re(dxE,cyE,dwE,chE),Ln(dxE,cyE+hdrHE,dxE+dwE,cyE+hdrHE),Ln(dxE+140,cyE+hdrHE,dxE+140,cyE+chE)];
+    pRowsE.forEach((_,i)=>{if(i<pRowsE.length-1)cLE.push(Ln(dxE,cyE+hdrHE+(i+1)*cRHE,dxE+dwE,cyE+hdrHE+(i+1)*cRHE))});
+    ge('sub-caj-p',false,...cLE);
+    ge('sub-txt-ph',true,Tx(dxE+10,cyE+hdrHE/2+4,'DATOS DEL PROYECTO','start',10));
+    if(hasLgE){const[lw,lh]=fitLogo(s.proy.logo,130,38);ge('sub-logo',false,Im(dxE+dwE-lw-10,cyE+(hdrHE-lh)/2,lw,lh,s.proy.logo.d));}
+    pRowsE.forEach((r,i)=>ge('sub-txt-p'+i,true,Tx(dxE+8,cyE+hdrHE+i*cRHE+17,r[0],'start',8),Tx(dxE+148,cyE+hdrHE+i*cRHE+17,String(r[1]).slice(0,44),'start',8.8)));
+    return{G:gE,W:WE,H:HE};
+  }
+  if(tipo==='Poste'){
+    const WP=1720,HP=960,gP=[],gp=(k,ed,...prims)=>gP.push({k,ed,prims});
+    gp('sub-caj-m',false,Re(16,16,WP-32,HP-32),Re(24,24,WP-48,HP-48));
+    gp('sub-txt-t',true,Tx(40,46,'CORTE DE SUBESTACION '+subMeta.id+(subMeta.nombre&&!subMeta.isMain?' ('+subMeta.nombre+')':'')+' · TIPO POSTE · '+TR.sel+' kVA ('+kv+' kV / '+nom+')','start',13),Tx(WP-40,46,'NOM-001-SEDE-2012 · CFE · REVISION UVIE','end',9.5));
+
+    /* Un solo poste de concreto PCR-12-750 */
+    const px=520,yTop=118,yCrA=194,yCrB=260,yTr=430,yG1=624,yG2=648,yNpt=728,yEmp=878;
+    gp('sub-est-tierra',false,Re(324,yNpt,392,168));
+    for(let hy=yNpt+18;hy<yNpt+160;hy+=18)gp('sub-est-ht'+hy,false,Ln(328,hy,712,hy,.4));
+    gp('sub-est-p1',false,Ln(px-8,yTop,px-14,yEmp,2.2),Ln(px+8,yTop,px+14,yEmp,2.2),Ln(px-8,yTop,px+8,yTop,1.6),Ln(px-14,yEmp,px+14,yEmp,1.6));
+    /* Crucetas superiores y herrajes */
+    gp('sub-est-c1',false,Re(px-84,yCrA,168,8),Re(px-84,yCrB,168,8),Ln(px-58,yCrA+8,px-10,yCrA+44,1.2),Ln(px+58,yCrA+8,px+10,yCrA+44,1.2));
+    /* Linea MT superior + aisladores */
+    const fx=[px-58,px,px+58];
+    gp('sub-mt-lin',false,Ln(px-64,yTop+18,px+64,yTop+18,1.5),Re(px-54,yTop+6,8,20),Re(px+46,yTop+6,8,20));
+    fx.forEach((xf,i)=>gp('sub-mt-f'+i,false,
+      Ln(xf,yTop+18,xf,yCrA-12,1.2),Ci(xf,yCrA-6,3),Re(xf-4,yCrA-4,8,16),
+      Ln(xf,yCrA+12,xf,yCrB-10,1.2),Re(xf-4,yCrB-6,8,24),Ln(xf,yCrB+18,px+(i-1)*20,yTr-68,1.3)));
+    if(isMedMT){
+      gp('sub-eq-ecm',false,Re(px-84,yCrB+36,168,7));
+      fx.forEach((xf,i)=>gp('sub-mt-ecm'+i,false,Re(xf-6,yCrB+26,12,12)));
+      gp('sub-txt-ecm',true,Tx(px+92,yCrB+42,'ECM: 3 TC '+TR.med.tc+':5A + 3 TP','start',7.5));
+    }
+    /* Transformador tipo poste montado con abrazadera al poste */
+    gp('sub-eq-tr',false,Re(px+12,yTr-56,76,66),Re(px+88,yTr-48,6,48),Re(px-10,yTr-40,22,8),Re(px-10,yTr-16,22,8),Re(px+24,yTr-70,7,14),Re(px+46,yTr-70,7,14),Re(px+68,yTr-70,7,14));
+    gp('sub-txt-trk',true,Tx(px+50,yTr-20,TR.sel+' kVA','middle',8.8));
+    /* Doble cruceta canal U inferior + Gabinete TCs + Base medicion */
+    gp('sub-est-cg',false,Re(px-86,yG1,172,6),Re(px-86,yG2,172,6));
+    gp('sub-eq-tcs',false,Re(px-58,yG1-18,44,56),Re(px-52,yG1-6,10,14),Re(px-38,yG1+6,10,14),Re(px-26,yG1-6,10,14));
+    gp('sub-eq-bm',false,Re(px+22,yG1-6,32,36),Ci(px+38,yG1+12,8));
+    /* Tubo de acero galvanizado 3" (BT salida TR -> gabinete TCs -> subterráneo derecha) */
+    gp('sub-bt-tub',false,Ln(px+36,yTr+10,px+36,yTr+46,3),Ln(px+36,yTr+46,px-36,yTr+46,3),Ln(px-36,yTr+46,px-36,yG1-18,3),Ln(px-36,yG1+38,px-36,yNpt+26,3),Ln(px-36,yNpt+26,px+236,yNpt+26,3));
+    /* Sistema de puesta a tierra: varilla Copperweld 5/8" x 3 m + bajante Cu */
+    gp('sub-tie-v',false,
+      Ln(378,yNpt-6,378,yNpt+150,2.2),Ln(378,yNpt+102,438,yNpt+102,1.1),Ln(438,yNpt+102,438,yTop+16,1.1),
+      Ln(270,yTop+16,438,yTop+16,1),Ln(270,yCrA+4,438,yCrA+4,1),Ln(270,yCrB+4,438,yCrB+4,1),Ln(270,yTr-28,438,yTr-28,1),Ln(270,yTop+16,270,yNpt+102,1),Ln(270,yNpt+102,378,yNpt+102,1));
+
+    const callL=(k,yT,xP,yP,txt)=>gp('sub-txt-l'+k,true,Ln(xP,yP,242,yT,.6),Ln(242,yT,228,yT,.6),Tx(224,yT+3,txt,'end',7.5));
+    callL('1',84,px,yTop+10,'POSTE CONCRETO PCR-12-750');
+    callL('2',104,px+48,yTop+14,'ABRAZADERA UC');
+    callL('3',124,px-50,yTop+18,'AISLADOR SUSP. 15 kV / 13PD');
+    callL('4',144,px-34,yTop+18,'CABLE CAL. ACSR 1/0');
+    callL('5',640,378,yNpt+6,'CONECTADOR MECANICO VARILLA 5/8"');
+    callL('6',660,378,yNpt+44,'VARILLA COPPERWELD 5/8", 3 m');
+
+    const callR=(k,yT,xP,yP,txt)=>gp('sub-txt-r'+k,true,Ln(xP,yP,668,yT,.6),Ln(668,yT,682,yT,.6),Tx(686,yT+3,txt,'start',7.5));
+    callR('1',192,fx[2],yCrA+4,'APARTARRAYOS '+kvAp+' CONTAMINACION');
+    callR('2',214,px+86,yCrA+4,'CRUCETA PR-200 / CANAL "U" Y ABRAZ. UL');
+    callR('3',256,fx[2],yCrB+6,'CORTACIRCUITO FUSIBLE '+kv+' kV ('+fusA.slice(0,18)+')');
+    callR('4',278,px+86,yCrB+4,'CRUCETA PT-200 / CANAL "U" Y ABRAZ. UL');
+    const trFk='__TR__:'+(subMeta.isMain?'main':'SE:'+subMeta.id),tFdP=feederSpec(s.ex.e,trFk,TR.pS,5,+d.temp||30);
+    callR('5',392,px+94,yTr-28,'TRANSFORMADOR TIPO POSTE '+kv+' kV / '+nom+', '+TR.sel+' kVA');
+    callR('6',412,px+68,yTr-10,'CABLE '+tFdP.par+'x(3#'+tFdP.cal+' AWG Cu) POR FASE');
+    callR('7',434,px+10,yTr-16,'ABRAZADERA DE MONTAJE AL POSTE');
+    callR('8',518,px-34,518,'TUBO DE ACERO GALVANIZADO 3"');
+    callR('9',594,px-14,yG1-6,'GABINETE PARA TC\'S 60x70 cm');
+    callR('10',614,px+54,yG1+10,(TR.med?TR.med.label.slice(0,38):'BASE DE MEDICION 7 TERMINALES C/ TABLILLA'));
+    callR('11',634,px+86,yG1+2,'DOBLE CRUCETA CANAL "U" DE 3" Y PERNO DR');
+    callR('12',676,438,676,'ALAMBRE '+tieCal);
+    callR('13',704,px+120,yNpt+26,'TUBO DE ACERO GALVANIZADO 3"');
+
+    /* Lista de accesorios y materiales (CFE) */
+    const axP=874,ayP=88,awP=356,accP=[
+      '1.-  1 pza   Poste de concreto PCR-12-750 (12 m)',
+      '2.-  2 pzas  Cruceta PR-200 / PT-200 galvanizada',
+      '3.-  2 pzas  Tornapunta plano H-1 / angular',
+      '4.-  2 pzas  Cruceta canal "U" de 3" + perno DR 16x457',
+      '5.-  4 pzas  Abrazadera UC / UL de acero galvanizado',
+      '6.-  3 pzas  Aislador suspension 15 kV + grapa remate',
+      '7.-  3 pzas  Aislador porcelana 13PD / alfiler NEMA 56-2',
+      '8.-  3 pzas  Apartarrayos ZnO '+kvAp+' 10 kA',
+      '9.-  3 pzas  Cortacircuito fusible '+kv+' kV ('+fusA.slice(0,18)+')',
+      '10.- 1 lote  Cable ACSR 1/0 AWG + conectores bimet.',
+      '11.- 1 pza   Transformador tipo poste '+TR.sel+' kVA',
+      '12.- 1 jgo   Herraje / abrazadera montaje al poste',
+      '13.- 1 lote  Cable BT '+tFdP.par+'x(3#'+tFdP.cal+' AWG Cu)',
+      '14.- 1 lote  Tubo acero galvanizado 3" + curvas 90°',
+      '15.- 1 pza   Gabinete para TC\'s 60x70 cm (CFE)',
+      '16.- 1 pza   '+(TR.med?TR.med.label.slice(0,32):'Base medicion 7T c/ tablilla 10P'),
+      '17.- 1 pza   Varilla Copperweld 5/8" x 3.0 m + conect.',
+      '18.- 1 lote  Alambre '+tieCal+' (puesta a tierra)',
+      '19.- 1 pza   ITM gral. '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'
+    ],ahP=28+accP.length*20+8;
+    gp('sub-caj-acc',false,Re(axP,ayP,awP,ahP),Ln(axP,ayP+26,axP+awP,ayP+26));
+    gp('sub-txt-acch',true,Tx(axP+10,ayP+18,'ACCESORIOS Y MATERIALES (CFE)','start',10));
+    accP.forEach((ln,i)=>gp('sub-txt-ac'+i,true,Tx(axP+10,ayP+42+i*20,ln,'start',7.6)));
+
+    const dxE=1246,dwE=440,dyE=88;
+    const eSpecs=[
+      ['TIPO DE SUBESTACION','Tipo Poste (1 poste PCR-12-750)'],
+      ['CAPACIDAD NOMINAL',TR.sel+' kVA'],
+      ['TENSION PRIMARIA (MT)',kv+' kV'],
+      ['TENSION SECUNDARIA (BT)',nom],
+      ['CONEXION / IMPEDANCIA',conx+' · Z='+TR.Z+'%'],
+      ['CORRIENTE PRIM. / SEC.',fmt(TR.Ip,1)+' A / '+fmt(TR.Is,0)+' A'],
+      ['CORTOCIRCUITO 3F (BT)',fmt(TR.Isc/1000,1)+' kA sim.'],
+      ['PROTECCION PRIMARIA',fusA],
+      ['APARTARRAYOS (MT)','Oxido metalico '+kvAp+' · 10 kA'],
+      ['PROTECCION GENERAL (BT)','ITM '+(f3?'3P':'2P')+'-'+TR.pS+' A (Art. 450-3)'],
+      ['MEDICION CFE',sharedMed?'Unica en SE-1':isMedMT?('MT '+TR.med.cls+' Base 13T'):(TR.med?TR.med.label:'Segun tarifa CFE')],
+      ['TIERRAS / RESISTENCIA',tieCal+' · '+tieR]
+    ],rHE=26,tHE=28+eSpecs.length*rHE;
+    const tLE=[Re(dxE,dyE,dwE,tHE),Ln(dxE,dyE+28,dxE+dwE,dyE+28),Ln(dxE+168,dyE+28,dxE+168,dyE+tHE)];
+    eSpecs.forEach((_,i)=>{if(i<eSpecs.length-1)tLE.push(Ln(dxE,dyE+28+(i+1)*rHE,dxE+dwE,dyE+28+(i+1)*rHE))});
+    gp('sub-caj-tb',false,...tLE);
+    gp('sub-txt-tbh',true,Tx(dxE+10,dyE+19,'DATOS TECNICOS DE LA SUBESTACION (UVIE)','start',10));
+    eSpecs.forEach((r,i)=>gp('sub-txt-tb'+i,true,Tx(dxE+8,dyE+28+i*rHE+17,r[0],'start',8),Tx(dxE+176,dyE+28+i*rHE+17,String(r[1]).slice(0,40),'start',8.5)));
+
+    const cyE=dyE+tHE+20,chE=HP-40-cyE;
+    const pRowsE=[
+      ['PROYECTO',s.proy.proyecto||'-'],
+      ['CLIENTE',s.proy.cliente||'-'],
+      ['DOMICILIO',s.proy.domicilio||s.datos.ciudad||'-'],
+      ['ING. RESPONSABLE',(s.proy.ing||'-')+' · CED. '+(s.proy.ced||'-')],
+      ['FECHA / ESCALA',(s.proy.fecha||'-')+' · S/E']
+    ],hasLgE=!!(s.proy&&s.proy.logo&&s.proy.logo.d),hdrHE=hasLgE?46:28,cRHE=Math.floor((chE-hdrHE)/pRowsE.length);
+    const cLE=[Re(dxE,cyE,dwE,chE),Ln(dxE,cyE+hdrHE,dxE+dwE,cyE+hdrHE),Ln(dxE+140,cyE+hdrHE,dxE+140,cyE+chE)];
+    pRowsE.forEach((_,i)=>{if(i<pRowsE.length-1)cLE.push(Ln(dxE,cyE+hdrHE+(i+1)*cRHE,dxE+dwE,cyE+hdrHE+(i+1)*cRHE))});
+    gp('sub-caj-p',false,...cLE);
+    gp('sub-txt-ph',true,Tx(dxE+10,cyE+hdrHE/2+4,'DATOS DEL PROYECTO','start',10));
+    if(hasLgE){const[lw,lh]=fitLogo(s.proy.logo,130,38);gp('sub-logo',false,Im(dxE+dwE-lw-10,cyE+(hdrHE-lh)/2,lw,lh,s.proy.logo.d));}
+    pRowsE.forEach((r,i)=>gp('sub-txt-p'+i,true,Tx(dxE+8,cyE+hdrHE+i*cRHE+17,r[0],'start',8),Tx(dxE+148,cyE+hdrHE+i*cRHE+17,String(r[1]).slice(0,44),'start',8.8)));
+    return{G:gP,W:WP,H:HP};
+  }
   /* Helper: Poste de transición aéreo-subterránea CFE (12.00 m) + Murete de medición + Registro MT */
   const drawTrans=(rx,regW,txInX)=>{
     const px=820,topY=92,yCr1=108,yCr2=156,yMed=228,yMuf=isMedMT?298:246,yEmp=yNPT+112;
