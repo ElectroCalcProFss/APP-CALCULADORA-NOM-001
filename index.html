@@ -470,7 +470,7 @@ const PV_INVS_AIS=[
   {id:'manual',n:'Manual (capturar parámetros)'}
 ];
 const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
-  f:{inc:false,modo:'interconectado',panelId:'manual',invId:'manual',tipoInv:'string',microCh:'4',microKw:'2.0',estTipo:'losa_anclaje',estMat:'aluminio',rielL:'4.2',viento:'120',pesoMod:'28',recTipo:'bimestral',recKwh:['','','','','',''],recCob:'100',lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',hEdif:'3.2',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',kwhDia:'15',pPico:'3',diasAut:'2',vBat:'48',batTipo:'litio',dod:'0.8',etaInv:'0.92',etaBat:'0.95',batV:'48',batAh:'100',ctrlTipo:'MPPT',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',vacAis:'127',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',obs:[],panPos:{},renderImg:''},
+  f:{inc:false,modo:'interconectado',panelId:'manual',invId:'manual',tipoInv:'string',microCh:'4',microKw:'2.0',estTipo:'losa_anclaje',estMat:'aluminio',rielL:'4.2',viento:'120',pesoMod:'28',recTipo:'bimestral',recKwh:['','','','','',''],recCob:'100',lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',hEdif:'3.2',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',kwhDia:'15',pPico:'3',diasAut:'2',vBat:'48',batTipo:'litio',dod:'0.8',etaInv:'0.92',etaBat:'0.95',batV:'48',batAh:'100',ctrlTipo:'MPPT',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',vacAis:'127',bmbQ:'20',bmbCDT:'45',bmbEtaB:'0.55',bmbHrs:'6',bmbTipo:'sumergible',bmbHp:'',bmbVac:'220-3F',bmbVfdVmax:'450',bmbVfdVmin:'180',bmbVfdVmx:'380',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',obs:[],panPos:{},renderImg:''},
   c:{fo:'0.95',fm:''},
   pl:{L:'30',A:'20',pos:{},ac:null,lbl:{},loads:{}},
   e:{inc:false,met:'ieee141',mva:'250',xrs:'8',xrt:'',z0t:'1',k0:'3',lines:{},aic:{}},
@@ -3375,10 +3375,10 @@ function gridCalc(s,RS,TR,ex){
 const tubeFor=(A,n,tipo)=>{const lim=n===1?.53:n===2?.31:.4,ar=TUB[tipo].map(d=>Math.PI/4*d*d);let i=ar.findIndex(a=>A<=a*lim);if(i<0)i=ar.length-1;return DN[i]};
 function fvInfo(s,RS,TR){
   const ex=s.ex,f=ex.f,V=fvCalc(ex,s),bd=s.tabs.find(t=>t.id===f.cnx)||s.tabs.find(t=>t.from==='main')||s.tabs[0],R=RS[bd.id],sy=bsys(s.tabs,s.cargas,s.datos)[bd.id],t=+s.datos.temp||30;
-  const vocS=(V.isMicro?1:V.ns)*V.vc,iscMax=1.25*(+f.isc||0),vdc=V.isMicro?V.vMaxIn:(vocS>1000?1500:(vocS>600?1000:(V.isAis&&vocS<=250?250:600)));
+  const vocS=(V.isMicro?1:V.ns)*V.vc,iscMax=1.25*(+f.isc||0),vdc=V.isMicro?V.vMaxIn:(vocS>1000?1500:(vocS>600?1000:((V.isAis&&vocS<=250)?250:(V.isBmb&&vocS<=500?500:600))));
   const sm={'14':15,'12':20,'10':30},ampDC=r=>Math.min(r[3]*ftc(t,90),r[3]),ampAC=r=>Math.min(r[2]*ftc(t,75),r[2]);
   const rdc=CT.find(r=>ampDC(r)>=Math.max(V.idc,V.ifd)-1e-9)||CT[CT.length-1],calDC=['14','12'].includes(rdc[0])?'10':rdc[0],gnDC=gnd(V.ifd);
-  const poles=V.isAis?V.polA:(sy.f===3?3:2),vac=V.isAis?V.vacA:sy.ll;
+  const poles=(V.isAis||V.isBmb)?V.polA:(sy.f===3?3:2),vac=(V.isAis||V.isBmb)?V.vacA:sy.ll;
   const rac=CT.find(r=>ampAC(r)>=V.iacP-1e-9&&!(sm[r[0]]&&V.iacP>sm[r[0]]))||CT[CT.length-1],calAC=rac[0],gnAC=gnd(V.iacP);
   const aDC=2*V.str*ao(calDC,'XHHW')+ao(gnDC,'THW'),tDC=tubeFor(aDC,2*V.str+1,'EMT'),aAC=(poles===1?2:poles)*ao(calAC,'THHN')+ao(gnAC,'THW'),tAC=tubeFor(aAC,(poles===1?2:poles)+1,'EMT');
   const busA=+f.bus||R.main,sum=R.main+V.iacP,lim=1.2*busA,aic=(s.ex.e.aic||{})[bd.id]||aicDef(R.main);
@@ -3388,7 +3388,7 @@ function fvInfo(s,RS,TR){
     const rbat=CT.find(r=>ampDC(r)>=V.iBatProt/batParC-1e-9)||CT[CT.length-1];calBat=rbat[0];
     const rctl=CT.find(r=>ampDC(r)>=V.iCtrlProt-1e-9)||CT[CT.length-1];calCtrl=rctl[0];
   }
-  return{V,bd,R,sy,vocS,iscMax,vdc,calDC,gnDC,calAC,gnAC,poles,tDC,tAC,busA,sum,lim,ok120:V.isAis?true:sum<=lim,aic,vac,mppt:+f.mppt||2,calBat,batParC,calCtrl};
+  return{V,bd,R,sy,vocS,iscMax,vdc,calDC,gnDC,calAC,gnAC,poles,tDC,tAC,busA,sum,lim,ok120:(V.isAis||V.isBmb)?true:sum<=lim,aic,vac,mppt:+f.mppt||2,calBat,batParC,calCtrl};
 }
 function fvUni(g,F,s,ox,oy){
   const V=F.V,f=s.ex.f,x=ox+40,y=oy,fm=n=>fmt(n,1);
@@ -3406,13 +3406,22 @@ function fvUni(g,F,s,ox,oy){
     return y+255;
   }
   g('fv-arr',false,Re(x-34,y,68,34),Ln(x-34,y+11,x+34,y+11),Ln(x-34,y+22,x+34,y+22),Ln(x-11,y,x-11,y+34),Ln(x+11,y,x+11,y+34));
-  g('fv-t1',true,Tx(x+44,y+8,'Arreglo FV ('+(V.isAis?'Aislado / Off-Grid':'Interconectado')+'): '+V.str+' strings x '+V.ns+' modulos','start',9),Tx(x+44,y+18,fmt(V.kwr)+' kWp ('+V.pan+' modulos de '+f.pm+' W)','start',9),Tx(x+44,y+28,'Voc max corregido '+fmt(F.vocS,0)+' V (Art. 690-7)','start',9),Tx(x+44,y+38,'Isc max '+fm(F.iscMax)+' A (Art. 690-8)','start',9));
+  g('fv-t1',true,Tx(x+44,y+8,'Arreglo FV ('+(V.isBmb?'Bombeo Solar':(V.isAis?'Aislado / Off-Grid':'Interconectado'))+'): '+V.str+' strings x '+V.ns+' modulos','start',9),Tx(x+44,y+18,fmt(V.kwr)+' kWp ('+V.pan+' modulos de '+f.pm+' W)','start',9),Tx(x+44,y+28,'Voc max corregido '+fmt(F.vocS,0)+' V (Art. 690-7)','start',9),Tx(x+44,y+38,'Isc max '+fm(F.iscMax)+' A (Art. 690-8)','start',9));
   g('fv-w1',false,Ln(x,y+34,x,y+76));
   g('fv-t2',true,Tx(x+8,y+54,'PV Wire / USE-2 #'+F.calDC+' (rojo y negro) + T #'+F.gnDC,'start',8),Tx(x+8,y+64,'EMT '+F.tDC[1]+' mm ('+F.tDC[0]+' pulg)','start',8));
   g('fv-cmb',false,Re(x-34,y+76,68,44),Re(x-26,y+84,14,8),Re(x+12,y+84,14,8),Ln(x-8,y+100,x,y+94),Ln(x,y+94,x-4,y+106),Ln(x-4,y+106,x+6,y+98));
   g('fv-t3',true,Tx(x+44,y+84,'Caja combinadora y protecciones CD','start',9),Tx(x+44,y+94,'Fusibles CD '+V.ifd+' A / '+F.vdc+' Vcd','start',9),Tx(x+44,y+104,'SPD Tipo II en CD','start',9));
   g('fv-w2',false,Ln(x,y+120,x,y+136),...brk(x,y+136),Ln(x,y+162,x,y+184));
   g('fv-t4',true,Tx(x+14,y+152,'Desconectador CD (Art. 690-13)','start',9));
+  if(V.isBmb){
+    g('fv-inv',false,Re(x-34,y+184,68,40),Ln(x-34,y+224,x+34,y+184),Tx(x-16,y+198,'DC','middle',8.5),Tx(x+13,y+218,'VFD','middle',8.5));
+    g('fv-t5',true,Tx(x+44,y+194,'Variador / Inversor de Bombeo Solar VFD '+V.inv+' kW','start',9),Tx(x+44,y+204,'Entrada MPPT: '+V.vMinIn+'-'+V.vMxIn+' Vcd (max '+V.vMaxIn+' V) · Salida: '+V.vacLbl,'start',8.2),Tx(x+44,y+214,(f.invMarca||'Marca / modelo VFD: ________')+' · Sensores nivel (pozo/tinaco)','start',8.2));
+    g('fv-w3',false,Ln(x,y+224,x,y+244),...brk(x,y+244),Ln(x,y+270,x,y+298));
+    g('fv-t6',true,Tx(x+14,y+254,'ITM '+F.poles+'P-'+V.iacP+' A (125 %, Art. 430-52) + filtro dv/dt','start',8.8),Tx(x+14,y+264,'Proteccion marcha en seco y sobrecarga termica','start',8.2),Tx(x+8,y+284,'CA: '+F.poles+'#'+F.calAC+' + T #'+F.gnAC+' AWG Cu · EMT '+F.tAC[1]+' mm','start',8));
+    g('fv-bmb',false,Ci(x,y+316,18),Tx(x,y+321,'M','middle',14));
+    g('fv-t7',true,Tx(x+28,y+306,'Bomba Solar '+(V.bmbTipo==='sumergible'?'Sumergible':'de Superficie')+' · '+V.bmbHpSel+' HP ('+fmt(V.bmbKwSel,2)+' kW)','start',9),Tx(x+28,y+317,'Q req: '+fmt(V.bmbQ,1)+' m3/dia · CDT: '+fmt(V.bmbCDT,1)+' m · eta: '+Math.round(V.bmbEtaB*100)+' %','start',8.5),Tx(x+28,y+328,'Q estimado: '+fmt(V.bmbQEst,1)+' m3/dia · I = '+fm(V.iac)+' A','start',8.5));
+    return y+350;
+  }
   if(V.isAis){
     g('fv-ctl',false,Re(x-34,y+184,68,32),Tx(x,y+203,V.ctrlTipo,'middle',9));
     g('fv-tc',true,Tx(x+44,y+194,'Controlador de carga '+V.ctrlTipo+' '+V.iCtrl+' A / '+V.vBat+' Vcd','start',9),Tx(x+44,y+204,'Prot. salida CD: '+V.iCtrlProt+' A · Cond. #'+F.calCtrl+' Cu','start',8),Tx(x+44,y+214,'Ventana MPPT: '+V.vMaxIn+' Vdc max.','start',8));
@@ -3453,16 +3462,20 @@ function upsCalc(ex,s,RS){
   return{kva,ups:up(U_STD,kva),I,ah,nb:Math.ceil((+u.vdc)/12),dem,sk,mm,req,kg,kw:kg*(+u.gfp||.8),Ig:kg*1000/(f*sy.ll)};
 }
 function fvCalc(ex,s){
-  const f=ex.f,N=(k,def=0)=>f[k]===''||f[k]==null?def:(+f[k]||0),isAis=f.modo==='aislado',isMicro=!isAis&&f.tipoInv==='micro';
+  const f=ex.f,N=(k,def=0)=>f[k]===''||f[k]==null?def:(+f[k]||0),isAis=f.modo==='aislado',isBmb=f.modo==='bombeo',isMicro=!isAis&&!isBmb&&f.tipoInv==='micro';
   const hsp=N('hsp',5.5)||5.5,pr=N('pr',.8)||.8,pm=N('pm',550)||550;
   const etaInv=Math.max(.5,Math.min(1,N('etaInv',.92)||.92)),etaBat=Math.max(.5,Math.min(1,N('etaBat',.95)||.95));
-  const kwhDia=isAis?(N('kwhDia',15)||15):(N('kwh',1500)/30);
-  const kwp=isAis?(kwhDia/(hsp*pr*etaInv*etaBat)):(N('kwh',1500)/(30*hsp*pr));
+  const BMB_HP=[0.5,0.75,1,1.5,2,3,5,7.5,10,15,20,25,30,40,50,60,75,100],VFD_KW=[0.75,1.5,2.2,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110];
+  const bmbQ=Math.max(.1,N('bmbQ',20)||20),bmbCDT=Math.max(1,N('bmbCDT',45)||45),bmbEtaB=Math.max(.2,Math.min(.9,N('bmbEtaB',.55)||.55)),bmbHrs=Math.max(1,Math.min(12,N('bmbHrs',6)||6)),bmbTipo=f.bmbTipo||'sumergible',bmbVac=f.bmbVac||'220-3F';
+  const eHidrKwh=isBmb?(bmbQ*bmbCDT)/367:0,bmbKwhDia=isBmb?(eHidrKwh/bmbEtaB):0,bmbKwCalc=isBmb?(bmbKwhDia/bmbHrs):0,bmbHpCalc=bmbKwCalc/.746;
+  const bmbHpSel=isBmb?(N('bmbHp',0)>0?N('bmbHp',0):up(BMB_HP,Math.max(.5,bmbHpCalc))):0,bmbKwSel=bmbHpSel*.746;
+  const kwhDia=isBmb?bmbKwhDia:(isAis?(N('kwhDia',15)||15):(N('kwh',1500)/30));
+  const kwp=isBmb?Math.max(kwhDia/(hsp*pr),bmbKwSel*1.25):(isAis?(kwhDia/(hsp*pr*etaInv*etaBat)):(N('kwh',1500)/(30*hsp*pr)));
   const np=Math.max(1,Math.ceil(kwp*1000/pm));
   const vc=N('voc',49.5)*(1+N('cv',-.27)/100*(N('tmin',5)-25)),vh=N('vmp',41.5)*(1+N('cv',-.27)/100*(N('tcel',70)-25));
-  const vMaxIn=isAis?(N('ctrlVmax',250)||250):(N('vmax',isMicro?65:1000)||(isMicro?65:1000));
-  const vMinIn=isAis?(N('ctrlVmin',60)||60):(N('vmin',isMicro?16:200)||(isMicro?16:200));
-  const vMxIn=isAis?(N('ctrlVmx',200)||200):(N('vmx',isMicro?60:800)||(isMicro?60:800));
+  const vMaxIn=isBmb?(N('bmbVfdVmax',bmbVac==='440-3F'?850:450)||450):(isAis?(N('ctrlVmax',250)||250):(N('vmax',isMicro?65:1000)||(isMicro?65:1000)));
+  const vMinIn=isBmb?(N('bmbVfdVmin',bmbVac==='440-3F'?350:180)||180):(isAis?(N('ctrlVmin',60)||60):(N('vmin',isMicro?16:200)||(isMicro?16:200)));
+  const vMxIn=isBmb?(N('bmbVfdVmx',bmbVac==='440-3F'?750:380)||380):(isAis?(N('ctrlVmx',200)||200):(N('vmx',isMicro?60:800)||(isMicro?60:800)));
   const microCh=Math.max(1,Math.round(N('microCh',4)||4)),microKw=Math.max(.2,N('microKw',2)||2);
   const nmax=isMicro?1:Math.max(1,Math.floor(vMaxIn/(vc||1))),nmin=isMicro?1:Math.max(1,Math.ceil(vMinIn/(vh||1))),nm=isMicro?1:Math.max(1,Math.min(nmax,Math.floor(vMxIn/(N('vmp',41.5)||1))));
   const str=isMicro?np:Math.max(1,Math.ceil(np/nm)),ns=isMicro?1:Math.max(1,Math.ceil(np/str)),pan=ns*str,kwr=pan*pm/1000;
@@ -3482,6 +3495,12 @@ function fvCalc(ex,s){
     else if(va==='220-2F'){vacA=220;polA=2;fA=1;vacLbl='220/127 V CA 2F-3H'}
     else{vacA=220;polA=3;fA=R3;vacLbl='220Y/127 V CA 3F-4H'}
   }
+  if(isBmb){
+    inv=up(VFD_KW,bmbKwSel*1.15);nInv=1;
+    if(bmbVac==='220-1F'){vacA=220;polA=2;fA=1;vacLbl='220 V CA 1F/2F'}
+    else if(bmbVac==='440-3F'){vacA=440;polA=3;fA=R3;vacLbl='440 V CA 3F'}
+    else{vacA=220;polA=3;fA=R3;vacLbl='220 V CA 3F'}
+  }
   const iac=inv*1000/(fA*vacA),iacP=up(STD,iac*1.25);
   const vBat=N('vBat',48)||48,diasAut=N('diasAut',2)||2,dod=Math.max(.2,Math.min(.95,N('dod',.8)||.8));
   const eBatKwh=isAis?(kwhDia*diasAut)/(dod*etaInv):0,ahReq=isAis?(eBatKwh*1000)/vBat:0;
@@ -3496,6 +3515,7 @@ function fvCalc(ex,s){
   const mg=N('margen',1),lsup=N('lsup',20)||20,asup=N('asup',12)||12,uL=Math.max(0,lsup-2*mg),uA=Math.max(0,asup-2*mg);
   const cols=Math.max(0,Math.floor(uL/wMod)),filas=Math.max(0,Math.floor((uA-hMod*Math.cos(th))/pitch)+1),nMax=cols*filas;
   const genDia=isAis?(kwr*hsp*pr*etaInv*etaBat):(kwr*hsp*pr),gen=genDia*30;
+  const bmbQEst=isBmb?(genDia*bmbEtaB*367/Math.max(1,bmbCDT)):0;
   const okS=isMicro?(vc<=vMaxIn&&vh>=vMinIn&&vMaxIn>=40):(ns>=nmin&&nmax>=1&&ns*vc<=vMaxIn);
   const estTipo=f.estTipo||'losa_anclaje',estMat=f.estMat||'aluminio',rielL=Math.max(2,N('rielL',4.2)||4.2),viento=Math.max(60,N('viento',120)||120),pesoMod=Math.max(10,N('pesoMod',28)||28);
   const actFilas=cols>0?Math.max(1,Math.min(filas||1,Math.ceil(pan/cols))):1,baseCols=Math.floor(pan/actFilas),remCols=pan%actFilas;
@@ -3513,7 +3533,7 @@ function fvCalc(ex,s){
   const lastreTot=estTipo==='losa_lastre'?Math.max(0,Math.round(fVientoKg*1.5-pesoModsKg-pesoEstKg)):0,bloques20=Math.ceil(lastreTot/20);
   const pesoTotalAzotea=Math.round(pesoModsKg+pesoEstKg+lastreTot),cargaM2=+(pesoTotalAzotea/Math.max(1,areaTot)).toFixed(1);
   const est={estTipo,estMat,rielL,viento,pesoMod,actFilas,spanMax,mRielTot:+mRielTot.toFixed(1),nRieles,splices,midClamps,endClamps,apoyosTot,lFeet,anclajes,lugGnd,weeb,fVientoKg:Math.round(fVientoKg),pesoModsKg:Math.round(pesoModsKg),pesoEstKg:Math.round(pesoEstKg),lastreTot,bloques20,pesoTotalAzotea,cargaM2};
-  return{isAis,isMicro,modo:isAis?'aislado':'interconectado',kwhDia,kwp,np,vc,vh,vMaxIn,vMinIn,nmax,nmin,ns,str,pan,kwr,nMicro,microCh,microKw,nInv,inv,iac,vacA,polA,vacLbl,okS,gen,genDia,idc:N('isc',14)*1.56,ifd:up(FUS,N('isc',14)*1.56),iacP,ibus:N('bus')?1.2*N('bus'):0,vBat,diasAut,dod,etaInv,etaBat,eBatKwh,ahReq,batV,batAh,batSer,batPar,batTot,ahTot,kwhBatTot,ctrlTipo,iCtrlCalc,iCtrl,iCtrlProt,iBatMax,iBatProt,dFilas,pitch,cols,filas,nMax,okArea:nMax>=pan,hMod,wMod,incl,lsup,asup,hEdif:N('hEdif',3.2),pretil:N('pretil',.8),est};
+  return{isAis,isBmb,isMicro,modo:isBmb?'bombeo':(isAis?'aislado':'interconectado'),kwhDia,kwp,np,vc,vh,vMaxIn,vMinIn,vMxIn,nmax,nmin,ns,str,pan,kwr,nMicro,microCh,microKw,nInv,inv,iac,vacA,polA,vacLbl,okS,gen,genDia,idc:N('isc',14)*1.56,ifd:up(FUS,N('isc',14)*1.56),iacP,ibus:N('bus')?1.2*N('bus'):0,vBat,diasAut,dod,etaInv,etaBat,eBatKwh,ahReq,batV,batAh,batSer,batPar,batTot,ahTot,kwhBatTot,ctrlTipo,iCtrlCalc,iCtrl,iCtrlProt,iBatMax,iBatProt,bmbQ,bmbCDT,bmbEtaB,bmbHrs,bmbTipo,bmbVac,eHidrKwh,bmbKwCalc,bmbHpCalc,bmbHpSel,bmbKwSel,bmbQEst,dFilas,pitch,cols,filas,nMax,okArea:nMax>=pan,hMod,wMod,incl,lsup,asup,hEdif:N('hEdif',3.2),pretil:N('pretil',.8),est};
 }
 function mats(s,TR,ex,RS){
   const M={},add=(k,d,u,q,refPr)=>{const r=(M[k]=M[k]||{k,d,u,q:0,refPr:0});r.q+=q;if(refPr&&!r.refPr)r.refPr=refPr};
@@ -3551,7 +3571,7 @@ function mats(s,TR,ex,RS){
   if(ex.u.inc){const u=upsCalc(ex,s,RS);add('ups','UPS '+u.ups+' kVA','pza',1);add('bat','Baterías 12 V ('+fmt(u.ah,0)+' Ah)','pza',u.nb);add('pl','Planta de emergencia '+u.kg+' kVA','pza',1)}
   if(ex.d.inc){const D=dcCalc(ex,s);add('fdc','Fuente de '+D.V+' Vcd, '+D.sel+' A','pza',D.units);add('iac','ITM de entrada de la fuente '+D.itmAC+' A','pza',D.units);add('idc','Protección de salida '+D.pdc+' A CD','pza',1);if(D.bat){add('bdc','Batería 12 V ('+D.ahS+' Ah)','pza',D.nb*D.ns)}}
   if(estOn(s,RS).on){const G=gridCalc(s,RS,TR,ex);add('mc','Cable de cobre desnudo cal. '+G.cs[0]+' (malla y bajantes)','m',G.cuTot);add('vr','Varilla Copperweld '+ex.g.rd+'" x '+G.rl+' m','pza',G.nr);add('sx','Conexión con soldadura exotérmica','pza',G.welds);if(G.hs>0)add('gv','Grava triturada de capa superficial','m3',G.gravel)}
-  if(ex.f.inc){const v=fvCalc(ex,s),pm=ex.f.panelId&&ex.f.panelId!=='manual'?PV_MODS.find(x=>x.id===ex.f.panelId):null,E=v.est;add('pv','Módulo FV '+ex.f.pm+' W'+(pm?' ('+pm.n.split(' ·')[0]+')':''),'pza',v.pan);if(v.isMicro){add('inv','Microinversor '+(ex.f.invMarca||v.microKw+' kW ('+v.microCh+' MPPT)'),'pza',v.nMicro);add('busMicro','Cable troncal CA, conectores y tapas para microinversores','jgo',1)}else if(v.isAis){add('invAis','Inversor aislado onda senoidal pura '+(ex.f.invMarca||v.inv+' kW')+' ('+v.vBat+' Vcd / '+v.vacLbl+')','pza',v.nInv||1);add('ctrlFv','Controlador de carga '+v.ctrlTipo+' '+v.iCtrl+' A / '+v.vBat+' Vcd','pza',1);add('batFv','Batería solar '+v.batV+' V · '+v.batAh+' Ah ('+(ex.f.batTipo==='litio'?'LiFePO4':ex.f.batTipo==='opzs'?'OPzS':'AGM/Gel')+')','pza',v.batTot);add('pbatFv','Desconectador / Fusible CD banco de baterías '+v.iBatProt+' A','pza',1)}else{add('inv','Inversor interconectado '+(ex.f.invMarca||v.inv+' kW'),'pza',v.nInv||1)}
+  if(ex.f.inc){const v=fvCalc(ex,s),pm=ex.f.panelId&&ex.f.panelId!=='manual'?PV_MODS.find(x=>x.id===ex.f.panelId):null,E=v.est;add('pv','Módulo FV '+ex.f.pm+' W'+(pm?' ('+pm.n.split(' ·')[0]+')':''),'pza',v.pan);if(v.isBmb){add('vfdFv','Variador / Inversor de bombeo solar VFD '+v.inv+' kW ('+v.vacLbl+(ex.f.invMarca?' · '+ex.f.invMarca:'')+')','pza',1);add('bmbFv','Bomba solar '+(v.bmbTipo==='sumergible'?'sumergible':'de superficie')+' '+v.bmbHpSel+' HP ('+v.vacLbl+')','pza',1);add('senNiv','Juego de sensores de nivel (pozo en seco y tinaco)','jgo',1)}else if(v.isMicro){add('inv','Microinversor '+(ex.f.invMarca||v.microKw+' kW ('+v.microCh+' MPPT)'),'pza',v.nMicro);add('busMicro','Cable troncal CA, conectores y tapas para microinversores','jgo',1)}else if(v.isAis){add('invAis','Inversor aislado onda senoidal pura '+(ex.f.invMarca||v.inv+' kW')+' ('+v.vBat+' Vcd / '+v.vacLbl+')','pza',v.nInv||1);add('ctrlFv','Controlador de carga '+v.ctrlTipo+' '+v.iCtrl+' A / '+v.vBat+' Vcd','pza',1);add('batFv','Batería solar '+v.batV+' V · '+v.batAh+' Ah ('+(ex.f.batTipo==='litio'?'LiFePO4':ex.f.batTipo==='opzs'?'OPzS':'AGM/Gel')+')','pza',v.batTot);add('pbatFv','Desconectador / Fusible CD banco de baterías '+v.iBatProt+' A','pza',1)}else{add('inv','Inversor interconectado '+(ex.f.invMarca||v.inv+' kW'),'pza',v.nInv||1)}
     add('estRiel','Riel estructural FV '+(E.estMat==='aluminio'?'aluminio anodizado':'acero galvanizado')+' tramo '+E.rielL+' m','pza',E.nRieles);
     if(E.splices>0)add('estSpl','Unión / empalme de riel estructural (Splice)','pza',E.splices);
     if(E.midClamps>0)add('estMid','Abrazadera intermedia (Mid Clamp)','pza',E.midClamps);
@@ -4460,11 +4480,12 @@ function Fv({s,RS,TR,ex,dp,trG}){
     <div className=${cx(card,'p-4 flex flex-wrap items-center justify-between gap-3')}>
       <div>
         <div className="text-sm font-semibold text-green-900">Modalidad del Sistema Fotovoltaico</div>
-        <div className="text-xs text-gray-500">${V.isAis?'Sistema Autónomo / Aislado de la red con banco de baterías (NOM-001-SEDE-2012 Art. 690 y 480).':'Sistema Interconectado a la red eléctrica CFE con medición bidireccional (NOM-001-SEDE-2012 Art. 690 y 705).'}</div>
+        <div className="text-xs text-gray-500">${V.isBmb?'Sistema de Bombeo Solar Directo con Variador VFD Solar (sin baterías ni interconexión · NOM-001-SEDE-2012 Art. 690 y 430).':(V.isAis?'Sistema Autónomo / Aislado de la red con banco de baterías (NOM-001-SEDE-2012 Art. 690 y 480).':'Sistema Interconectado a la red eléctrica CFE con medición bidireccional (NOM-001-SEDE-2012 Art. 690 y 705).')}</div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <${Btn} c=${!V.isAis?1:0} onClick=${()=>sw({modo:'interconectado'})}>Interconectado a la red (On-Grid)<//>
+        <${Btn} c=${!V.isAis&&!V.isBmb?1:0} onClick=${()=>sw({modo:'interconectado'})}>Interconectado a la red (On-Grid)<//>
         <${Btn} c=${V.isAis?1:0} onClick=${()=>sw({modo:'aislado'})}>Sistema Aislado (Off-Grid)<//>
+        <${Btn} c=${V.isBmb?1:0} onClick=${()=>sw({modo:'bombeo'})}>Bombeo Solar (VFD)<//>
       </div>
     </div>
 
@@ -4473,7 +4494,7 @@ function Fv({s,RS,TR,ex,dp,trG}){
         <div><div className="text-sm font-semibold text-green-900">1. Recurso Solar Satelital (NASA POWER) y Temperatura</div>
         <div className="text-xs text-gray-500">Fuente actual: <span className="font-mono text-green-900">${f.fuente||'Base Referencial Local ('+s.datos.ciudad+')'}</span></div></div>
         <div className="flex flex-wrap gap-2">
-          ${V.isAis&&html`<${Btn} onClick=${()=>{sw({hsp:String(Number(hspMin).toFixed(2))});setNMsg('✓ Se aplicó el HSP del mes crítico ('+fmt(hspMin,2)+' kWh/m²/día) recomendado para sistemas aislados.')}}>Usar mes crítico (${fmt(hspMin,1)} HSP)<//>`}
+          ${(V.isAis||V.isBmb)&&html`<${Btn} onClick=${()=>{sw({hsp:String(Number(hspMin).toFixed(2))});setNMsg('✓ Se aplicó el HSP del mes crítico ('+fmt(hspMin,2)+' kWh/m²/día) recomendado para sistemas '+(V.isBmb?'de bombeo solar.':'aislados.'))}}>Usar mes crítico (${fmt(hspMin,1)} HSP)<//>`}
           <${Btn} c=${1} onClick=${fetchNasa} disabled=${busy}>${busy?'Consultando…':'Consultar datos NASA POWER'}<//>
         </div>
       </div>
@@ -4489,7 +4510,7 @@ function Fv({s,RS,TR,ex,dp,trG}){
       <tr className="border-t border-gray-100"><td className="px-2 py-1 font-sans">T máx (°C)</td>${tmaxm.map((v,i)=>html`<td key=${i} className="px-2 py-1 text-center">${fmt(v,0)}</td>`)}</tr></tbody></table></div>
     </div>
 
-    <div className=${cx(card,'p-5 space-y-4')}>
+    ${!V.isBmb&&html`<div className=${cx(card,'p-5 space-y-4')}>
       ${(()=>{
         const recTipo=f.recTipo||'bimestral',recN=recTipo==='bimestral'?6:12;
         const recLbls=recTipo==='bimestral'?['Bim 1 (Ene-Feb)','Bim 2 (Mar-Abr)','Bim 3 (May-Jun)','Bim 4 (Jul-Ago)','Bim 5 (Sep-Oct)','Bim 6 (Nov-Dic)']:MESES;
@@ -4544,15 +4565,24 @@ function Fv({s,RS,TR,ex,dp,trG}){
           `:html`<div className="text-xs text-gray-500">Ingresa al menos un periodo de recibo (en kWh) para obtener el promedio mensual y el estimado automático de módulos.</div>`}
         `;
       })()}
-    </div>
+    </div>`}
 
     <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
-      <div className="sm:col-span-3 text-sm font-semibold text-green-900">2. Dimensionamiento Eléctrico (${V.isAis?'Sistema Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705'})</div>
+      <div className="sm:col-span-3 text-sm font-semibold text-green-900">2. Dimensionamiento Eléctrico (${V.isBmb?'Bombeo Solar VFD · Art. 690 y 430':(V.isAis?'Sistema Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705')})</div>
       <${Fld} l="Panel solar comercial (catálogo)" cls="sm:col-span-2"><select className=${inp} value=${f.panelId||'manual'} onChange=${e=>{const id=e.target.value,m=PV_MODS.find(x=>x.id===id);if(m&&id!=='manual')sw({panelId:id,pm:m.pm,vmp:m.vmp,voc:m.voc,isc:m.isc,cv:m.cv,pl:m.pl,pa:m.pa});else sw({panelId:'manual'});}}>${PV_MODS.map(m=>html`<option key=${m.id} value=${m.id}>${m.n}</option>`)}</select><//>
-      ${V.isAis?html`${N('Consumo diario requerido (kWh/día)','kwhDia','0.5')}${N('Potencia pico simultánea (kW)','pPico','0.5')}`:N('Consumo mensual (kWh)','kwh')}
+      ${V.isBmb?html`${N('Caudal requerido (m³/día)','bmbQ','1')}`:(V.isAis?html`${N('Consumo diario requerido (kWh/día)','kwhDia','0.5')}${N('Potencia pico simultánea (kW)','pPico','0.5')}`:N('Consumo mensual (kWh)','kwh'))}
       ${N('Factor de desempeño (PR)','pr','0.01')}${N('Potencia del módulo (W)','pm')}${N('Vmp (V)','vmp','0.1')}${N('Voc (V)','voc','0.1')}${N('Isc (A)','isc','0.1')}${N('Coef. de temperatura Voc (%/°C)','cv','0.01')}${N('Temperatura mínima (°C)','tmin')}${N('Temperatura de celda (°C)','tcel')}
 
-      ${V.isAis?html`
+      ${V.isBmb?html`
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Datos Hidráulicos y Bomba Solar (Art. 430)</div>
+        ${N('Carga Dinámica Total CDT (m)','bmbCDT','1')}${N('Eficiencia bomba + motor (0.35–0.75)','bmbEtaB','0.05')}${N('Horas efectivas de bombeo/día','bmbHrs','0.5')}
+        <${Fld} l="Tipo de bomba"><select className=${inp} value=${f.bmbTipo||'sumergible'} onChange=${e=>sw({bmbTipo:e.target.value})}><option value="sumergible">Sumergible (pozo profundo)</option><option value="superficie">Superficie / centrífuga</option></select><//>
+        <${Fld} l="Potencia bomba (HP, vacío = auto)"><select className=${inp} value=${f.bmbHp||''} onChange=${e=>sw({bmbHp:e.target.value})}><option value="">Auto (${V.bmbHpSel} HP)</option>${[0.5,0.75,1,1.5,2,3,5,7.5,10,15,20,25,30,40,50,60,75,100].map(hp=>html`<option key=${hp} value=${hp}>${hp} HP</option>`)}</select><//>
+        <${Fld} l="Tensión de la bomba / salida VFD"><select className=${inp} value=${f.bmbVac||'220-3F'} onChange=${e=>{const v=e.target.value;sw(v==='440-3F'?{bmbVac:v,bmbVfdVmax:'850',bmbVfdVmin:'350',bmbVfdVmx:'750'}:{bmbVac:v,bmbVfdVmax:'450',bmbVfdVmin:'180',bmbVfdVmx:'380'})}}><option value="220-1F">220 V CA · 1F/2F</option><option value="220-3F">220 V CA · 3F</option><option value="440-3F">440 V CA · 3F</option></select><//>
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Variador / Inversor de Bombeo Solar (VFD)</div>
+        ${N('Vdc máx. entrada VFD (V)','bmbVfdVmax')}${N('Vmín. MPPT VFD (V)','bmbVfdVmin')}${N('Vmáx. MPPT VFD (V)','bmbVfdVmx')}
+        <${Fld} l="Marca / modelo VFD solar" cls="sm:col-span-2"><input className=${inp} value=${f.invMarca||''} placeholder="INVTT / Lorentz / Franklin Electric / Veichi" onChange=${e=>sw({invMarca:e.target.value})}/><//>
+      `:V.isAis?html`
         <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-2">Controlador de Carga y Banco de Baterías (Art. 480 y 690-71)</div>
         <${Fld} l="Tipo de controlador de carga"><select className=${inp} value=${f.ctrlTipo||'MPPT'} onChange=${e=>sw({ctrlTipo:e.target.value})}>${Opts(['MPPT','PWM'])}</select><//>
         ${N('Vdc máx. controlador (V)','ctrlVmax')}${N('Vmín. MPPT controlador (V)','ctrlVmin')}${N('Vmáx. MPPT controlador (V)','ctrlVmx')}
@@ -4587,18 +4617,25 @@ function Fv({s,RS,TR,ex,dp,trG}){
       ? (V.okS?'✓ Microinversor compatible: Voc en frío por módulo ('+fmt(V.vc,1)+' V) ≤ '+V.vMaxIn+' Vdc máx. y Vmp en calor ('+fmt(V.vh,1)+' V) ≥ '+V.vMinIn+' V. Apagado rápido nativo (Art. 690-12).':'⚠ Módulo incompatible con microinversor: Voc en frío ('+fmt(V.vc,1)+' V) > '+V.vMaxIn+' V o Vmp en calor ('+fmt(V.vh,1)+' V) < '+V.vMinIn+' V.')
       : (V.okS?'✓ '+V.ns+' módulos por string (rango permitido '+V.nmin+' a '+V.nmax+', Voc en frío '+fmt(F.vocS,0)+' V ≤ '+V.vMaxIn+' Vdc máx.).':'⚠ El arreglo excede Vdc máx. ('+fmt(F.vocS,0)+' V > '+V.vMaxIn+' V) o no alcanza el mínimo MPPT: ajusta módulos o tensión del '+(V.isAis?'controlador':'inversor')+'.')}<//>
     <div className="grid sm:grid-cols-3 gap-3">
-      <${Stat} l="Potencia FV requerida" v=${fmt(V.kwp)} u="kWp" sub=${V.np+' módulos'}/><${Stat} l=${V.isMicro?'Arreglo con microinversores':'Arreglo FV'} v=${V.isMicro?(V.nMicro+' pzas'):(V.str+' × '+V.ns)} u=${V.isMicro?(V.microKw+' kW ('+V.microCh+' MPPT)'):'strings × módulos'} sub=${V.pan+' módulos · '+fmt(V.kwr)+' kWp'}/><${Stat} l=${V.isAis?'Generación útil diaria':'Generación estimada'} v=${V.isAis?fmt(V.genDia,1):fmt(V.gen,0)} u=${V.isAis?'kWh/día':'kWh/mes'} sub=${V.isAis?fmt(V.gen,0)+' kWh/mes (demanda '+fmt(V.kwhDia,1)+' kWh/día)':''}/>
-      <${Stat} l="Voc en frío / Vmp en calor" v=${fmt(V.vc,1)+' / '+fmt(V.vh,1)} u="V"/><${Stat} l=${V.isMicro?'Potencia total microinversores':(V.isAis?'Inversor aislado':'Inversor')} v=${V.inv} u="kW" sub=${(V.nInv>1&&!V.isMicro?V.nInv+' uds · ':'')+'I CA '+fmt(V.iac,1)+' A · ITM '+F.poles+'P-'+V.iacP+' A (125 %)'}/>
+      <${Stat} l="Potencia FV requerida" v=${fmt(V.kwp)} u="kWp" sub=${V.np+' módulos'}/><${Stat} l=${V.isMicro?'Arreglo con microinversores':'Arreglo FV'} v=${V.isMicro?(V.nMicro+' pzas'):(V.str+' × '+V.ns)} u=${V.isMicro?(V.microKw+' kW ('+V.microCh+' MPPT)'):'strings × módulos'} sub=${V.pan+' módulos · '+fmt(V.kwr)+' kWp'}/><${Stat} l=${V.isBmb?'Caudal estimado (CDT '+fmt(V.bmbCDT,0)+' m)':(V.isAis?'Generación útil diaria':'Generación estimada')} v=${V.isBmb?fmt(V.bmbQEst,1):(V.isAis?fmt(V.genDia,1):fmt(V.gen,0))} u=${V.isBmb?'m³/día':(V.isAis?'kWh/día':'kWh/mes')} sub=${V.isBmb?('Requerido: '+fmt(V.bmbQ,1)+' m³/día · '+fmt(V.genDia,1)+' kWh/día'):(V.isAis?fmt(V.gen,0)+' kWh/mes (demanda '+fmt(V.kwhDia,1)+' kWh/día)':'')}/>
+      <${Stat} l="Voc en frío / Vmp en calor" v=${fmt(V.vc,1)+' / '+fmt(V.vh,1)} u="V"/><${Stat} l=${V.isBmb?'Variador VFD solar':(V.isMicro?'Potencia total microinversores':(V.isAis?'Inversor aislado':'Inversor'))} v=${V.inv} u="kW" sub=${(V.nInv>1&&!V.isMicro?V.nInv+' uds · ':'')+'I CA '+fmt(V.iac,1)+' A · ITM '+F.poles+'P-'+V.iacP+' A (125 %)'}/>
       <${Stat} l=${V.isMicro?'Bus troncal CA / Apagado rápido':'Protección y conductor CD'} v=${V.isMicro?('#'+F.calAC+' Cu'):V.ifd} u=${V.isMicro?('EMT '+F.tAC[1]+' mm'):'A'} sub=${V.isMicro?'Apagado rápido nativo Art. 690-12':'156 % de Isc: '+fmt(V.idc,1)+' A · PV Wire #'+F.calDC}/>
+      ${V.isBmb&&html`
+        <${Stat} l="Bomba solar" v=${V.bmbHpSel} u="HP" sub=${fmt(V.bmbKwSel,2)+' kW · '+(V.bmbTipo==='sumergible'?'Sumergible':'Superficie')+' · '+V.vacLbl}/>
+        <${Stat} l="Energía hidráulica / eléctrica" v=${fmt(V.eHidrKwh,1)+' / '+fmt(V.kwhDia,1)} u="kWh/día" sub=${'η bomba+motor '+Math.round(V.bmbEtaB*100)+' % · '+V.bmbHrs+' h/día'}/>
+        <${Stat} l="Relación FV / bomba" v=${fmt(V.kwr/Math.max(.1,V.bmbKwSel),2)} u="×" sub="Recomendado ≥ 1.25× para arranque y operación estable"/>
+      `}
       ${V.isAis&&html`
         <${Stat} l=${'Controlador '+V.ctrlTipo} v=${V.iCtrl} u=${'A · '+V.vBat+' Vcd'} sub=${'Prot. salida CD '+V.iCtrlProt+' A · Cond. #'+F.calCtrl+' Cu'}/>
         <${Stat} l="Banco de baterías (Art. 480)" v=${V.batTot} u=${'× '+V.batV+' V '+V.batAh+' Ah'} sub=${V.batSer+'S × '+V.batPar+'P · '+V.ahTot+' Ah ('+fmt(V.kwhBatTot,1)+' kWh · '+V.diasAut+' días)'}/>
         <${Stat} l="Prot. CD baterías → inversor" v=${V.iBatProt} u="A CD" sub=${'I máx. '+fmt(V.iBatMax,1)+' A · '+(F.batParC>1?F.batParC+'×':'')+'#'+F.calBat+' AWG Cu'}/>
       `}
     </div>
-    ${V.isAis
+    ${V.isBmb
+      ? html`<${Msg} ok=${V.bmbQEst>=V.bmbQ}>${V.bmbQEst>=V.bmbQ?'✓ Bombeo solar balanceado (Art. 690 y 430): produce aprox. '+fmt(V.bmbQEst,1)+' m³/día a '+fmt(V.bmbCDT,1)+' m CDT (req. '+fmt(V.bmbQ,1)+' m³/día). Sin baterías ni interconexión CFE; incluir sensores de nivel pozo en seco / tinaco y filtro dv/dt si el cable supera 30 m.':'⚠ El caudal estimado ('+fmt(V.bmbQEst,1)+' m³/día) es menor al requerido ('+fmt(V.bmbQ,1)+' m³/día): aumenta módulos o ajusta CDT / HSP.'}<//>`
+      : (V.isAis
       ? html`<${Msg} ok=${V.genDia>=V.kwhDia}>${V.genDia>=V.kwhDia?'✓ Sistema autónomo balanceado (Art. 690-10 y 480): genera '+fmt(V.genDia,1)+' kWh/día útiles frente a '+fmt(V.kwhDia,1)+' kWh/día requeridos, con respaldo de '+V.diasAut+' días ('+fmt(V.kwhBatTot,1)+' kWh totales en baterías). No requiere interconexión CFE.':'⚠ La generación útil diaria ('+fmt(V.genDia,1)+' kWh/día) es menor al consumo diario ('+fmt(V.kwhDia,1)+' kWh/día).'}<//>`
-      : html`<${Msg} ok=${F.ok120}>${F.ok120?'✓ Regla del 120 % en barras (Art. 705-12(D)(2)): ITM principal ('+F.R.main+' A) + ITM FV ('+V.iacP+' A) = '+F.sum+' A ≤ '+fmt(F.lim,0)+' A (barras '+F.busA+' A).':'⚠ Regla del 120 % excedida: '+F.sum+' A > '+fmt(F.lim,0)+' A. Aumenta capacidad de barras o interconecta en lado suministro.'}<//>`
+      : html`<${Msg} ok=${F.ok120}>${F.ok120?'✓ Regla del 120 % en barras (Art. 705-12(D)(2)): ITM principal ('+F.R.main+' A) + ITM FV ('+V.iacP+' A) = '+F.sum+' A ≤ '+fmt(F.lim,0)+' A (barras '+F.busA+' A).':'⚠ Regla del 120 % excedida: '+F.sum+' A > '+fmt(F.lim,0)+' A. Aumenta capacidad de barras o interconecta en lado suministro.'}<//>`)
     }
 
     <div className=${cx(card,'p-5 space-y-4')}>
@@ -4637,11 +4674,11 @@ function Fv({s,RS,TR,ex,dp,trG}){
 
     <div className=${cx(card,'p-5 space-y-3')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-semibold text-green-900">4. Diagrama Unifilar Fotovoltaico (${V.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705'})</div>
+        <div className="text-sm font-semibold text-green-900">4. Diagrama Unifilar Fotovoltaico (${V.isBmb?'Bombeo Solar VFD · Art. 690 y 430':(V.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705')})</div>
         <div className="flex items-center gap-2"><${Btn} c=${1} onClick=${expFvDxf}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar Unifilar FV (.dxf)</span><//><span className="text-xs text-gray-500">${dxfMsg}</span></div>
       </div>
       <div className="overflow-auto border border-gray-200 rounded-lg p-2 bg-white">
-        <svg viewBox=${V.isAis?'0 0 640 475':'0 0 540 390'} width=${V.isAis?'640':'540'} height=${V.isAis?'475':'390'} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none'}}>
+        <svg viewBox=${V.isAis?'0 0 640 475':(V.isBmb?'0 0 640 400':'0 0 540 390')} width=${(V.isAis||V.isBmb)?'640':'540'} height=${V.isAis?'475':(V.isBmb?'400':'390')} fill="none" stroke="currentColor" style=${{color:'var(--g900)',maxWidth:'none'}}>
           ${fvPrims.map(g=>html`<g key=${g.k}>${g.prims.map(Pr)}</g>`)}
         </svg>
       </div>
@@ -4884,7 +4921,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   }
   if(hasTS)normas.push(['NMX-J-351-1-ANCE-2021','Transformadores tipo seco de distribucion y potencia']);
   normas.push(['Art. 460','Capacitores']);
-  if(ex.f&&ex.f.inc)normas.push([ex.f.modo==='aislado'?'Art. 690 y 480':'Art. 690 y 705',ex.f.modo==='aislado'?'Sistema fotovoltaico aislado y banco de baterias':'Sistemas fotovoltaicos e interconexion']);
+  if(ex.f&&ex.f.inc)normas.push([ex.f.modo==='bombeo'?'Art. 690 y 430':(ex.f.modo==='aislado'?'Art. 690 y 480':'Art. 690 y 705'),ex.f.modo==='bombeo'?'Sistema de bombeo solar con variador VFD':(ex.f.modo==='aislado'?'Sistema fotovoltaico aislado y banco de baterias':'Sistemas fotovoltaicos e interconexion')]);
   if((ex.u&&ex.u.inc)||(ex.d&&ex.d.inc))normas.push(['Art. 700, 701 y 702','Sistemas de emergencia y reserva']);
   normas.push(['NMX-J-098-ANCE-2014','Tensiones electricas normalizadas']);
   normas.push(['IEEE 141 / IEEE Std 80','Cortocircuito (3F, 1F-T, 2F-T) y malla de tierra']);
@@ -4988,14 +5025,15 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   if(ex.u.inc){const U=upsCalc(ex,s,RS);T('VI.8 UPS y planta de emergencia (Art. '+ex.u.sys+')',['Concepto','Resultado'],[['Sistema',SYS[ex.u.sys]],['UPS requerido / comercial',f(U.kva)+' kVA / '+U.ups+' kVA'],['Corriente DC',f(U.I,1)+' A'],['Banco de baterias',f(U.ah,0)+' Ah, '+U.nb+' baterias de 12 V, autonomia '+ex.u.min+' min'],['Planta requerida / comercial',f(U.req)+' kVA / '+U.kg+' kVA ('+f(U.kw,0)+' kW)'],['Corriente de la planta',f(U.Ig,0)+' A']])}
   if(ex.d.inc){const D=dcCalc(ex,s);T('VI.9 Fuente de '+D.V+' Vcd (Art. 725, 480 y '+ex.d.sys+')',['Concepto','Calculo o criterio','Resultado'],[['Corriente total de las cargas','Suma de valor x cantidad (W / '+D.V+' V si esta en W)',f(D.itot,2)+' A'],['Con simultaneidad y reserva',ex.d.sim+' % y +'+ex.d.res+' %',f(D.ireq,2)+' A'],['Fuente comercial','Incluye carga de baterias (C/10)',D.sel+' A, '+D.V+' Vcd'+(D.units===2?' x 2 (1+1)':'')],['Entrada de CA',ex.d.vac+' V, FP '+ex.d.fp+', eficiencia '+ex.d.eta+' %','I nominal '+f(D.iacR,2)+' A, ITM '+D.itmAC+' A, conductor #'+D.cac+' Cu'],['Salida de CD','Proteccion 125 % de la carga; caida maxima 3 %','ITM CD '+D.pdc+' A, conductor #'+D.cdc+' Cu, caida '+f(D.drop,2)+' %'],['Baterias',D.bat?'Ah = I x t / profundidad x factor de envejecimiento':'Sin baterias',D.bat?f(D.ah,1)+' Ah -> '+D.ahS*D.ns+' Ah, '+D.nb+' x 12 V en serie':'-'],['Sistema',SYS[ex.d.sys],'Art. '+ex.d.sys]])}
   if(ex.f.inc){const F=fvCalc(ex,s),FI=fvInfo(s,RS,TR),ff=ex.f,loc=localSol(d.ciudad),hm=ff.hspm&&ff.hspm.length===12?ff.hspm:loc.hspm,tn=ff.tminm&&ff.tminm.length===12?ff.tminm:loc.tmin,tx=ff.tmaxm&&ff.tmaxm.length===12?ff.tmaxm:loc.tmax,fu=ff.fuente||'Base Referencial Local';
-    const fvRows=[['Modalidad del sistema',F.isAis?'Sistema Fotovoltaico Aislado / Autonomo (Art. 690 y 480)':(F.isMicro?'Sistema Fotovoltaico Interconectado con Microinversores (Art. 690 y 705)':'Sistema Fotovoltaico Interconectado a la Red (Art. 690 y 705)')],['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos de '+ff.pm+' W)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],F.isMicro?['Microinversores (MPPT por modulo)',F.nMicro+' pzas x '+F.microKw+' kW ('+F.microCh+' canales MPPT c/u)'+(ff.invMarca?' · '+ff.invMarca:'')]:['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.isMicro?(F.pan+' modulos ('+f(F.kwr)+' kWp) · Apagado rapido nativo Art. 690-12'):(F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp')]];
-    if(F.isAis){fvRows.push(['Consumo diario / Generacion util',f(F.kwhDia,1)+' kWh/dia / '+f(F.genDia,1)+' kWh/dia ('+f(F.gen,0)+' kWh/mes)'],['Controlador de carga ('+F.ctrlTipo+')',F.iCtrl+' A / '+F.vBat+' Vcd (prot. salida '+F.iCtrlProt+' A, cond. #'+FI.calCtrl+' Cu)'],['Banco de baterias (Art. 480)',F.batTot+' pzas de '+F.batV+' V '+F.batAh+' Ah ('+F.batSer+'S x '+F.batPar+'P) = '+F.ahTot+' Ah ('+f(F.kwhBatTot,1)+' kWh)'],['Autonomia / DoD / Tecnologia',F.diasAut+' dias · DoD '+Math.round(F.dod*100)+' % · '+(ff.batTipo==='litio'?'LiFePO4':ff.batTipo==='opzs'?'OPzS':'AGM/Gel')],['Proteccion y cond. CD baterias',F.iBatProt+' A (125 % de '+f(F.iBatMax,1)+' A) · '+(FI.batParC>1?FI.batParC+'x':'')+'#'+FI.calBat+' AWG Cu'],['Inversor aislado / salida CA',F.inv+' kW · '+F.vacLbl+' · I = '+f(F.iac,1)+' A · ITM '+FI.poles+'P-'+F.iacP+' A'])}
+    const fvRows=[['Modalidad del sistema',F.isBmb?'Sistema de Bombeo Solar Directo con VFD (Art. 690 y 430)':(F.isAis?'Sistema Fotovoltaico Aislado / Autonomo (Art. 690 y 480)':(F.isMicro?'Sistema Fotovoltaico Interconectado con Microinversores (Art. 690 y 705)':'Sistema Fotovoltaico Interconectado a la Red (Art. 690 y 705)'))],['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos de '+ff.pm+' W)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],F.isMicro?['Microinversores (MPPT por modulo)',F.nMicro+' pzas x '+F.microKw+' kW ('+F.microCh+' canales MPPT c/u)'+(ff.invMarca?' · '+ff.invMarca:'')]:['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.isMicro?(F.pan+' modulos ('+f(F.kwr)+' kWp) · Apagado rapido nativo Art. 690-12'):(F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp')]];
+    if(F.isBmb){fvRows.push(['Caudal requerido / estimado',f(F.bmbQ,1)+' m3/dia / '+f(F.bmbQEst,1)+' m3/dia'],['CDT / eficiencia bomba+motor',f(F.bmbCDT,1)+' m · eta '+Math.round(F.bmbEtaB*100)+' % · '+F.bmbHrs+' h/dia'],['Energia hidraulica / electrica',f(F.eHidrKwh,1)+' kWh/dia / '+f(F.kwhDia,1)+' kWh/dia'],['Bomba solar',(F.bmbTipo==='sumergible'?'Sumergible':'Superficie')+' · '+F.bmbHpSel+' HP ('+f(F.bmbKwSel,2)+' kW) · '+F.vacLbl],['Variador solar VFD',F.inv+' kW · MPPT '+F.vMinIn+'-'+F.vMxIn+' Vcd (max '+F.vMaxIn+' V) · I = '+f(F.iac,1)+' A · ITM '+FI.poles+'P-'+F.iacP+' A'])}
+    else if(F.isAis){fvRows.push(['Consumo diario / Generacion util',f(F.kwhDia,1)+' kWh/dia / '+f(F.genDia,1)+' kWh/dia ('+f(F.gen,0)+' kWh/mes)'],['Controlador de carga ('+F.ctrlTipo+')',F.iCtrl+' A / '+F.vBat+' Vcd (prot. salida '+F.iCtrlProt+' A, cond. #'+FI.calCtrl+' Cu)'],['Banco de baterias (Art. 480)',F.batTot+' pzas de '+F.batV+' V '+F.batAh+' Ah ('+F.batSer+'S x '+F.batPar+'P) = '+F.ahTot+' Ah ('+f(F.kwhBatTot,1)+' kWh)'],['Autonomia / DoD / Tecnologia',F.diasAut+' dias · DoD '+Math.round(F.dod*100)+' % · '+(ff.batTipo==='litio'?'LiFePO4':ff.batTipo==='opzs'?'OPzS':'AGM/Gel')],['Proteccion y cond. CD baterias',F.iBatProt+' A (125 % de '+f(F.iBatMax,1)+' A) · '+(FI.batParC>1?FI.batParC+'x':'')+'#'+FI.calBat+' AWG Cu'],['Inversor aislado / salida CA',F.inv+' kW · '+F.vacLbl+' · I = '+f(F.iac,1)+' A · ITM '+FI.poles+'P-'+F.iacP+' A'])}
     else{fvRows.push([F.isMicro?'Potencia total microinversores / I CA':'Inversor / corriente CA',F.inv+' kW / '+f(F.iac,1)+' A'+(F.nInv>1&&!F.isMicro?' ('+F.nInv+' uds)':'')],['ITM de salida (125 %, Art. 690-8(B))',F.iacP+' A'],['Generacion estimada',f(F.gen,0)+' kWh/mes'],['Interconexion CFE (Art. 705-12)',FI.bd.id+' - regla 120 %: '+FI.sum+' A '+(FI.ok120?'<=':'>')+' '+f(FI.lim,0)+' A'])}
     fvRows.push([F.isMicro?'Cableado CD / Bus troncal CA':'Proteccion y conductor CD (156 % de Isc)',F.isMicro?('CD integrado <= '+F.vMaxIn+' Vcd · Bus CA #'+FI.calAC+' Cu, EMT '+FI.tAC[1]+' mm'):(F.ifd+' A / '+f(F.idc,1)+' A')],['Superficie y estructura',F.lsup+' x '+F.asup+' m, pretil '+f(F.pretil,2)+' m, inclinacion '+f(F.incl,0)+' grados'],['Distancia entre filas (21 dic)',f(F.dFilas,2)+' m (paso '+f(F.pitch,2)+' m)'],['Modulos que caben / requeridos',F.nMax+' / '+F.pan+(F.okArea?' (cabe)':' (NO CABE: reducir modulos o ampliar area)')],['Estructura de montaje FV',(F.est.estTipo==='losa_lastre'?'Losa lastrada sin perforar':(F.est.estTipo==='lamina'?'Techumbre lamina':'Losa concreto con anclaje'))+' · '+(F.est.estMat==='aluminio'?'Aluminio 6005-T5':'Acero galv.')+' (viento '+F.est.viento+' km/h, claro max '+f(F.est.spanMax,1)+' m)'],['Rieles, abrazaderas y apoyos',F.est.nRieles+' rieles de '+F.est.rielL+' m ('+F.est.mRielTot+' m), '+F.est.midClamps+' Mid + '+F.est.endClamps+' End clamps, '+F.est.apoyosTot+' apoyos, '+F.est.lugGnd+' zapatas tierra'],['Peso total / carga en azotea',F.est.pesoTotalAzotea+' kg ('+F.est.cargaM2+' kg/m2)'+(F.est.lastreTot?' - incluye '+F.est.lastreTot+' kg lastre ('+F.est.bloques20+' bloques 20 kg)':'')]);
-    T('VI.10 Sistema fotovoltaico ('+(F.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705')+')',['Concepto','Resultado'],fvRows);
+    T('VI.10 Sistema fotovoltaico ('+(F.isBmb?'Bombeo Solar VFD · Art. 690 y 430':(F.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705'))+')',['Concepto','Resultado'],fvRows);
     T('Datos solares mensuales ('+fu+')',['Dato'].concat(MESES),[['HSP kWh/m2/dia'].concat(hm.map(x=>f(x,2))),['T min (C)'].concat(tn.map(x=>f(x,0))),['T max (C)'].concat(tx.map(x=>f(x,0)))]);
     if(ff.renderImg){k.nl(210);const yy=k.gy();k.doc.addImage(ff.renderImg,'PNG',40,yy,340,180);k.sy(yy+192);P('Figura: distribucion 3D de paneles fotovoltaicos en la superficie con entorno y simulacion solar.')}
-    const fg=[],ad=(kk,ed,...pp)=>fg.push({k:kk,ed,prims:pp});fvUni(ad,FI,s,20,20);uniSheet(k,'Diagrama unifilar fotovoltaico ('+(F.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705')+')',fg)}
+    const fg=[],ad=(kk,ed,...pp)=>fg.push({k:kk,ed,prims:pp});fvUni(ad,FI,s,20,20);uniSheet(k,'Diagrama unifilar fotovoltaico ('+(F.isBmb?'Bombeo Solar VFD · Art. 690 y 430':(F.isAis?'Aislado · Art. 690 y 480':'Interconectado · Art. 690 y 705'))+')',fg)}
 
   /* ===== PEC 7.2 Fraccion VII: Cortocircuito 3F, Falla Fase-Tierra (1F-T y 2F-T), Tierra y Caida de Tension ===== */
   k.H('PEC 7.2 Fraccion VII - Calculos de Cortocircuito, Falla a Tierra, Puesta a Tierra y Caida de Tension',1);
@@ -5112,7 +5150,7 @@ function Gauges({nm,s,RS,TR}){
   if(nm==='Malla de tierra'){const m=gridCalc(s,RS,TR,ex);g(Math.min(m.Rg,10),10,'Resistencia de la malla','Ω (límite '+m.rlim+')',!m.okR);g(m.Em/Math.min(m.Et50,m.Et70)*100,100,'Contacto / tolerable','%',!m.okT);g(m.Es/Math.min(m.Ep50,m.Ep70)*100,100,'Paso / tolerable','%',!m.okP)}
   if(nm==='Capacitores'){const c=capCalc(RS,s,ex);g(c.fp*100,100,'Factor de potencia','% (meta 95)',c.low);g(c.q,c.bank||Math.max(c.q,1),'kVAR a compensar',c.bank?'de '+c.bank+' kVAR':'sin banco',false)}
   if(nm==='UPS y Plantas'){const u=upsCalc(ex,s,RS);g(u.kva/u.ups*100,100,'Uso del UPS','% de '+u.ups+' kVA',u.kva>u.ups);g(u.req/u.kg*100,100,'Uso de la planta','% de '+u.kg+' kVA',u.req>u.kg)}
-  if(nm==='Fotovoltaico'){const v=fvCalc(ex,s);g(v.ns*v.vc/(v.vMaxIn||1)*100,100,'Voc en frío / Vdc máx.','%',v.ns*v.vc>v.vMaxIn);if(v.isAis){g(v.genDia/(v.kwhDia||1)*100,120,'Generación / Consumo diario','%',v.genDia<v.kwhDia)}else{g(v.kwr/v.inv,1.5,'Relación CD/CA','ideal 1.1 a 1.3',v.kwr/v.inv>1.5)}}
+  if(nm==='Fotovoltaico'){const v=fvCalc(ex,s);g(v.ns*v.vc/(v.vMaxIn||1)*100,100,'Voc en frío / Vdc máx.','%',v.ns*v.vc>v.vMaxIn);if(v.isBmb){g(v.bmbQEst/(v.bmbQ||1)*100,120,'Caudal estimado / requerido','%',v.bmbQEst<v.bmbQ)}else if(v.isAis){g(v.genDia/(v.kwhDia||1)*100,120,'Generación / Consumo diario','%',v.genDia<v.kwhDia)}else{g(v.kwr/v.inv,1.5,'Relación CD/CA','ideal 1.1 a 1.3',v.kwr/v.inv>1.5)}}
   if(nm==='Presupuesto'){const M=mats(s,TR,ex,RS),pr=M.filter(m=>+ex.p.pr[m.k]>0).length;g(pr,M.length,'Conceptos con precio','de '+M.length,false)}
   return G.length?html`<div className=${cx(card,'px-4 py-3 flex flex-wrap items-center gap-x-8 gap-y-3')}>${G}</div>`:null;
 }
