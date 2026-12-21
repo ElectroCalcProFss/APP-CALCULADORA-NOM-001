@@ -480,7 +480,7 @@ const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',e
   d:{inc:false,enUPS:false,sys:'700',v:'24',sim:'100',res:'25',eta:'90',vac:'127',fp:'0.9',red:'no',min:'60',dod:'0.8',kf:'1.25',len:'15',
     cargas:[{id:1,n:'CPU del PLC',val:'0.5',u:'A',cant:'1'},{id:2,n:'Módulos de E/S',val:'0.3',u:'A',cant:'4'},{id:3,n:'Relevadores auxiliares',val:'0.04',u:'A',cant:'12'},{id:4,n:'Sensores y transmisores',val:'0.1',u:'A',cant:'10'},{id:5,n:'Electroválvulas',val:'0.5',u:'A',cant:'4'},{id:6,n:'Pilotos y señalización',val:'0.02',u:'A',cant:'8'}]},
   p:{pr:{},nof:'1',sal:'450',ay:'300',dof:'20',nay:'2',agu:'15',vac:'12',pvac:'25',dom:'52',fest:'7',inc:'3',imss:'21',inf:'5',sar:'2',isn:'3',imo:'2.5',isr:'6',ind:'10',ut:'10'},
-  cat:{tabs:[],itms:[]},tcc:{inc:false,cfg:{},show:{},fault:'',cti:'0.2',shTrafo:true,shCab:true,shMot:true,shIcc:true},m:{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1}};
+  cat:{tabs:[],itms:[]},tcc:{inc:false,cfg:{},show:{},fault:'',cti:'0.2',shTrafo:true,shCab:true,shMot:true,shIcc:true},m:{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1},uvie:{rev:false,i2t:false,arc:false,arm:false,tFalla:'0.05'}};
 let lg0=null,fm0=null;try{lg0=JSON.parse(localStorage.getItem('nomLogo'))}catch(e){}try{fm0=JSON.parse(localStorage.getItem('nomFirma'))}catch(e){}
 const proy0={proyecto:'',cliente:'',domicilio:'',contacto:'',ing:'',ced:'',icontacto:'',fecha:'',logo:lg0,firma:fm0};
 const init={tabs:tabs0,ex:ex0,tr:tr0,subs:[],proy:proy0,datos:datos0,cargas:cargas0,circ:mk(cargas0,datos0,tabs0),rev:{},log:null};
@@ -662,6 +662,94 @@ const Stat=({l,v,u,sub})=>html`<div className=${cx(card,'p-4')}><div className="
 const Opts=a=>a.map(o=>html`<option key=${o} value=${o}>${o}</option>`);
 const TH=({children})=>html`<th className="text-left font-medium text-xs text-gray-500 px-3 py-2 whitespace-nowrap">${children}</th>`;
 
+function i2tCheck(cal,mat,ais,iccA,tSec){
+  const t=Math.max(.004,Math.min(5,+tSec||.05)),col=(INS[ais]&&INS[ais][0])||75,isAl=mat==='Al';
+  const k=isAl?(col>=90?94:76):(col>=90?143:115),mm=MM2[cal]||0;
+  const iAdm=k*mm/Math.sqrt(t),reqMm=(iccA*Math.sqrt(t))/k,ok=!iccA||iAdm>=iccA-1e-9;
+  const minCal=(CT.find(r=>(MM2[r[0]]||0)>=reqMm-1e-9)||CT[CT.length-1])[0];
+  return{k,t,mm,iAdm,reqMm,minCal,ok};
+}
+function arcFlashTab(s,RS,TR,ex){
+  const ic=iccCalc(s,RS,TR,ex);if(!ic)return[];
+  const t=Math.max(.01,Math.min(2,+(ex.uvie&&ex.uvie.tFalla)||.05));
+  return ic.nodes.map(n=>{
+    const V=n.V||220,ik=Math.max(.1,(ic.f3?n.i3t:n.imax)/1000),D=V>600?.91:.455,gap=V>600?104:32;
+    const lgIa=V>1000?(0.00402+0.983*Math.log10(ik)):(-0.555+0.662*Math.log10(ik)+0.0966*(V/1000)+0.000526*gap+0.5588*(V/1000)*Math.log10(ik)-0.00304*gap*Math.log10(ik));
+    const Ia=Math.pow(10,lgIa),lgEn=-0.555+0.113+1.081*Math.log10(Math.max(.1,Ia))+0.0011*gap;
+    const En=Math.pow(10,lgEn),cal=Math.max(.1,1.5*4.184*En*(t/.2)*Math.pow(.610/D,1.473)/4.184);
+    const afb=+(D*Math.pow(cal/1.2,1/1.473)).toFixed(2);
+    const epp=cal>40?'PELIGRO (>40 cal/cm²)':cal>25?'Cat. 4 (40 cal/cm²)':cal>8?'Cat. 3 (25 cal/cm²)':cal>4?'Cat. 2 (8 cal/cm²)':cal>1.2?'Cat. 1 (4 cal/cm²)':'EPP básico (<1.2 cal/cm²)';
+    return{id:n.id,n:n.n,V,ik,t,cal:+cal.toFixed(2),afb,epp,danger:cal>40};
+  });
+}
+function armAudit(s,RS,TR){
+  const re=/\b(vfd|variador|arrancador suave|soft ?start|ups|no[- ]?break|tomografo|tomógrafo|rayos ?x|bombeo|inversor|rectificador|cargador|fuente|cnc|soldadora|led)\b/i;
+  const loads=s.cargas.filter(l=>re.test(String(l.nombre||'')+' '+String(l.tipo||'')));
+  const kvaNL=loads.reduce((a,l)=>a+((s.circ[l.id]&&s.circ[l.id].kVA)||0),0),totKva=Math.max(.1,TR.sel||TR.dem||1),pct=kvaNL/totKva*100;
+  const lvl=pct>=35?'alto':pct>=15?'medio':'bajo';
+  const rec=lvl==='alto'?'Se recomienda transformador Factor K (K-13/K-20), neutro sobredimensionado y filtro activo/pasivo de armónicos (IEEE 519).':lvl==='medio'?'Se sugiere evaluar transformador Factor K-4/K-13 y revisar distorsión armónica en el punto de acoplamiento común (IEEE 519).':'Porcentaje bajo de cargas no lineales; condiciones armónicas típicas aceptables.';
+  return{loads,kvaNL,pct,lvl,rec};
+}
+function uvieAudit(s,RS,TR,ex){
+  const items=[],add=(lvl,area,msg)=>items.push({lvl,area,msg});
+  const py=s.proy||{},d=s.datos||{},uv=(ex&&ex.uvie)||{},ic=iccCalc(s,RS,TR,ex);
+  ['proyecto','cliente','domicilio','ing','ced'].forEach(k=>{if(!String(py[k]||'').trim())add('warn','Carátula','Falta capturar «'+({proyecto:'Nombre del proyecto',cliente:'Cliente',domicilio:'Domicilio',ing:'Ingeniero responsable',ced:'Cédula profesional'}[k])+'».')});
+  if(!(py.firma&&py.firma.d))add('warn','Carátula','No hay imagen de firma cargada del ingeniero responsable.');
+  if(ic)ic.nodes.forEach(n=>{if(!n.ok)add('crit','Cortocircuito',n.n+': AIC ('+n.aic+' kA) < Icc req. ('+n.req+' kA).')});
+  const CID=cids(s);
+  s.cargas.forEach(l=>{
+    const c=s.circ[l.id];if(!c||isExSim(l,d))return;
+    const tag=(CID[l.id]||l.id)+' ('+l.tab+')';
+    if(c.prot>c.amp+1e-9)add('crit','Circuitos',tag+': ITM '+c.prot+' A > ampacidad corregida '+fmt(c.amp,1)+' A (Art. 240-4).');
+    if(c.e>3)add('crit','Caída de tensión',tag+': caída '+fmt(c.e,2)+' % > 3 % (Art. 210-19).');
+    if(c.par>1&&['14','12','10','8','6','4','3','2','1'].includes(c.cal))add('warn','Paralelo',tag+': '+c.par+'× #'+c.cal+' AWG < 1/0 AWG (Art. 310-10(h)).');
+    const cn=canal(l,c,gA(s,l));if(!cn.ok)add('crit','Canalización',tag+': ocupación '+fmt(cn.fill,1)+' % > '+Math.round(cn.lim*100)+' %.');
+  });
+  const BS=bsys(s.tabs,s.cargas,d,s.subs);
+  s.tabs.forEach(b=>{
+    const R=RS[b.id];if(!R)return;
+    if(R.des>10)add('crit','Desbalance',bn(s.tabs,b.id)+': desbalanceo '+fmt(R.des,1)+' % (> 10 %).');
+    else if(R.des>5)add('warn','Desbalance',bn(s.tabs,b.id)+': desbalanceo '+fmt(R.des,1)+' % (> 5 %).');
+    const protF=feederProt(s,RS,TR,b),fs=feederSpec(ex.e,b.id,protF,b.from==='main'||b.from[0]==='X'?10:20,+d.temp||30),syB=BS[b.id]||SIS[d.tension];
+    const row=CT.find(q=>q[0]===fs.cal)||CT[0],dv=(syB.f===3?Math.sqrt(3):2)*R.Ia*row[7]*fs.len/1000/fs.par/syB.ll*100;
+    if(dv>2)add('warn','Alimentadores',bn(s.tabs,b.id)+': caída en alimentador '+fmt(dv,2)+' % > 2 % (Art. 215-2).');
+  });
+  if(ex.f&&ex.f.inc){
+    const F=fvCalc(ex,s),FI=fvInfo(s,RS,TR);
+    if(!F.okS)add('crit','Fotovoltaico','Arreglo FV incompatible: Voc en frío excede Vdc máx. o no alcanza MPPT.');
+    if(F.isBmb&&F.bmbQEst<F.bmbQ)add('warn','Bombeo Solar','Caudal estimado ('+fmt(F.bmbQEst,1)+' m³/día) < requerido ('+fmt(F.bmbQ,1)+' m³/día).');
+    else if(F.isAis&&F.genDia<F.kwhDia)add('warn','FV Aislado','Generación diaria ('+fmt(F.genDia,1)+' kWh) < consumo ('+fmt(F.kwhDia,1)+' kWh).');
+    else if(!F.isAis&&!F.isBmb&&!FI.ok120)add('crit','FV On-Grid','Regla del 120 % excedida en '+FI.bd.id+' (Art. 705-12).');
+  }
+  if(uv.i2t&&ic){const tF=+(uv.tFalla)||.05;s.cargas.forEach(l=>{const c=s.circ[l.id],n=ic.nodes.find(x=>x.id===l.tab);if(!c||!n||isExSim(l,d))return;const chk=i2tCheck(c.cal,c.mat,c.ais,ic.f3?n.i3t:n.imax,tF);if(!chk.ok)add('crit','I²t',(CID[l.id]||l.id)+': #'+c.cal+' no soporta '+fmt((ic.f3?n.i3t:n.imax)/1000,1)+' kA por '+tF+' s (mín. #'+chk.minCal+').')})}
+  const crit=items.filter(x=>x.lvl==='crit').length,warn=items.filter(x=>x.lvl==='warn').length;
+  return{items,crit,warn,ok:!crit&&!warn};
+}
+async function exportArcLabelsPdf(s,RS,TR,ex,setMsg){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J){setMsg&&setMsg('jsPDF no cargó.');return}
+  const rows=arcFlashTab(s,RS,TR,ex);if(!rows.length){setMsg&&setMsg('No hay nodos de cortocircuito para etiquetas.');return}
+  const doc=new J({unit:'pt',orientation:'p',format:'letter'}),pw=612,ph=792;
+  let x=36,y=36;const lw=262,lh=165,gx=16,gy=16;
+  rows.forEach((r,idx)=>{
+    if(y+lh>ph-30){doc.addPage('letter','p');x=36;y=36}
+    doc.setFillColor(r.danger?185:217,r.danger?28:119,r.danger?28:6);doc.rect(x,y,lw,34,'F');
+    doc.setDrawColor(40,40,40);doc.setLineWidth(1.2);doc.rect(x,y,lw,lh);
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(255,255,255);
+    doc.text(r.danger?'PELIGRO - ARCO ELECTRICO':'ADVERTENCIA - ARCO ELECTRICO',x+lw/2,y+21,{align:'center'});
+    doc.setTextColor(25,25,25);doc.setFontSize(8.5);
+    doc.text(S('EQUIPO: '+r.n),x+10,y+52);
+    doc.text(S('Tension: '+r.V+' V · Icc: '+fmt(r.ik,1)+' kA · t='+r.t+' s'),x+10,y+67);
+    doc.setFontSize(11);doc.text(S('Energia incidente: '+fmt(r.cal,2)+' cal/cm2'),x+10,y+88);
+    doc.setFontSize(8.5);doc.text(S('Frontera de arco (AFB): '+fmt(r.afb,2)+' m'),x+10,y+105);
+    doc.setFont('helvetica','bold');doc.text(S('EPP REQ.: '+r.epp),x+10,y+122);
+    doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.text('NFPA 70E / IEEE 1584 (estimado) · Desenergizar antes de intervenir.',x+10,y+142);
+    doc.text(S((s.proy.proyecto||'Proyecto')+' · '+(s.proy.fecha||'')),x+10,y+154);
+    if(idx%2===0)x+=lw+gx;else{x=36;y+=lh+gy}
+  });
+  const fn='etiquetas-arco-electrico-'+(s.proy.proyecto||'proyecto').replace(/[^A-Za-z0-9_-]+/g,'_')+'.pdf';
+  await saveFile({filename:fn,data:doc.output('arraybuffer')});
+  setMsg&&setMsg('✓ Etiquetas descargadas: '+fn);
+}
 function Datos({s,dp,TR,RS}){
   const d=s.datos,set=p=>dp({t:'datos',p}),py=s.proy,sinSub=isSinSub(d),
     setLogo=lg=>{dp({t:'proy',p:{logo:lg}});try{lg?localStorage.setItem('nomLogo',JSON.stringify(lg)):localStorage.removeItem('nomLogo')}catch(e){}},
@@ -677,6 +765,19 @@ function Datos({s,dp,TR,RS}){
       <div className="text-sm font-semibold text-green-900">Estudios para proyectos de más de 100 kW</div>
       <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked=${estOn(s,RS).on} disabled=${estOn(s,RS).auto} onChange=${e=>dp({t:'ex',k:'e',p:{inc:e.target.checked}})}/> Incluir estudio de cortocircuito y malla de tierra</label>
       <div className="text-xs text-gray-500">${estOn(s,RS).auto?'Se activó automáticamente: potencia instalada '+fmt(estOn(s,RS).inst,0)+' kW, demandada '+fmt(estOn(s,RS).dem,0)+' kW (más de 100 kW). Agrega las pestañas Cortocircuito y Malla de tierra y sus secciones en la memoria.':'Con '+fmt(estOn(s,RS).inst,0)+' kW instalados y '+fmt(estOn(s,RS).dem,0)+' kW de demanda está desactivado; se enciende solo al pasar de 100 kW.'}</div></div>
+    <div className=${cx(card,'p-5 space-y-2.5')}>
+      <div className="text-sm font-semibold text-green-900">Módulos opcionales de confiabilidad y normativa (UVIE / IEEE)</div>
+      <div className="text-xs text-gray-500">Activa únicamente los que requieras para tu proyecto. Se muestran en la app y en la Memoria de Cálculo PDF solo cuando están marcados.</div>
+      ${(()=>{const uv=(s.ex&&s.ex.uvie)||{};const setUv=p=>dp({t:'ex',k:'uvie',p});return html`
+        <div className="grid sm:grid-cols-2 gap-2 pt-1 text-sm text-gray-700">
+          <label className="flex items-center gap-2"><input type="checkbox" checked=${!!uv.rev} onChange=${e=>setUv({rev:e.target.checked})}/> Validador «Pre-entrega UVIE» (app + PDF)</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked=${!!uv.i2t} onChange=${e=>setUv({i2t:e.target.checked})}/> Verificación térmica I²t en cortocircuito</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked=${!!uv.arc} onChange=${e=>setUv({arc:e.target.checked})}/> Arco Eléctrico y etiquetas EPP (NFPA 70E)</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked=${!!uv.arm} onChange=${e=>setUv({arm:e.target.checked})}/> Diagnóstico de armónicos (IEEE 519)</label>
+        </div>
+        ${(uv.i2t||uv.arc)&&html`<div className="pt-2 flex items-center gap-2 text-xs text-gray-600"><span>Tiempo de despeje de falla (s):</span><input type="number" step="0.01" min="0.008" max="2" className=${cx(inp,'!w-24')} value=${uv.tFalla||'0.05'} onChange=${e=>setUv({tFalla:e.target.value})}/><span>(ej. 0.016 s = 1 ciclo · 0.05 s = típico ITM)</span></div>`}
+      `})()}
+    </div>
     <div className=${cx(card,'p-5 flex flex-wrap items-center gap-4')}>
       <div className="w-full text-sm font-semibold text-green-900">Logo de la empresa (sale en la memoria de cálculo y en el presupuesto)</div>
       ${py.logo?html`<img src=${py.logo.d} alt="Logo" className="h-14 max-w-[10rem] object-contain border border-gray-200 rounded bg-white p-1"/>`:html`<div className="text-xs text-gray-500">Sin logo cargado</div>`}
@@ -2069,6 +2170,7 @@ function Trafo({TR,RS,s,dp}){
         <div className="sm:col-span-3 text-sm font-semibold text-green-900">Factor K por tipo de carga (IEEE C57.110 / UL 1561; aproximación ponderada por kVA)</div>
         ${I('K variador de frecuencia','kf')}${I('K alumbrado','ka')}${I('K contactos','kc')}${I('K resto de cargas','ko')}</div>
       <${Msg} ok=${curTR.Kt>=curTR.Kr}>${curTR.Kt>=curTR.Kr?'✓ El factor K calculado de tus cargas es '+fmt(curTR.Ks,1)+' (se cubre con K-'+curTR.Kr+'): el K-'+curTR.Kt+' que elegiste es suficiente.':'⚠ Tus cargas piden K-'+curTR.Kr+' (K calculado '+fmt(curTR.Ks,1)+') y elegiste K-'+curTR.Kt+': el transformador puede sobrecalentarse. Compra uno K-'+curTR.Kr+' o mayor, o aumenta su capacidad en kVA.'}<//>
+      ${s.ex&&s.ex.uvie&&s.ex.uvie.arm&&(()=>{const ar=armAudit(s,RS,curTR);return html`<${Msg} ok=${ar.lvl==='bajo'}><strong>Diagnóstico de armónicos (IEEE 519 · opcional):</strong> ${ar.loads.length} carga(s) no lineal(es) detectada(s) = ${fmt(ar.kvaNL,1)} kVA (${fmt(ar.pct,1)} % de ${curTR.sel} kVA). ${ar.rec}<//>`})()}
       <div className="grid sm:grid-cols-3 gap-3">
         <${Stat} l="Demanda total" v=${fmt(curTR.dem)} u="kVA" sub=${(()=>{const mm=subTabs.map(b=>RS[b.id]).filter(Boolean),kE=mm.reduce((a,r)=>a+(r.existKW||0),0),kF=mm.reduce((a,r)=>a+(r.futKW||0),0),kN=mm.reduce((a,r)=>a+(r.nuevaKW||0),0);return(kE>0||kF>0)?'Conectada: N '+fmt(kN,1)+' · E '+fmt(kE,1)+' · F '+fmt(kF,1)+' kW':''})()}/>
         <${Stat} l=${'Con reserva '+tr.res+' % y altitud '+d.alt+' m'} v=${fmt(curTR.req)} u="kVA" sub=${'Derrateo '+fmt(curTR.der*100)+' % (0.3 % por 100 m sobre 1000 m)'}/>
@@ -3674,7 +3776,20 @@ function Icc({s,RS,TR,ex,dp}){
             ${CFE_MVA.map(o=>html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}
           </select>
         <//>
-        <div className="text-xs text-gray-500 mt-1">Para revisión oficial UVIE usa los MVA del Oficio Resolutivo de Factibilidad de CFE; para diseño preliminar elige arriba un valor típico según tu tensión de MT y cercanía a la subestación de CFE.</div>
+        <div className="mt-2 pt-2 border-t border-gray-100 space-y-2">
+          <label className="flex items-center gap-2 text-sm text-gray-800 font-medium">
+            <input type="checkbox" checked=${!!e.cfeOk} onChange=${ev=>dp({t:'ex',k:'e',p:{cfeOk:ev.target.checked}})}/>
+            Valores de cortocircuito dados por CFE (Oficio de Factibilidad vigente)
+          </label>
+          ${e.cfeOk
+            ? html`<${Fld} l="Referencia / número de Oficio de Factibilidad CFE (opcional)"><input className=${inp} value=${e.cfeRef||''} placeholder="Ej. OF. DZC-123/2026" onChange=${ev=>dp({t:'ex',k:'e',p:{cfeRef:ev.target.value}})}/><//>`
+            : html`<div className="space-y-2">
+                <${Fld} l="Nombre y clave de la subestación CFE más cercana"><input className=${inp} value=${e.cfeSub||''} placeholder="Ej. Subestación Los Mochis (LMO)" onChange=${ev=>dp({t:'ex',k:'e',p:{cfeSub:ev.target.value}})}/><//>
+                <div className="text-xs bg-amber-50 border border-amber-200 text-amber-950 rounded-md p-2.5 leading-relaxed">
+                  <strong>Nota técnica – Datos de red sin Oficio de Factibilidad:</strong> Al tratarse de una instalación existente (o en etapa de proyecto sin Oficio Resolutivo de Factibilidad vigente emitido por CFE), los niveles de cortocircuito en media tensión se obtuvieron de las tablas oficiales de <em>Valores de corto circuito de media tensión en las RGD</em> de CFE Distribución correspondientes a la subestación más cercana (<strong>${e.cfeSub||'[Nombre y clave de subestación]'}</strong>, en <strong>${s.datos.kv} kV</strong>). Se utilizan los valores máximos en barras de subestación (<strong>${e.mva||'250'} MVA</strong>, <strong>X/R = ${e.xrs||'8'}</strong>) sin considerar la atenuación por impedancia del alimentador hasta la acometida, adoptando un criterio conservador conforme a la NOM-001-SEDE (Arts. 110-9 y 110-10).
+                </div>
+              </div>`}
+        </div>
       </div>
       ${N('Potencia de cortocircuito de la acometida (MVA)','mva')}${N('Relación X/R de la red','xrs')}${N('X/R del transformador (vacío = '+xrAuto(TR.sel)+' según su capacidad)','xrt')}
       ${N('Z0 del transformador / Z1 (Δ-Y aterrizada = 1)','z0t','0.1')}${N('Z0 de alimentadores / Z1 (típico 3)','k0','0.1')}
@@ -3694,7 +3809,13 @@ function Icc({s,RS,TR,ex,dp}){
         <td className="px-3 py-1.5"><${ItmPick} val=${(e.aic||{})[n.id]||''} auto=${aicDef(n.id==='N0'?TR.pS:RS[n.id].main)} opts=${AIC_STD} u="kA" onChange=${v=>setA(n.id,v)} w="!w-28"/></td>
         <td className="px-3 py-1.5 font-mono">${n.req}</td>
         <td className=${cx('px-3 py-1.5 text-xs',n.ok?'text-green-800':'text-red-700 font-medium')}>${n.ok?'✓ CUMPLE':'⚠ ADVERTENCIA: aumentar capacidad interruptiva del ITM'}</td></tr>`)}</tbody></table></div>
-    <p className="text-xs text-gray-500">Falla trifásica Icc = V / (√3·Z1). Fase a tierra = √3·V / (Z1+Z2+Z0), con Z2 = Z1. Doble línea a tierra: 3·Ia0 con Z2 en paralelo con Z0. I pico = √2·κ·Icc3F (κ = 1.02 + 0.98·e^(−3/(X/R))). Los motores aportan en su propio tablero. Ceros de alimentadores aproximados con el factor de arriba.</p></div>`;
+    <p className="text-xs text-gray-500">Falla trifásica Icc = V / (√3·Z1). Fase a tierra = √3·V / (Z1+Z2+Z0), con Z2 = Z1. Doble línea a tierra: 3·Ia0 con Z2 en paralelo con Z0. I pico = √2·κ·Icc3F (κ = 1.02 + 0.98·e^(−3/(X/R))). Los motores aportan en su propio tablero. Ceros de alimentadores aproximados con el factor de arriba.</p>
+    ${ex.uvie&&ex.uvie.i2t&&(()=>{const tF=+(ex.uvie.tFalla)||.05;return html`<div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 text-sm font-semibold text-green-900 border-b border-gray-100">Verificación térmica de conductores en cortocircuito I²t (opcional · t = ${tF} s)</div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Circuito','Tablero','Calibre','Icc nodo (kA)','I adm. I²t (kA)','Mín. AWG','Dictamen'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${s.cargas.filter(l=>!isExSim(l,s.datos)).map(l=>{const c=s.circ[l.id],n=ic.nodes.find(x=>x.id===l.tab)||ic.nodes[0];if(!c||!n)return null;const iA=ic.f3?n.i3t:n.imax,chk=i2tCheck(c.cal,c.mat,c.ais,iA,tF);return html`<tr key=${l.id} className="border-t border-gray-100"><td className="px-3 py-1.5">${l.nombre}</td><td className="px-3 py-1.5">${l.tab}</td><td className="px-3 py-1.5 font-mono">#${c.cal} ${c.mat}</td><td className="px-3 py-1.5 font-mono">${kA(iA)}</td><td className="px-3 py-1.5 font-mono">${kA(chk.iAdm)}</td><td className="px-3 py-1.5 font-mono">#${chk.minCal}</td><td className=${cx('px-3 py-1.5 text-xs',chk.ok?'text-green-800':'text-red-700 font-medium')}>${chk.ok?'✓ CUMPLE':'⚠ Subir calibre'}</td></tr>`})}</tbody></table></div>`})()}
+    ${ex.uvie&&ex.uvie.arc&&(()=>{const af=arcFlashTab(s,RS,TR,ex);return html`<div className=${cx(card,'overflow-x-auto')}><div className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 border-b border-gray-100"><div className="text-sm font-semibold text-green-900">Estudio de Arco Eléctrico y EPP (opcional · NFPA 70E / IEEE 1584 estimado)</div><${Btn} c=${1} onClick=${()=>exportArcLabelsPdf(s,RS,TR,ex,m=>alert(m))}>Descargar etiquetas PDF<//></div>
+      <table className="w-full text-sm"><thead className="bg-gray-50"><tr>${['Nodo / Tablero','Tensión (V)','Icc (kA)','t (s)','Energía (cal/cm²)','Frontera AFB (m)','EPP requerido'].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+      <tbody>${af.map(r=>html`<tr key=${r.id} className="border-t border-gray-100"><td className="px-3 py-1.5">${r.n}</td><td className="px-3 py-1.5 font-mono">${r.V}</td><td className="px-3 py-1.5 font-mono">${fmt(r.ik,1)}</td><td className="px-3 py-1.5 font-mono">${r.t}</td><td className=${cx('px-3 py-1.5 font-mono',r.danger?'text-red-700 font-bold':'')}>${fmt(r.cal,2)}</td><td className="px-3 py-1.5 font-mono">${fmt(r.afb,2)}</td><td className="px-3 py-1.5 text-xs font-medium">${r.epp}</td></tr>`)}</tbody></table></div>`})()}</div>`;
 }
 function Malla3D({G,g,sw,onCap}){
   const mount=useRef(null),stRef=useRef({rotY:.68,rotX:.48,dist:44,drag:false,dragEq:null,lx:0,ly:0,cam:null,ren:null});
@@ -5046,8 +5167,13 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
     T('VII.1 Resultados de cortocircuito trifasico y verificacion de capacidad interruptiva (AIC)',['Nodo / Tablero','Tension (V)','Z1 eq (mohm)','X/R','Icc 3F (kA)','Aporte mot. (kA)','I pico (kA)','ITM AIC (kA)','Req. (kA)','Dictamen'],IC.nodes.map(n=>[n.n,n.V,f(n.z,1),f(n.xr,1),IC.f3?kA(n.i3t):'N/A',kA(n.im),kA(n.ipk),n.aic,n.req,n.ok?'CUMPLE':'ADVERTENCIA: subir AIC']));
     T('VII.2 Calculos de corriente de falla de fase a tierra: monofasico y bifasico (PEC 7.2-VII.2)',['Nodo / Tablero','Tension (V)','Z1 (mohm)','Z0 (mohm)','Icc 1F-T monofasico (kA)','Icc 2F-T bifasico a tierra (kA)','Icc 2F entre fases (kA)','I falla max. (kA)','Dictamen AIC'],IC.nodes.map(n=>[n.n,n.V,f(n.z,1),f(n.z0,1),kA(n.i1),n.i2>0?kA(n.i2):'N/A',n.i2ll>0?kA(n.i2ll):'N/A',kA(n.imax),n.ok?'CUMPLE ('+n.aic+' >= '+n.req+' kA)':'ADVERTENCIA: subir AIC']));
     P(IC.f3?'Formulas aplicadas (PEC 7.2 Numeral VII - Falla de fase a tierra monofasico y bifasico): Falla monofasica fase a tierra Icc 1F-T = 3 x Vln / |Z1 + Z2 + Z0| = raiz(3) x Vll / |2 Z1 + Z0|. Falla bifasica a tierra (doble linea a tierra) Icc 2F-T = 3 x |Ia0|, donde Ia1 = Vln / (Z1 + (Z2 || Z0)) e Ia0 = -Ia1 x Z2 / (Z2 + Z0). Falla bifasica entre fases Icc 2F = Vll / (2 x |Z1|) = (raiz(3)/2) x Icc 3F.':'Formulas aplicadas (PEC 7.2 Numeral VII - Sistema 1F/2F): Falla monofasica fase a tierra Icc 1F-T = Vln / |Z1 + Z0|. Falla bifasica a tierra Icc 2F-T = Vll / |Z1 + Z0|. Falla bifasica entre fases Icc 2F = Vll / (2 x |Z1|).');
-    P('Nota tecnica (VII.1): Los niveles de cortocircuito en Media Tension ('+d.kv+' kV) son valores preliminares de diseno y deberan validarse con el oficio oficial de factibilidad emitido por CFE Distribucion.');
+    if(ex.e&&ex.e.cfeOk){P('Nota tecnica (VII.1): Los niveles de cortocircuito en Media Tension ('+d.kv+' kV, '+ex.e.mva+' MVA, X/R = '+ex.e.xrs+') corresponden a los datos oficiales otorgados por CFE Distribucion mediante Oficio Resolutivo de Factibilidad'+(ex.e.cfeRef?' ('+ex.e.cfeRef+')':'')+'.');}
+    else{P('Nota tecnica - Datos de red sin Oficio de Factibilidad (VII.1): Al tratarse de una instalacion existente (o en etapa de proyecto sin Oficio Resolutivo de Factibilidad vigente emitido por CFE), los niveles de cortocircuito en media tension se obtuvieron de las tablas oficiales de Valores de corto circuito de media tension en las RGD de CFE Distribucion correspondientes a la subestacion mas cercana ('+(ex.e.cfeSub||'[Nombre y clave de subestacion]')+', en '+d.kv+' kV). Se utilizan los valores maximos en barras de subestacion ('+(ex.e.mva||'250')+' MVA, X/R = '+(ex.e.xrs||'8')+') sin considerar la atenuacion por impedancia del alimentador hasta la acometida, adoptando un criterio conservador conforme a la NOM-001-SEDE (Arts. 110-9 y 110-10).');}
+    if(ex.uvie&&ex.uvie.i2t){const tF=+(ex.uvie.tFalla)||.05;const r2t=s.cargas.filter(l=>!isExSim(l,d)).map(l=>{const c=s.circ[l.id],n=IC.nodes.find(x=>x.id===l.tab)||IC.nodes[0];if(!c||!n)return null;const iA=IC.f3?n.i3t:n.imax,chk=i2tCheck(c.cal,c.mat,c.ais,iA,tF);return[CIDm[l.id]||l.id,l.tab,'#'+c.cal+' '+c.mat,kA(iA),kA(chk.iAdm),'#'+chk.minCal,chk.ok?'CUMPLE':'SUBIR CALIBRE']}).filter(Boolean);if(r2t.length)T('VII.1b Verificacion termica de conductores en cortocircuito I2t (t = '+tF+' s)',['Cto.','Tablero','Calibre','Icc (kA)','I adm (kA)','Min. AWG','Dictamen'],r2t,1)}
+    if(ex.uvie&&ex.uvie.arc){const af=arcFlashTab(s,RS,TR,ex);if(af.length)T('VII.1c Resumen de Arco Electrico y EPP (NFPA 70E / IEEE 1584 estimado)',['Nodo / Tablero','V','Icc (kA)','t (s)','cal/cm2','AFB (m)','EPP requerido'],af.map(r=>[r.n,r.V,f(r.ik,1),r.t,f(r.cal,2),f(r.afb,2),r.epp]),1)}
   }
+  if(ex.uvie&&ex.uvie.arm){const ar=armAudit(s,RS,TR);T('Diagnostico de armonicos y cargas no lineales (IEEE 519)',['Parametro','Resultado'],[['Cargas no lineales detectadas',String(ar.loads.length)],['Potencia no lineal estimada',f(ar.kvaNL,1)+' kVA ('+f(ar.pct,1)+' % de '+TR.sel+' kVA)'],['Nivel de riesgo',ar.lvl.toUpperCase()],['Recomendacion',ar.rec]],1)}
+  if(ex.uvie&&ex.uvie.rev){const uvA=uvieAudit(s,RS,TR,ex);T('Dictamen de Pre-verificacion UVIE',['Nivel','Area','Observacion'],uvA.items.length?uvA.items.map(x=>[x.lvl==='crit'?'CRITICO':'ADVERTENCIA',x.area,x.msg]):[['OK','General','Sin hallazgos criticos ni advertencias detectadas.']],1)}
   if(ES.on){
     const G=gridCalc(s,RS,TR,ex);
     T('VII.3 Sistema de puesta a tierra y malla de tierra ('+(GRID_MET[G.met||'sverak']||GRID_MET.sverak).n+')',['Parametro','Valor'],[['Metodo seleccionado',(GRID_MET[G.met||'sverak']||GRID_MET.sverak).n],['Resistividad aparente del terreno',G.met==='twolayer'?'rho1 = '+G.rho+' ohm-m (H = '+G.H1+' m), rho2 = '+G.rho2+' ohm-m -> rho eq = '+f(G.rhoEff,1)+' ohm-m':G.rho+' ohm-m'],['Capa superficial (grava)','rho s = '+G.rhos+' ohm-m, espesor '+G.hs+' m'],['Geometria de la malla',G.Lx+' m x '+G.Ly+' m = '+f(G.A,0)+' m2, enterrada a '+G.h+' m'],['Espaciamiento entre conductores',G.D+' m ('+G.nPX+' conductores en X y '+G.nPY+' en Y)'],['Tiempo de despeje de la falla',G.tf+' s'],['Corriente de falla a tierra Ig (MT)',f(G.Iff,2)+' kA ('+(ex.g.ig?'valor capturado':'referencial MT '+d.kv+' kV')+')'],['Factor de division Sf / factor de decremento Df',G.Sf+' / '+f(G.Df,3)],['Corriente en la malla IG',f(G.IG/1000,2)+' kA']]);
@@ -5655,7 +5781,7 @@ function App({prof,onOut}){
   const own=!!prof.is_admin,[pend,setPend]=useState(0),[expUsed,setExpUsed]=useState(0),dLeft=prof.vence?Math.max(0,Math.ceil((new Date(prof.vence+'T23:59:59')-Date.now())/864e5)):0;
   const isTrial=!own&&prof.plan!=='suscripcion'&&prof.plan!=='transferencia';
   const trG={on:isTrial,used:expUsed,max:2,bump:()=>setExpUsed(n=>n+1)};
-  const [pOpen,setPOpen]=useState(false),[tOpen,setTOpen]=useState(false),[pj,setPj]=useState({id:null,nombre:''}),[saved,setSaved]=useState('__load__'),[auto,setAuto]=useState(false);
+  const [pOpen,setPOpen]=useState(false),[tOpen,setTOpen]=useState(false),[uvOpen,setUvOpen]=useState(false),[pj,setPj]=useState({id:null,nombre:''}),[saved,setSaved]=useState('__load__'),[auto,setAuto]=useState(false);
   const [celOk,setCelOk]=useState(!!prof.celular),[celIn,setCelIn]=useState(prof.celular||''),[celMsg,setCelMsg]=useState('');
   const saveCel=async()=>{if(celIn.replace(/\D/g,'').length<10){setCelMsg('Ingresa un número válido de al menos 10 dígitos.');return}const r=await sb.rpc('set_mi_celular',{p_cel:celIn.trim()});if(r.error){setCelMsg('No se pudo guardar: '+r.error.message);return}setCelOk(true)};
   const cur=useMemo(()=>JSON.stringify(pack(s)),[s.tabs,s.cargas,s.datos,s.tr,s.subs,s.ex,s.proy]);
@@ -5702,6 +5828,7 @@ function App({prof,onOut}){
         <div className="text-xs text-gray-500">${s.proy.proyecto?s.proy.proyecto+' · ':''}${s.datos.tension} · ${s.datos.inmueble} · ${s.datos.alt} m · ${s.datos.temp} °C</div></div>
         <div className="ml-auto hidden sm:flex items-center gap-2 text-xs text-gray-500 font-mono"><span className="pulse"></span>${sinSub?'Suministro BT':TR.sel+' kVA'} · dem. ${fmt(TR.dem)} kVA</div>
         <div className="flex items-center gap-2 ml-auto sm:ml-0">${!own&&prof.plan==='prueba'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-amber-300 bg-amber-50 text-amber-900">Prueba gratis: ${dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s')}</span>`:''}${!own&&prof.plan==='transferencia'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-green-300 bg-green-50 text-green-900">Transferencia · ${dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s')} (${prof.vence})</span>`:''}${!own&&prof.plan==='suscripcion'&&prof.vence?html`<span className="px-2 py-1 rounded-md text-xs border border-green-300 bg-green-50 text-green-900">${prof.vence>='2099'?'Suscripción activa · sin límite':'Suscripción · '+(dLeft===0?'último día':'quedan '+dLeft+' día'+(dLeft===1?'':'s'))+' (vence '+prof.vence+')'}</span>`:''}${!own&&prof.plan!=='suscripcion'?html`<${Btn} c=${1} onClick=${()=>abrirStripe('stripe-checkout',m=>alert(m))}>Suscribirme · $99/mes<//>`:''}${!own&&prof.plan!=='suscripcion'?html`<${Btn} onClick=${()=>setTOpen(true)}>Transferencia<//>`:''}${!own&&prof.sub_status==='past_due'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Pago pendiente: actualizar tarjeta<//>`:!own&&prof.plan==='suscripcion'?html`<${Btn} onClick=${()=>abrirStripe('stripe-portal',m=>alert(m))}>Mi suscripción<//>`:''}${own&&pend>0?html`<button onClick=${()=>setTab('Administración')} className="px-2 py-1 rounded-md text-xs border border-green-800 text-green-900 flex items-center gap-1"><span className="pulse"></span>${pend} pendiente${pend>1?'s':''}</button>`:''}
+          ${s.ex&&s.ex.uvie&&s.ex.uvie.rev&&(()=>{const ua=uvieAudit(s,RS,TR,s.ex);return html`<button onClick=${()=>setUvOpen(true)} className=${cx('px-2.5 py-1 rounded-md text-xs font-medium border',ua.crit?'border-red-400 bg-red-50 text-red-800':ua.warn?'border-amber-300 bg-amber-50 text-amber-900':'border-green-300 bg-green-50 text-green-900')}>Revisión UVIE (${ua.crit+ua.warn})</button>`})()}
           <span className="hidden md:inline text-xs text-gray-500 max-w-[9rem] truncate">${pj.nombre||'Sin guardar'}${dirty?' ●':''}</span><${Btn} c=${dirty?1:0} onClick=${()=>setPOpen(true)}>Proyectos<//>
           <span className="hidden lg:inline text-xs text-gray-500">${prof.nombre||prof.email}</span><${Btn} onClick=${onOut}>Salir<//></div></div>
       <nav className="max-w-6xl mx-auto px-4 mt-3 flex gap-1 overflow-x-auto" style=${{maxWidth:'1800px'}}>${tabs.map((t,i)=>html`<button key=${t} onClick=${()=>setTab(t)} className=${cx('flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap border-b-2 -mb-px',t===nm?'border-green-800 text-green-900 font-medium tab-on':'border-transparent text-gray-500 hover:text-gray-800')}><${Ic} n=${t}/>${i+1}. ${t}</button>`)}</nav></header>
@@ -5717,6 +5844,7 @@ function App({prof,onOut}){
       ${nm!=='Diagrama Unifilar'&&nm!=='Corte de Subestación'&&nm!=='Plano de planta'&&nm!=='Cuadro de Cargas'&&nm!=='Tableros'&&nm!=='Coordinación'&&nm!=='Catálogo'&&html`<${Gauges} nm=${nm} s=${s} RS=${RS} TR=${TR}/>`}
       ${body}</main>
     ${pOpen&&html`<${ProjPanel} s=${s} dp=${dp} prof=${prof} pj=${pj} setPj=${setPj} setSaved=${setSaved} dirty=${dirty} auto=${auto} setAuto=${setAuto} onClose=${()=>setPOpen(false)}/>`}
+    ${uvOpen&&(()=>{const ua=uvieAudit(s,RS,TR,s.ex);return html`<div className="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(8,12,30,.6)'}} onClick=${e=>{if(e.target===e.currentTarget)setUvOpen(false)}}><div className=${cx(card,'w-full max-w-2xl max-h-[80vh] overflow-y-auto p-5 space-y-3')} role="dialog" aria-label="Revisión Pre-entrega UVIE"><div className="flex items-center justify-between"><div className="text-base font-semibold text-green-900">Revisión Pre-entrega UVIE (${ua.crit} críticos · ${ua.warn} advertencias)</div><${Btn} onClick=${()=>setUvOpen(false)}>Cerrar<//></div>${ua.items.length===0?html`<${Msg} ok=${true}>✓ Sin hallazgos críticos ni advertencias. Proyecto listo para exportar.<//>`:html`<div className="space-y-1.5 text-xs">${ua.items.map((it,idx)=>html`<div key=${idx} className=${cx('px-3 py-2 rounded-md border',it.lvl==='crit'?'bg-red-50 border-red-200 text-red-900':'bg-amber-50 border-amber-200 text-amber-900')}><strong>${it.lvl==='crit'?'CRÍTICO':'AVISO'} · ${it.area}:</strong> ${it.msg}</div>`)}</div>`}</div></div>`})()}
     ${tOpen&&html`<div className="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(8,12,30,.6)'}} onClick=${e=>{if(e.target===e.currentTarget)setTOpen(false)}}><div className=${cx(card,'w-full max-w-md p-2')} role="dialog" aria-label="Pago por transferencia"><${TransfBox} email=${prof.email} onClose=${()=>setTOpen(false)}/></div></div>`}</div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${Gate}/>`);
