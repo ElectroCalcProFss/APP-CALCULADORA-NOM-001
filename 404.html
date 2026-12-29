@@ -471,7 +471,7 @@ const PV_INVS_AIS=[
   {id:'srne10k',n:'SRNE HESP 10 kW Split-Phase (10 kW · 48 V · 220 V 2F)',kw:10,vBat:'48',vacAis:'220-2F',ctrlVmax:'500',ctrlVmin:'125',ctrlVmx:'425',marca:'SRNE HESP 10 kW (48 V)'},
   {id:'manual',n:'Manual (capturar parámetros)'}
 ];
-const ex0={u:{inc:false,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8'},
+const ex0={u:{inc:false,hasPlanta:true,hasUps:true,sys:'700',pk:'20',fp:'0.9',res:'25',min:'90',vdc:'192',eta:'0.92',dod:'0.8',kf:'1.25',gres:'20',gfa:'0.5',gfp:'0.8',gKvaOv:'',trfTipo:'ATS Automática',trfA:''},
   f:{inc:false,modo:'interconectado',panelId:'manual',invId:'manual',tipoInv:'string',microCh:'4',microKw:'2.0',estTipo:'losa_anclaje',estMat:'aluminio',rielL:'4.2',viento:'120',pesoMod:'28',recTipo:'bimestral',recKwh:['','','','','',''],recCob:'100',lat:'25.79',lon:'-108.99',fuente:'',hspm:[],tminm:[],tmaxm:[],fecha:'',lsup:'20',asup:'12',hEdif:'3.2',pretil:'0.8',incl:'26',orient:'Sur',disp:'Vertical',pl:'2.278',pa:'1.134',margen:'1',cnx:'',mppt:'2',invMarca:'',kwh:'1500',kwhDia:'15',pPico:'3',diasAut:'2',vBat:'48',batTipo:'litio',dod:'0.8',etaInv:'0.92',etaBat:'0.95',batV:'48',batAh:'100',ctrlTipo:'MPPT',ctrlVmax:'250',ctrlVmin:'60',ctrlVmx:'200',vacAis:'127',bmbQ:'20',bmbCDT:'45',bmbEtaB:'0.55',bmbHrs:'6',bmbTipo:'sumergible',bmbHp:'',bmbVac:'220-3F',bmbVfdVmax:'450',bmbVfdVmin:'180',bmbVfdVmx:'380',hsp:'5.5',pr:'0.8',pm:'550',vmp:'41.5',voc:'49.5',isc:'14',cv:'-0.27',tmin:'5',tcel:'70',vmax:'1000',vmin:'200',vmx:'800',bus:'',obs:[],panPos:{},renderImg:''},
   c:{fo:'0.95',fm:''},
   pl:{L:'30',A:'20',pos:{},ac:null,lbl:{},loads:{}},
@@ -2365,6 +2365,11 @@ function build(s,RS,TR,showCC=true){
     g('med',false,Ci(cx,110,14),Tx(cx,114,'kWh','middle',9.5),Ln(cx,124,cx,fy0));
     g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',11.5),Tx(cx+24,119,'Sin transformador propio: servicio en baja tension','start',10.5));
   }
+  if(ex.u&&ex.u.inc&&ex.u.hasPlanta!==false){
+    const UG=upsCalc(ex,s,RS),yA=sinT?200:248+dyM,gx=cx-168;
+    g('planta-ats',false,Re(cx-38,yA,76,28),Tx(cx,yA+17,UG.trfTipo.indexOf('MTS')>=0?'MTS':'ATS','middle',10),Ln(gx+18,yA+14,cx-38,yA+14,2),Ci(gx,yA+14,18),Tx(gx,yA+19,'G','middle',13));
+    g('l-planta',true,Tx(gx-26,yA+8,'PLANTA DE EMERGENCIA · '+UG.kg+' kVA','end',10.5),Tx(gx-26,yA+21,fmt(UG.kw,0)+' kW · I = '+fmt(UG.Ig,0)+' A · Art. '+ex.u.sys,'end',9.5),Tx(cx-44,yA+4,'TRANSFERENCIA '+UG.trfTipo+' · '+pg+'-'+UG.trfA+' A','end',9.5));
+  }
   const draw=(id,x0,y0,fy,src,inCcm=false)=>{
     const R=RS[id],b=T.find(t=>t.id===id),isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:feederSpec(ex.e,id,protF,b.from==='main'||b.from[0]==='X'?10:20,+d.temp||30);
     const tgTop=showCC&&b.tipo==='TG';
@@ -2757,6 +2762,11 @@ function buildUniLaminas(s,RS,TR){
       }else{
         g('md'+si,false,Ln(scx,96,scx,200),Ci(scx,214,13),Tx(scx,218,'kWh','middle',8.5),Ln(scx,227,scx,yBus));
       }
+      if(si===0&&ex.u&&ex.u.inc&&ex.u.hasPlanta!==false){
+        const UG=upsCalc(ex,s,RS),yA=yBus-86,gx=Math.max(58,scx-160),pg0=sb.sy.f===3?'3P':'2P';
+        g('pl-ats',false,Re(scx-32,yA,64,26),Tx(scx,yA+16,UG.trfTipo.indexOf('MTS')>=0?'MTS':'ATS','middle',9.5),Ln(gx+15,yA+13,scx-32,yA+13,1.8),Ci(gx,yA+13,15),Tx(gx,yA+17,'G','middle',11.5));
+        g('pl-atst',true,Tx(gx,yA-12,'PLANTA '+UG.kg+' kVA ('+fmt(UG.kw,0)+' kW)','middle',7.8),Tx(gx,yA-2,'I='+fmt(UG.Ig,0)+' A · Art. '+ex.u.sys,'middle',7.2),Tx(scx-38,yA+3,'TRANSF. '+UG.trfTipo.split(' ')[0]+' '+pg0+'-'+UG.trfA+' A','end',7.5));
+      }
       const busLbl=tgBoard?(bn(T,tgBoard.id)+' (I-LINE · '+fmt(RS[tgBoard.id].dem,1)+' kVA · ITM '+((+tgBoard.polItmOv||(RS[tgBoard.id].f===3?3:2)))+'P-'+RS[tgBoard.id].main+' A · VER '+tabKey[tgBoard.id]+')'):('TABLERO I-LINE / DISTRIBUCIÓN PRINCIPAL · '+sb.id);
       const busL=curX+20,busR=curX+bw-20;
       g('ilb'+si,false,Re(busL-10,yBus-30,busR-busL+20,38),Ln(busL,yBus,busR,yBus,4));
@@ -3002,6 +3012,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
   const xDraw=40,wDraw=910,yNPT=670;
   const isMedMT=!!(TR.med&&TR.med.mt);
   const hasTcBT=!!(TR.med&&!TR.med.mt&&TR.med.tc);
+  const showGabItm=!!(cfg&&cfg.gabItm);
   const sharedMed=!subMeta.isMain&&s.tr&&s.tr.medBT&&s.tr.medBT!=='none';
   if(tipo==='Pedestal'){
     const WP=1660,HP=940,gP=[],gp=(k,ed,...prims)=>gP.push({k,ed,prims});
@@ -3091,6 +3102,12 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
     gp('sub-est-losa',false,Re(lx0,yNpt,lw0,10));
     /* Gabinete de medicion CFE */
     gp('sub-eq-gmed',false,Re(lx0+18,yNpt-86,20,86),Ci(lx0+28,yNpt-64,4));
+    /* Gabinete ITM principal opcional (a pie de poste / subestacion, fines practicos) */
+    if(showGabItm){
+      gp('sub-eq-gitm',false,Re(lx0-40,yNpt-68,34,68),...brk(lx0-23,yNpt-42));
+      gp('sub-txt-gitm',true,Tx(lx0-23,yNpt-76,'GAB. ITM','middle',6.8),Tx(lx0-23,yNpt-85,(f3?'3P':'2P')+'-'+TR.pS+' A','middle',6.8));
+      gp('sub-bt-dgitm',false,Ln(lx0-23,yNpt+10,lx0-23,yNpt+38,2),Ln(lx0-23,yNpt+38,lx0+14,yNpt+38,2));
+    }
     /* Transformador Pedestal vista lateral */
     gp('sub-eq-tlat',false,Re(lx0+88,yNpt-68,30,68),Re(lx0+118,yNpt-78,24,78),Re(lx0+142,yNpt-64,6,34),Re(lx0+122,yNpt-72,16,22));
     /* Varilla Copperweld + ductos subterráneos */
@@ -3212,6 +3229,10 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       ge('sub-eq-bm',false,Re(464,yG1-6,34,38),Ci(481,yG1+13,8.5));
       ge('sub-bt-tub',false,Ln(480,yPar-16,480,yG1-6,3.2),Ln(480,yG1+32,480,yNpt+26,3.2),Ln(480,yNpt+26,784,yNpt+26,3.2));
     }
+    if(showGabItm){
+      ge('sub-eq-gitm',false,Re(562,yG1-18,30,48),...brk(577,yG1+2));
+      ge('sub-txt-gitm',true,Tx(577,yG1-24,'ITM '+(f3?'3P':'2P')+'-'+TR.pS+'A','middle',6.5));
+    }
     /* Sistema de puesta a tierra: 2 varillas Copperweld 5/8" x 3 m + bajante Cu #4 */
     ge('sub-tie-v',false,
       Ln(352,yNpt-6,352,yNpt+150,2.2),Ln(688,yNpt-6,688,yNpt+150,2.2),
@@ -3248,6 +3269,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       callR('11',614,498,yG1+10,(isMedMT?'BASE 13T + TABLILLA 10P (GWH00-11)':(TR.med?TR.med.label.slice(0,38)+' (DIRECTA SIN TCs)':'BASE MEDICION DIRECTA CFE (SIN TCs)')));
     }
     callR('12',634,p2+42,yG1+2,'DOBLE CRUCETA CANAL "U" DE 3" Y PERNO DR');
+    if(showGabItm)callR('15',654,592,yG1+6,'GAB. ITM PPAL. '+(f3?'3P':'2P')+'-'+TR.pS+' A (fines practicos)');
     callR('13',676,418,676,'ALAMBRE '+tieCal);
     callR('14',704,648,yNpt+26,'TUBO DE ACERO GALVANIZADO 3"');
 
@@ -3351,6 +3373,10 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       gp('sub-eq-bm',false,Re(px-52,yG1-6,34,38),Ci(px-35,yG1+13,8.5));
       gp('sub-bt-tub',false,Ln(px+36,yTr+10,px+36,yTr+46,3),Ln(px+36,yTr+46,px-36,yTr+46,3),Ln(px-36,yTr+46,px-36,yG1-6,3),Ln(px-36,yG1+32,px-36,yNpt+26,3),Ln(px-36,yNpt+26,px+236,yNpt+26,3));
     }
+    if(showGabItm){
+      gp('sub-eq-gitm',false,Re(px+62,yG1-18,28,46),...brk(px+76,yG1+2));
+      gp('sub-txt-gitm',true,Tx(px+76,yG1-24,'ITM '+(f3?'3P':'2P')+'-'+TR.pS+'A','middle',6.4));
+    }
     /* Sistema de puesta a tierra: varilla Copperweld 5/8" x 3 m + bajante Cu */
     gp('sub-tie-v',false,
       Ln(378,yNpt-6,378,yNpt+150,2.2),Ln(378,yNpt+102,438,yNpt+102,1.1),Ln(438,yNpt+102,438,yTop+16,1.1),
@@ -3381,6 +3407,7 @@ function buildCorteSubOne(s,RS,TR,cfg,subMeta){
       callR('10',614,px-18,yG1+10,(isMedMT?'BASE 13T + TABLILLA 10P (GWH00-11)':(TR.med?TR.med.label.slice(0,38)+' (DIRECTA SIN TCs)':'BASE MEDICION DIRECTA CFE (SIN TCs)')));
     }
     callR('11',634,px+86,yG1+2,'DOBLE CRUCETA CANAL "U" DE 3" Y PERNO DR');
+    if(showGabItm)callR('14',654,px+90,yG1+6,'GAB. ITM PPAL. '+(f3?'3P':'2P')+'-'+TR.pS+' A (fines practicos)');
     callR('12',676,438,676,'ALAMBRE '+tieCal);
     callR('13',704,px+120,yNpt+26,'TUBO DE ACERO GALVANIZADO 3"');
 
@@ -3712,12 +3739,12 @@ function CorteSubestacion({s,RS,TR,dp,trG,ov}){
   const fusible=sc.fusible||'',conexion=sc.conexion||'',tieCal=sc.tieCal||'',tieR=sc.tieR||'';
   const altPoste=sc.altPoste!=null?sc.altPoste:'10.20';
   const libFront=sc.libFront!=null?sc.libFront:'3.00';
-  const transicion=sc.transicion!==false;
+  const transicion=sc.transicion!==false,gabItm=!!sc.gabItm;
   const obs=sc.obs!=null?sc.obs:'Cumple NOM-001-SEDE-2012 Art. 110-34, 250, 450 y CFE';
   const [zm,setZm]=useState(1),[full,setFull]=useState(false),[msg,setMsg]=useState('');
   const box=useRef(null);
   const sinSub=isSinSub(s.datos);
-  const B=buildCorteSub(s,RS,TR,{tipo,fusible,conexion,tieCal,tieR,altPoste,libFront,transicion,obs});
+  const B=buildCorteSub(s,RS,TR,{tipo,fusible,conexion,tieCal,tieR,altPoste,libFront,transicion,gabItm,obs});
   const cz=z=>Math.max(.35,Math.min(3,z));
   const fit=()=>{const el=box.current;if(el)setZm(cz((el.clientWidth-28)/B.W))};
   const expDxf=async()=>{if(!chkExp(trG,setMsg))return;try{
@@ -3739,6 +3766,7 @@ function CorteSubestacion({s,RS,TR,dp,trG,ov}){
         : html`<${Fld} l="Libramiento frontal (m)"><input className=${inp} value=${libFront} onChange=${e=>setSc({libFront:e.target.value})}/><//>`}
       <div className="sm:col-span-2"><${Fld} l="Observaciones para verificador (UVIE)"><input className=${inp} value=${obs} onChange=${e=>setSc({obs:e.target.value})}/><//></div>
       ${tipo!=='Poste'&&html`<label className="sm:col-span-2 flex items-center gap-2 text-xs text-gray-700 cursor-pointer"><input type="checkbox" checked=${transicion} onChange=${e=>setSc({transicion:e.target.checked})}/><span>Incluir poste de transición aéreo-subterránea (12.00 m), tubo PVC, registro con aro/tapa y murete de medición CFE</span></label>`}
+      <label className="sm:col-span-2 flex items-center gap-2 text-xs text-gray-700 cursor-pointer"><input type="checkbox" checked=${gabItm} onChange=${e=>setSc({gabItm:e.target.checked})}/><span>Incluir gabinete del ITM principal a pie de poste / subestación (fines prácticos; desmarcar en proyectos grandes donde el ITM está en cuarto eléctrico)</span></label>
     </div>`}
     <div className="flex flex-wrap items-center gap-2">
       <${Btn} c=${1} onClick=${expDxf}><span className="flex items-center gap-2"><${Ic} n="exp"/>Exportar Corte de Subestación a AutoCAD (.dxf)</span><//>
@@ -4005,11 +4033,13 @@ function capCalc(RS,s,ex){
   return{kva,kw,fc,fp,F,q,bank,Ic:bank*1000/(f*sy.ll),low:fp<.95};
 }
 function upsCalc(ex,s,RS){
-  const u=ex.u,sy=SIS[s.datos.tension],f=sy.f===3?R3:1,pk=+u.pk+(ex.d&&ex.d.enUPS?dcCalc(ex,s).pin/1000:0),kva=pk/(+u.fp||.9)*(1+(+u.res)/100),I=pk*1000/((+u.eta||.9)*(+u.vdc||1)),ah=I*(+u.min/60)/(+u.dod||.8)*(+u.kf||1);
+  const u=ex.u,sy=SIS[s.datos.tension],f=sy.f===3?R3:1,hasPlanta=u.hasPlanta!==false,hasUps=u.hasUps!==false;
+  const pk=+u.pk+(ex.d&&ex.d.enUPS?dcCalc(ex,s).pin/1000:0),kva=pk/(+u.fp||.9)*(1+(+u.res)/100),I=pk*1000/((+u.eta||.9)*(+u.vdc||1)),ah=I*(+u.min/60)/(+u.dod||.8)*(+u.kf||1);
   const dem=MB(s,RS).reduce((a,r)=>a+r.dem,0),st=l=>{const c=s.circ[l.id];return c.Ia*(c.tri?R3:1)*(c.tri||c.ll?sy.ll:sy.ln)/1000};
   const mm=s.cargas.filter(l=>isM(l.tipo)).sort((a,b)=>st(b)-st(a))[0],sk=mm?st(mm):0,kmm=mm?s.circ[mm.id].kVA:0;
-  const req=Math.max(dem*(1+(+u.gres)/100),dem-kmm+(+u.gfa)*sk),kg=up(G_STD,req);
-  return{kva,ups:up(U_STD,kva),I,ah,nb:Math.ceil((+u.vdc)/12),dem,sk,mm,req,kg,kw:kg*(+u.gfp||.8),Ig:kg*1000/(f*sy.ll)};
+  const req=Math.max(dem*(1+(+u.gres)/100),dem-kmm+(+u.gfa)*sk),kgAuto=up(G_STD,req),kg=+u.gKvaOv>0?+u.gKvaOv:kgAuto,Ig=kg*1000/(f*sy.ll);
+  const trfTipo=u.trfTipo||'ATS Automática',trfAAuto=up(STD,Ig*1.25),trfA=+u.trfA>0?+u.trfA:trfAAuto;
+  return{hasPlanta,hasUps,kva,ups:up(U_STD,kva),I,ah,nb:Math.ceil((+u.vdc)/12),dem,sk,mm,req,kgAuto,kg,kw:kg*(+u.gfp||.8),Ig,trfTipo,trfAAuto,trfA};
 }
 function fvCalc(ex,s){
   const f=ex.f,N=(k,def=0)=>f[k]===''||f[k]==null?def:(+f[k]||0),isAis=f.modo==='aislado',isBmb=f.modo==='bombeo',isMicro=!isAis&&!isBmb&&f.tipoInv==='micro';
@@ -4118,7 +4148,7 @@ function mats(s,TR,ex,RS){
   const gIt=catItmById(s.tr.pr&&s.tr.pr.catId,s);
   add('itms',(isSinSub(s.datos)?'ITM general de acometida ':'ITM principal del secundario ')+TR.pS+' A'+(s.tr.pr&&s.tr.pr.marca?' ('+s.tr.pr.marca+')':''),'pza',1,gIt?gIt.precio:0);
   const cp=capCalc(RS,s,ex);if(cp.bank)add('cap','Banco de capacitores '+cp.bank+' kVAR','pza',1);
-  if(ex.u.inc){const u=upsCalc(ex,s,RS);add('ups','UPS '+u.ups+' kVA','pza',1);add('bat','Baterías 12 V ('+fmt(u.ah,0)+' Ah)','pza',u.nb);add('pl','Planta de emergencia '+u.kg+' kVA','pza',1)}
+  if(ex.u.inc){const u=upsCalc(ex,s,RS);if(u.hasUps){add('ups','UPS '+u.ups+' kVA','pza',1);add('bat','Baterías 12 V ('+fmt(u.ah,0)+' Ah)','pza',u.nb)}if(u.hasPlanta){add('pl','Planta de emergencia '+u.kg+' kVA','pza',1);add('ats','Tablero de transferencia '+u.trfTipo+' '+u.trfA+' A','pza',1)}}
   if(ex.d.inc){const D=dcCalc(ex,s);add('fdc','Fuente de '+D.V+' Vcd, '+D.sel+' A','pza',D.units);add('iac','ITM de entrada de la fuente '+D.itmAC+' A','pza',D.units);add('idc','Protección de salida '+D.pdc+' A CD','pza',1);if(D.bat){add('bdc','Batería 12 V ('+D.ahS+' Ah)','pza',D.nb*D.ns)}}
   if(estOn(s,RS).on){const G=gridCalc(s,RS,TR,ex);add('mc','Cable de cobre desnudo cal. '+G.cs[0]+' (malla y bajantes)','m',G.cuTot);add('vr','Varilla Copperweld '+ex.g.rd+'" x '+G.rl+' m','pza',G.nr);add('sx','Conexión con soldadura exotérmica','pza',G.welds);if(G.hs>0)add('gv','Grava triturada de capa superficial','m3',G.gravel)}
   if(ex.f.inc){const v=fvCalc(ex,s),pm=ex.f.panelId&&ex.f.panelId!=='manual'?PV_MODS.find(x=>x.id===ex.f.panelId):null,E=v.est;add('pv','Módulo FV '+ex.f.pm+' W'+(pm?' ('+pm.n.split(' ·')[0]+')':''),'pza',v.pan);if(v.isBmb){add('vfdFv','Variador / Inversor de bombeo solar VFD '+v.inv+' kW ('+v.vacLbl+(ex.f.invMarca?' · '+ex.f.invMarca:'')+')','pza',1);add('bmbFv','Bomba solar '+(v.bmbTipo==='sumergible'?'sumergible':'de superficie')+' '+v.bmbHpSel+' HP ('+v.vacLbl+')','pza',1);add('senNiv','Juego de sensores de nivel (pozo en seco y tinaco)','jgo',1)}else if(v.isMicro){add('inv','Microinversor '+(ex.f.invMarca||v.microKw+' kW ('+v.microCh+' MPPT)'),'pza',v.nMicro);add('busMicro','Cable troncal CA, conectores y tapas para microinversores','jgo',1)}else if(v.isAis){add('invAis','Inversor aislado onda senoidal pura '+(ex.f.invMarca||v.inv+' kW')+' ('+v.vBat+' Vcd / '+v.vacLbl+')','pza',v.nInv||1);add('ctrlFv','Controlador de carga '+v.ctrlTipo+' '+v.iCtrl+' A / '+v.vBat+' Vcd','pza',1);add('batFv','Batería solar '+v.batV+' V · '+v.batAh+' Ah ('+(ex.f.batTipo==='litio'?'LiFePO4':ex.f.batTipo==='opzs'?'OPzS':'AGM/Gel')+')','pza',v.batTot);add('pbatFv','Desconectador / Fusible CD banco de baterías '+v.iBatProt+' A','pza',1)}else{add('inv','Inversor interconectado '+(ex.f.invMarca||v.inv+' kW'),'pza',v.nInv||1)}
@@ -4549,19 +4579,36 @@ function Cap({s,RS,ex,dp}){
       <${Stat} l="Banco comercial" v=${C.bank||'–'} u="kVAR" sub=${C.bank?'I = '+fmt(C.Ic,1)+' A · conductor mín. '+fmt(C.Ic*1.35,1)+' A (Art. 460-8)':'Sin compensación'}/></div></div>`;
 }
 function Ups({s,RS,ex,dp}){
-  const N=X(ex,dp,'u'),U=upsCalc(ex,s,RS),u=ex.u;
+  const N=X(ex,dp,'u'),U=upsCalc(ex,s,RS),u=ex.u,setU=p=>dp({t:'ex',k:'u',p});
   return html`<div className="space-y-4 max-w-4xl">
     <div className=${cx(card,'p-5 grid sm:grid-cols-3 gap-4')}>
-      <${Fld} l="Sistema de emergencia o reserva"><select className=${inp} value=${u.sys} onChange=${e=>dp({t:'ex',k:'u',p:{sys:e.target.value}})}>${Object.keys(SYS).map(k=>html`<option key=${k} value=${k}>Art. ${k}</option>`)}</select><//>
+      <div className="sm:col-span-3 flex flex-wrap items-center gap-4 pb-2 border-b border-gray-100">
+        <span className="text-sm font-semibold text-green-900">Equipos en sitio:</span>
+        <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer"><input type="checkbox" checked=${U.hasPlanta} onChange=${e=>setU({hasPlanta:e.target.checked})}/> Planta de emergencia</label>
+        <label className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer"><input type="checkbox" checked=${U.hasUps} onChange=${e=>setU({hasUps:e.target.checked})}/> UPS y banco de baterías</label>
+      </div>
+      <${Fld} l="Sistema de emergencia o reserva"><select className=${inp} value=${u.sys} onChange=${e=>setU({sys:e.target.value})}>${Object.keys(SYS).map(k=>html`<option key=${k} value=${k}>Art. ${k}</option>`)}</select><//>
       <div className="sm:col-span-2 text-sm text-gray-600 self-end">${SYS[u.sys]}</div>
-      <div className="sm:col-span-3 text-sm font-semibold text-green-900">UPS y banco de baterías</div>
-      ${N('Carga crítica (kW)','pk')}${N('Factor de potencia','fp','0.01')}${N('Reserva (%)','res')}${N('Autonomía (min)','min')}${N('Tensión DC (V)','vdc')}${N('Eficiencia del inversor','eta','0.01')}${N('Profundidad de descarga','dod','0.01')}${N('Factor de envejecimiento y temperatura','kf','0.01')}
-      <div className="sm:col-span-3 text-sm font-semibold text-green-900">Planta de emergencia</div>
-      ${N('Reserva sobre la demanda (%)','gres')}${N('Factor del kVA de arranque del motor mayor','gfa','0.05')}${N('FP de la planta','gfp','0.01')}</div>
-    <div className="grid sm:grid-cols-3 gap-3">
-      <${Stat} l="UPS comercial" v=${U.ups} u="kVA" sub=${'Requerido '+fmt(U.kva)+' kVA'}/><${Stat} l="Banco de baterías" v=${fmt(U.ah,0)} u="Ah" sub=${'I DC '+fmt(U.I,1)+' A · '+U.nb+' baterías de 12 V'}/><div></div>
-      <${Stat} l="Planta comercial" v=${U.kg} u="kVA" sub=${'Requerida '+fmt(U.req)+' kVA · '+fmt(U.kw,0)+' kW'}/><${Stat} l="Corriente de la planta" v=${fmt(U.Ig,0)} u="A" sub=${U.mm?'Arranque mayor: '+U.mm.nombre+' ('+fmt(U.sk,1)+' kVA)':''}/></div>
-    <${Inc} ex=${ex} dp=${dp} k="u"/></div>`;
+      ${U.hasUps&&html`
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-1">UPS y banco de baterías</div>
+        ${N('Carga crítica (kW)','pk')}${N('Factor de potencia','fp','0.01')}${N('Reserva (%)','res')}${N('Autonomía (min)','min')}${N('Tensión DC (V)','vdc')}${N('Eficiencia del inversor','eta','0.01')}${N('Profundidad de descarga','dod','0.01')}${N('Factor de envejecimiento y temperatura','kf','0.01')}
+      `}
+      ${U.hasPlanta&&html`
+        <div className="sm:col-span-3 text-sm font-semibold text-green-900 pt-1">Planta de emergencia y transferencia</div>
+        <${Fld} l="Capacidad planta en sitio (kVA)"><select className=${inp} value=${u.gKvaOv||''} onChange=${e=>setU({gKvaOv:e.target.value})}><option value="">Auto (${U.kgAuto} kVA)</option>${G_STD.map(k=>html`<option key=${k} value=${k}>${k} kVA</option>`)}</select><//>
+        <${Fld} l="Tipo de transferencia"><select className=${inp} value=${U.trfTipo} onChange=${e=>setU({trfTipo:e.target.value})}><option value="ATS Automática">ATS (Automática)</option><option value="MTS Manual">MTS (Manual)</option></select><//>
+        <${Fld} l="Capacidad transferencia (A)"><select className=${inp} value=${u.trfA||''} onChange=${e=>setU({trfA:e.target.value})}><option value="">Auto (${U.trfAAuto} A)</option>${STD.map(k=>html`<option key=${k} value=${k}>${k} A</option>`)}</select><//>
+        ${N('Reserva sobre la demanda (%)','gres')}${N('Factor del kVA de arranque del motor mayor','gfa','0.05')}${N('FP de la planta','gfp','0.01')}
+      `}
+      ${!U.hasPlanta&&!U.hasUps&&html`<div className="sm:col-span-3 text-xs text-gray-500">Marca al menos una opción arriba (Planta de emergencia y/o UPS) para capturar sus datos.</div>`}
+    </div>
+    ${(U.hasUps||U.hasPlanta)&&html`<div className="grid sm:grid-cols-3 gap-3">
+      ${U.hasUps&&html`<${Stat} l="UPS comercial" v=${U.ups} u="kVA" sub=${'Requerido '+fmt(U.kva)+' kVA'}/><${Stat} l="Banco de baterías" v=${fmt(U.ah,0)} u="Ah" sub=${'I DC '+fmt(U.I,1)+' A · '+U.nb+' baterías de 12 V'}/><div></div>`}
+      ${U.hasPlanta&&html`<${Stat} l="Planta de emergencia" v=${U.kg} u="kVA" sub=${'Requerida '+fmt(U.req)+' kVA · '+fmt(U.kw,0)+' kW'}/><${Stat} l="Corriente de la planta" v=${fmt(U.Ig,0)} u="A" sub=${U.mm?'Arranque mayor: '+U.mm.nombre+' ('+fmt(U.sk,1)+' kVA)':''}/><${Stat} l="Transferencia" v=${U.trfA} u="A" sub=${U.trfTipo+' · Art. '+u.sys}/>`}
+    </div>`}
+    <${Inc} ex=${ex} dp=${dp} k="u"/>
+    ${U.hasPlanta&&html`<div className="text-xs text-gray-500">Tip: al marcar «Incluir en la memoria y en el presupuesto», la <strong>Planta de Emergencia</strong> y su <strong>Transferencia (${U.trfTipo})</strong> se dibujan automáticamente en el Diagrama Unifilar.</div>`}
+  </div>`;
 }
 function sunPos(latDeg,doy,hr){
   const rad=Math.PI/180,phi=(+latDeg||25.8)*rad;
@@ -5591,7 +5638,7 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
   const TSL=s.cargas.filter(l=>l.tipo==='transformador seco');
   if(TSL.length)T('VI.6 Transformadores tipo seco (NMX-J-351-1-ANCE-2021)',['Concepto','Calculo o criterio','Resultado'],TSL.flatMap(l=>{const c=s.circ[l.id],t=c.ts,bs=BS[l.tab],vp=c.tri||c.ll?bs.ll:bs.ln,rt=l.fases===3?'raiz(3) x ':'';return[[l.nombre+' ('+l.tab+')','Carga conectada al secundario',l.valor+' kVA'],['Capacidad','kVA x (1 + reserva); valor estandarizado',f(t.req)+' kVA -> '+t.kn+' kVA'],['Tension primaria / secundaria','Primario = tension del tablero',vp+' V / '+t.Vsll+' V'],['Corriente primaria','kVA x 1000 / ('+(c.tri?'raiz(3) x ':'')+vp+' V)',f(t.Ip,1)+' A'],['Proteccion primaria',(t.pri===1.25?'125 %':'167 %')+' de Ip, maximo 250 % con proteccion secundaria (450-3(b))',(c.tri?3:c.ll?2:1)+'P-'+c.prot+' A'],['Corriente secundaria','kVA x 1000 / ('+rt+t.Vsll+' V)',f(t.Is,1)+' A'],['Proteccion secundaria','Art. 450-3(b) (<= 125 % Is y <= ampacidad)',t.isec+' A'],['Conductor secundario','Tabla 310-15(b)(16) (>= ITM secundario)','#'+t.calS+' Cu ('+f(t.ampS,1)+' A) + T #'+t.gnS],['Cortocircuito secundario','Is / Z (Z = '+t.z+' %)',f(t.isc/1000,1)+' kA'],['Eficiencia','Dato del fabricante',f(t.eta*100,1)+' %']]}));
   const C=capCalc(RS,s,ex);T('VI.7 Correccion del factor de potencia (Art. 460)',['Concepto','Resultado'],[['Demanda activa',f(C.kw)+' kW'],['FP actual / objetivo',f(C.fp)+' / '+f(C.F)],['kVAR a compensar',f(C.q)+' kVAR'],['Banco comercial',C.bank?C.bank+' kVAR':'No requerido'],['Corriente del banco / conductor 135 %',C.bank?f(C.Ic,1)+' A / '+f(C.Ic*1.35,1)+' A':'-']]);
-  if(ex.u.inc){const U=upsCalc(ex,s,RS);T('VI.8 UPS y planta de emergencia (Art. '+ex.u.sys+')',['Concepto','Resultado'],[['Sistema',SYS[ex.u.sys]],['UPS requerido / comercial',f(U.kva)+' kVA / '+U.ups+' kVA'],['Corriente DC',f(U.I,1)+' A'],['Banco de baterias',f(U.ah,0)+' Ah, '+U.nb+' baterias de 12 V, autonomia '+ex.u.min+' min'],['Planta requerida / comercial',f(U.req)+' kVA / '+U.kg+' kVA ('+f(U.kw,0)+' kW)'],['Corriente de la planta',f(U.Ig,0)+' A']])}
+  if(ex.u.inc){const U=upsCalc(ex,s,RS),uRows=[['Sistema',SYS[ex.u.sys]]];if(U.hasUps)uRows.push(['UPS requerido / comercial',f(U.kva)+' kVA / '+U.ups+' kVA'],['Corriente DC',f(U.I,1)+' A'],['Banco de baterias',f(U.ah,0)+' Ah, '+U.nb+' baterias de 12 V, autonomia '+ex.u.min+' min']);if(U.hasPlanta)uRows.push(['Planta requerida / seleccionada',f(U.req)+' kVA / '+U.kg+' kVA ('+f(U.kw,0)+' kW)'],['Corriente de la planta',f(U.Ig,0)+' A'],['Transferencia',U.trfTipo+' · '+U.trfA+' A']);T('VI.8 '+(U.hasUps&&U.hasPlanta?'UPS y planta de emergencia':U.hasPlanta?'Planta de emergencia y transferencia':'UPS y banco de baterias')+' (Art. '+ex.u.sys+')',['Concepto','Resultado'],uRows)}
   if(ex.d.inc){const D=dcCalc(ex,s);T('VI.9 Fuente de '+D.V+' Vcd (Art. 725, 480 y '+ex.d.sys+')',['Concepto','Calculo o criterio','Resultado'],[['Corriente total de las cargas','Suma de valor x cantidad (W / '+D.V+' V si esta en W)',f(D.itot,2)+' A'],['Con simultaneidad y reserva',ex.d.sim+' % y +'+ex.d.res+' %',f(D.ireq,2)+' A'],['Fuente comercial','Incluye carga de baterias (C/10)',D.sel+' A, '+D.V+' Vcd'+(D.units===2?' x 2 (1+1)':'')],['Entrada de CA',ex.d.vac+' V, FP '+ex.d.fp+', eficiencia '+ex.d.eta+' %','I nominal '+f(D.iacR,2)+' A, ITM '+D.itmAC+' A, conductor #'+D.cac+' Cu'],['Salida de CD','Proteccion 125 % de la carga; caida maxima 3 %','ITM CD '+D.pdc+' A, conductor #'+D.cdc+' Cu, caida '+f(D.drop,2)+' %'],['Baterias',D.bat?'Ah = I x t / profundidad x factor de envejecimiento':'Sin baterias',D.bat?f(D.ah,1)+' Ah -> '+D.ahS*D.ns+' Ah, '+D.nb+' x 12 V en serie':'-'],['Sistema',SYS[ex.d.sys],'Art. '+ex.d.sys]])}
   if(ex.f.inc){const F=fvCalc(ex,s),FI=fvInfo(s,RS,TR),ff=ex.f,loc=localSol(d.ciudad),hm=ff.hspm&&ff.hspm.length===12?ff.hspm:loc.hspm,tn=ff.tminm&&ff.tminm.length===12?ff.tminm:loc.tmin,tx=ff.tmaxm&&ff.tmaxm.length===12?ff.tmaxm:loc.tmax,fu=ff.fuente||'Base Referencial Local';
     const fvRows=[['Modalidad del sistema',F.isBmb?'Sistema de Bombeo Solar Directo con VFD (Art. 690 y 430)':(F.isAis?'Sistema Fotovoltaico Aislado / Autonomo (Art. 690 y 480)':(F.isMicro?'Sistema Fotovoltaico Interconectado con Microinversores (Art. 690 y 705)':'Sistema Fotovoltaico Interconectado a la Red (Art. 690 y 705)'))],['Fuente de datos solares',fu+' - Lat '+ff.lat+', Lon '+ff.lon+' - HSP '+ff.hsp+' kWh/m2/dia - T min '+ff.tmin+' C (Art. 690-7)'],['Potencia requerida',f(F.kwp)+' kWp ('+F.np+' modulos de '+ff.pm+' W)'],['Voc en frio / Vmp en calor',f(F.vc,1)+' V / '+f(F.vh,1)+' V'],F.isMicro?['Microinversores (MPPT por modulo)',F.nMicro+' pzas x '+F.microKw+' kW ('+F.microCh+' canales MPPT c/u)'+(ff.invMarca?' · '+ff.invMarca:'')]:['Modulos por string (rango)',F.ns+' ('+F.nmin+' a '+F.nmax+')'],['Arreglo',F.isMicro?(F.pan+' modulos ('+f(F.kwr)+' kWp) · Apagado rapido nativo Art. 690-12'):(F.str+' strings x '+F.ns+' = '+F.pan+' modulos, '+f(F.kwr)+' kWp')]];
@@ -5723,7 +5770,7 @@ function Gauges({nm,s,RS,TR}){
   if(nm==='Cortocircuito'){const c=iccCalc(s,RS,TR,ex);if(c){const okn=c.nodes.filter(n=>n.ok).length,mx=Math.max(...c.nodes.map(n=>n.imax/1000));g(okn,c.nodes.length,'Nodos que cumplen','de '+c.nodes.length,okn<c.nodes.length);g(mx,Math.max(mx,50),'Icc máxima','kA',false)}}
   if(nm==='Malla de tierra'){const m=gridCalc(s,RS,TR,ex);g(Math.min(m.Rg,10),10,'Resistencia de la malla','Ω (límite '+m.rlim+')',!m.okR);g(m.Em/Math.min(m.Et50,m.Et70)*100,100,'Contacto / tolerable','%',!m.okT);g(m.Es/Math.min(m.Ep50,m.Ep70)*100,100,'Paso / tolerable','%',!m.okP)}
   if(nm==='Capacitores'){const c=capCalc(RS,s,ex);g(c.fp*100,100,'Factor de potencia','% (meta 95)',c.low);g(c.q,c.bank||Math.max(c.q,1),'kVAR a compensar',c.bank?'de '+c.bank+' kVAR':'sin banco',false)}
-  if(nm==='UPS y Plantas'){const u=upsCalc(ex,s,RS);g(u.kva/u.ups*100,100,'Uso del UPS','% de '+u.ups+' kVA',u.kva>u.ups);g(u.req/u.kg*100,100,'Uso de la planta','% de '+u.kg+' kVA',u.req>u.kg)}
+  if(nm==='UPS y Plantas'){const u=upsCalc(ex,s,RS);if(u.hasUps)g(u.kva/u.ups*100,100,'Uso del UPS','% de '+u.ups+' kVA',u.kva>u.ups);if(u.hasPlanta)g(u.req/u.kg*100,100,'Uso de la planta','% de '+u.kg+' kVA',u.req>u.kg)}
   if(nm==='Fotovoltaico'){const v=fvCalc(ex,s);g(v.ns*v.vc/(v.vMaxIn||1)*100,100,'Voc en frío / Vdc máx.','%',v.ns*v.vc>v.vMaxIn);if(v.isBmb){g(v.bmbQEst/(v.bmbQ||1)*100,120,'Caudal estimado / requerido','%',v.bmbQEst<v.bmbQ)}else if(v.isAis){g(v.genDia/(v.kwhDia||1)*100,120,'Generación / Consumo diario','%',v.genDia<v.kwhDia)}else{g(v.kwr/v.inv,1.5,'Relación CD/CA','ideal 1.1 a 1.3',v.kwr/v.inv>1.5)}}
   if(nm==='Presupuesto'){const M=mats(s,TR,ex,RS),pr=M.filter(m=>+ex.p.pr[m.k]>0).length;g(pr,M.length,'Conceptos con precio','de '+M.length,false)}
   return G.length?html`<div className=${cx(card,'px-4 py-3 flex flex-wrap items-center gap-x-8 gap-y-3')}>${G}</div>`:null;
