@@ -2363,7 +2363,10 @@ function build(s,RS,TR,showCC=true){
       g('l-tr-out',true,Tx(cx+16,222+dyM,'Salida TR · Fases: '+hTr(trFd.cal)+' por fase · Cu '+trFd.ais+' '+trFd.tLim+'C · '+fmt(MM2[trFd.cal]*trFd.par,1)+' mm2','start',10.5),Tx(cx+16,234.5+dyM,'Neutro: '+(f3?hTr(trFd.cal):'-'),'start',10.5),Tx(cx+16,247+dyM,'Puesta a tierra: '+hTr(trGn),'start',10.5),Tx(cx+16,259.5+dyM,trCn.txt+' · L = '+trFd.len+' m','start',10.5),Tx(cx+16,272+dyM,'dV = '+fmt(trDr,2)+' % '+(trDr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(cx+16,284.5+dyM,'I alim = '+fmt(trIa,1)+' A · Amp. = '+fmt(trFd.amp,0)+' A','start',10.5));}
   }else{
     g('med',false,Ci(cx,110,14),Tx(cx,114,'kWh','middle',9.5),Ln(cx,124,cx,fy0));
-    g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',11.5),Tx(cx+24,119,'Sin transformador propio: servicio en baja tension','start',10.5));
+    const medT1=(fvOn?'Medidor bidireccional CFE':'Medicion CFE · GWH00-11')+(TR.med?(TR.med.mt?' · MT '+TR.med.cls:' · BT'):'');
+    const medT2=TR.med?TR.med.label:'Sin transformador propio: servicio en baja tension';
+    const medT3=TR.med?(TR.med.mt?('ECM: 3 TC '+TR.med.tc+':5 A + 3 TP '+TR.med.tp+' · Tablilla 10P'):TR.med.tc?('3 TC '+TR.med.tc+':5 A · Block de pruebas 10P'):'Medicion directa en baja tension'):'';
+    g('l-med',true,Tx(cx+24,102,medT1,'start',11.5),Tx(cx+24,115,medT2,'start',10.5),...(medT3?[Tx(cx+24,128,medT3,'start',9.8)]:[]));
   }
   if(ex.u&&ex.u.inc&&ex.u.hasPlanta!==false){
     const UG=upsCalc(ex,s,RS),yA=sinT?200:248+dyM,ax=cx-56,gx=cx-230;
@@ -2759,8 +2762,10 @@ function buildUniLaminas(s,RS,TR){
         const tCn=feederCanal(tFp,tFd,sf3?3:2,sf3?1:1,tGn),tIa=sb.tr.dem*1000/((sf3?Math.sqrt(3):1)*sb.sy.ll);
         const tRow=CT.find(q=>q[0]===tFd.cal)||CT[0],tDr=(sf3?Math.sqrt(3):2)*tIa*tRow[7]*tFd.len/1000/tFd.par/sb.sy.ll*100;
         g('trc'+si,true,Tx(scx+16,298,'Salida TR · Fases: '+fmtH(tFd.par,tFd.cal)+' por fase','start',8.2),Tx(scx+16,310,'Neutro: '+(sf3?fmtH(tFd.par,tFd.cal):'-')+' · Puesta a tierra: '+fmtH(tFd.par,tGn),'start',8.2),Tx(scx+16,322,tCn.txt+' · L='+tFd.len+'m · dV='+fmt(tDr,2)+'%','start',8.2),Tx(scx+16,334,'I alim='+fmt(tIa,1)+' A · Amp.='+fmt(tFd.amp,0)+' A','start',8.2));
+        if(si===0&&hasMedBT&&TR.med){g('mbt'+si,true,Tx(scx+20,238,'Med. BT: '+TR.med.label+(TR.med.tc?' (3 TC '+TR.med.tc+':5A)':' (directa)'),'start',8.0));}
       }else{
         g('md'+si,false,Ln(scx,96,scx,200),Ci(scx,214,13),Tx(scx,218,'kWh','middle',8.5),Ln(scx,227,scx,yBus));
+        g('mdl'+si,true,Tx(scx+20,208,'Medicion CFE · GWH00-11','start',9),Tx(scx+20,220,TR.med?TR.med.label:'Servicio en baja tension','start',8.5),Tx(scx+20,232,TR.med?(TR.med.mt?('MT '+TR.med.cls+' · 3 TC '+TR.med.tc+':5A + 3 TP'):TR.med.tc?('3 TC '+TR.med.tc+':5A · Tablilla 10P'):'Medicion directa BT'):'','start',8));
       }
       if(si===0&&ex.u&&ex.u.inc&&ex.u.hasPlanta!==false){
         const UG=upsCalc(ex,s,RS),yA=yBus-86,ax=scx-54,gx=Math.max(58,scx-206),pg0=sb.sy.f===3?'3P':'2P';
