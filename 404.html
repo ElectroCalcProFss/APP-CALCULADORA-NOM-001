@@ -2397,7 +2397,8 @@ function build(s,RS,TR,showCC=true){
       if(src)g(id+'-src',true,Tx(x0+w-46,y0-69,src,'end',11.5));
       if(fd){const sy2=bsys(T,s.cargas,d,s.subs)[id],svc=svcInfo(Object.keys(SIS).find(k=>SIS[k]===sy2)||d.tension),fp=(ex.e.lines||{})[id]||{},gn=fp.gnd||gnd(protF),hFd=c=>(fd.par>1?fd.par+' hilos':'1 hilo')+' #'+c+' AWG';
         const cn=feederCanal(fp,fd,svc.nf,svc.n,gn),row=CT.find(q=>q[0]===fd.cal)||CT[0],V=sy2.ll,dr=(svc.nf===3?Math.sqrt(3):2)*R.Ia*row[7]*fd.len/1000/fd.par/V*100;
-        g(id+'-fc',true,Tx(bx+10,fy+14,'Fases: '+hFd(fd.cal)+' por fase · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',10.5),Tx(bx+10,fy+26.5,'Neutro: '+(svc.n?hFd(fd.cal):'-'),'start',10.5),Tx(bx+10,fy+39,'Puesta a tierra: '+hFd(gn),'start',10.5),Tx(bx+10,fy+51.5,cn.txt+' · L = '+fd.len+' m','start',10.5),Tx(bx+10,fy+64,'dV = '+fmt(dr,2)+' % '+(dr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(bx+10,fy+76.5,'I alim = '+fmt(R.Ia,1)+' A · Amp. = '+fmt(fd.amp,0)+' A','start',10.5))}
+        const fyFc=(b.from!=='main'&&b.from[0]!=='X'&&b.from.slice(0,3)!=='SE:')?fy+42:fy+14;
+        g(id+'-fc',true,Tx(bx+10,fyFc,'Fases: '+hFd(fd.cal)+' por fase · Cu '+(fd.ais||'THW-LS')+' '+(fd.tLim||75)+'C · '+fmt(MM2[fd.cal]*fd.par,1)+' mm2','start',10.5),Tx(bx+10,fyFc+12.5,'Neutro: '+(svc.n?hFd(fd.cal):'-'),'start',10.5),Tx(bx+10,fyFc+25,'Puesta a tierra: '+hFd(gn),'start',10.5),Tx(bx+10,fyFc+37.5,cn.txt+' · L = '+fd.len+' m','start',10.5),Tx(bx+10,fyFc+50,'dV = '+fmt(dr,2)+' % '+(dr<=2?'<= 2 %':'> 2 % (!)'),'start',10.5),Tx(bx+10,fyFc+62.5,'I alim = '+fmt(R.Ia,1)+' A · Amp. = '+fmt(fd.amp,0)+' A','start',10.5))}
       const dsc=descOf(T,s.cargas,id),polos=[2,4,6,8,10,12,16,20,24,30,32,40,42].find(n=>n>=s.cargas.filter(l=>dsc.has(l.tab)).reduce((a,l)=>a+(s.circ[l.id].tri?3:s.circ[l.id].ll?2:1),0)+2)||42,busA=[60,100,125,150,200,225,400].find(n=>n>=R.main)||R.main;
       g(id+'-n',true,Tx(x0+6,y0-12,'Dem. '+fmt(R.dem)+' kVA · '+R.ll+' V'+(nn?' · Icc 3F = '+kA(nn.i3t)+' kA':''),'start',12.5));
       if(sinT&&b.from==='main'&&kidsB(id).length)g(id+'-cc',true,Tx(x0+6,y0-27,'ITM principal / Tablero general · barras '+busA+' A','start',11));
@@ -2456,7 +2457,7 @@ function build(s,RS,TR,showCC=true){
         g(id+'-x'+b2.id,false,Ln(lx+12,Y(502),lx+56,Y(502)),Ln(lx+56,Y(502),lx+56,yh),Ln(lx+56,yh,cxx,yh));
         my=Math.max(my,draw(b2.id,xc+GAP,Math.max(y0+370,bb+130),yh,'desde '+o.l.nombre.slice(0,18)).my);xc+=GAP+mb.w});
     });
-    kidsB(id).forEach(b2=>{const mb=meas[b2.id];my=Math.max(my,draw(b2.id,xc+GAP,bb+130,y0,'desde '+id).my);xc+=GAP+mb.w});
+    kidsB(id).forEach(b2=>{const mb=meas[b2.id];my=Math.max(my,draw(b2.id,xc+GAP,noBr?bb+196:bb+130,y0,'desde '+id).my);xc+=GAP+mb.w});
     return {my,bb};
   };
   const drawSubPos=(posList,fy,bxsOut)=>{
