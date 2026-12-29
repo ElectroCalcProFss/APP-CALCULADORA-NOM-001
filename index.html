@@ -2366,9 +2366,9 @@ function build(s,RS,TR,showCC=true){
     g('l-med',true,Tx(cx+24,106,fvOn?'Medidor bidireccional CFE':'Medidor (base socket)','start',11.5),Tx(cx+24,119,'Sin transformador propio: servicio en baja tension','start',10.5));
   }
   if(ex.u&&ex.u.inc&&ex.u.hasPlanta!==false){
-    const UG=upsCalc(ex,s,RS),yA=sinT?200:248+dyM,gx=cx-168;
-    g('planta-ats',false,Re(cx-38,yA,76,28),Tx(cx,yA+17,UG.trfTipo.indexOf('MTS')>=0?'MTS':'ATS','middle',10),Ln(gx+18,yA+14,cx-38,yA+14,2),Ci(gx,yA+14,18),Tx(gx,yA+19,'G','middle',13));
-    g('l-planta',true,Tx(gx-26,yA+8,'PLANTA DE EMERGENCIA · '+UG.kg+' kVA','end',10.5),Tx(gx-26,yA+21,fmt(UG.kw,0)+' kW · I = '+fmt(UG.Ig,0)+' A · Art. '+ex.u.sys,'end',9.5),Tx(cx-44,yA+4,'TRANSFERENCIA '+UG.trfTipo+' · '+pg+'-'+UG.trfA+' A','end',9.5));
+    const UG=upsCalc(ex,s,RS),yA=sinT?200:248+dyM,ax=cx-56,gx=cx-230;
+    g('planta-ats',false,Ln(ax+32,yA+14,cx,yA+14,2),Re(ax-32,yA,64,28),Tx(ax,yA+18,UG.trfTipo.indexOf('MTS')>=0?'MTS':'ATS','middle',10),Ln(gx+18,yA+14,ax-32,yA+14,2),Ci(gx,yA+14,18),Tx(gx,yA+19,'G','middle',13));
+    g('l-planta',true,Tx(gx,yA-21,'PLANTA DE EMERGENCIA · '+UG.kg+' kVA','middle',10),Tx(gx,yA-9,fmt(UG.kw,0)+' kW · I = '+fmt(UG.Ig,0)+' A · Art. '+ex.u.sys,'middle',9.2),Tx(ax,yA-21,'TRANSFERENCIA '+UG.trfTipo,'middle',9.2),Tx(ax,yA-9,pg+'-'+UG.trfA+' A','middle',9.2));
   }
   const draw=(id,x0,y0,fy,src,inCcm=false)=>{
     const R=RS[id],b=T.find(t=>t.id===id),isBD=isBlockDist(s,b),isDir=isDirectBus(s,b),protF=feederProt(s,RS,TR,b),m=meas[id],w=m.w,bx=x0+w/2,dy=y0-290,Y=n=>n+dy,nn=nd(id),bp=prL(b.pr),fd=ic&&nn?nn.fd:feederSpec(ex.e,id,protF,b.from==='main'||b.from[0]==='X'?10:20,+d.temp||30);
@@ -2763,9 +2763,9 @@ function buildUniLaminas(s,RS,TR){
         g('md'+si,false,Ln(scx,96,scx,200),Ci(scx,214,13),Tx(scx,218,'kWh','middle',8.5),Ln(scx,227,scx,yBus));
       }
       if(si===0&&ex.u&&ex.u.inc&&ex.u.hasPlanta!==false){
-        const UG=upsCalc(ex,s,RS),yA=yBus-86,gx=Math.max(58,scx-160),pg0=sb.sy.f===3?'3P':'2P';
-        g('pl-ats',false,Re(scx-32,yA,64,26),Tx(scx,yA+16,UG.trfTipo.indexOf('MTS')>=0?'MTS':'ATS','middle',9.5),Ln(gx+15,yA+13,scx-32,yA+13,1.8),Ci(gx,yA+13,15),Tx(gx,yA+17,'G','middle',11.5));
-        g('pl-atst',true,Tx(gx,yA-12,'PLANTA '+UG.kg+' kVA ('+fmt(UG.kw,0)+' kW)','middle',7.8),Tx(gx,yA-2,'I='+fmt(UG.Ig,0)+' A · Art. '+ex.u.sys,'middle',7.2),Tx(scx-38,yA+3,'TRANSF. '+UG.trfTipo.split(' ')[0]+' '+pg0+'-'+UG.trfA+' A','end',7.5));
+        const UG=upsCalc(ex,s,RS),yA=yBus-86,ax=scx-54,gx=Math.max(58,scx-206),pg0=sb.sy.f===3?'3P':'2P';
+        g('pl-ats',false,Ln(ax+28,yA+13,scx,yA+13,1.8),Re(ax-28,yA,56,26),Tx(ax,yA+17,UG.trfTipo.indexOf('MTS')>=0?'MTS':'ATS','middle',9),Ln(gx+15,yA+13,ax-28,yA+13,1.8),Ci(gx,yA+13,15),Tx(gx,yA+17,'G','middle',11.5));
+        g('pl-atst',true,Tx(gx,yA-18,'PLANTA '+UG.kg+' kVA ('+fmt(UG.kw,0)+' kW)','middle',7.6),Tx(gx,yA-8,'I='+fmt(UG.Ig,0)+' A · Art. '+ex.u.sys,'middle',7.2),Tx(ax,yA-18,'TRANSF. '+UG.trfTipo.split(' ')[0],'middle',7.4),Tx(ax,yA-8,pg0+'-'+UG.trfA+' A','middle',7.2));
       }
       const busLbl=tgBoard?(bn(T,tgBoard.id)+' (I-LINE · '+fmt(RS[tgBoard.id].dem,1)+' kVA · ITM '+((+tgBoard.polItmOv||(RS[tgBoard.id].f===3?3:2)))+'P-'+RS[tgBoard.id].main+' A · VER '+tabKey[tgBoard.id]+')'):('TABLERO I-LINE / DISTRIBUCIÓN PRINCIPAL · '+sb.id);
       const busL=curX+20,busR=curX+bw-20;
