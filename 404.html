@@ -275,7 +275,9 @@ function calc(l,d,sy){
   if(ts&&ts.isec>ts.isecA)w.push('ITM secundario mayor a 125 % de Is (450-3(b))');
   if(ts&&ts.isec>ts.ampS+1e-9)w.push('ITM secundario ('+ts.isec+' A) supera la ampacidad del conductor secundario ('+fmt(ts.ampS,1)+' A)');
   const exSim=isExSim(l,d);
-  return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,ft:ftc(+d.temp,col),fa,ncc,par,ol:mot?1.25*I:0,cal:c[0],calA:cA[0],amp:effP(c),e,prot,protA,gn,w:exSim?[]:w,tri,ll,mat,ais,col,tReq,tLim,opts:rows.map(r=>r[0])};
+  const demKW_c=(d&&d.modoCalculo==='resolutivo'&&l.unidad==='HP')?(v*0.746):kW;
+  const demKVA_c=(d&&d.modoCalculo==='resolutivo'&&l.unidad==='HP')?(demKW_c/fp):kVA;
+  return{ts,I,Id,Ia:mot?I*ar[0]:I,kVA,kW,demKW:demKW_c,demKVA:demKVA_c,ft:ftc(+d.temp,col),fa,ncc,par,ol:mot?1.25*I:0,ol115:mot?1.15*I:0,cal:c[0],calA:cA[0],amp:effP(c),e,prot,protA,gn,w:exSim?[]:w,tri,ll,mat,ais,col,tReq,tLim,opts:rows.map(r=>r[0])};
 }
 const mk=(cargas,d,tabs,subs)=>{const sys=bsys(tabs,cargas,d,subs);return Object.fromEntries(cargas.map(l=>[l.id,calc(l,d,sys[l.tab])]))};
 
@@ -289,20 +291,23 @@ function resumen(cargas,circ,d,tb,sy,kids=[]){
     if(kr.ph.length===ph.length)ph.forEach(q=>{P[q]+=(kr.P[q]||0)});
     else ph.forEach(q=>{P[q]+=kr.inst/ph.length});
   });
-  const sm=t=>L.filter(l=>l.tipo===t).reduce((a,l)=>a+circ[l.id].kVA,0);
-  const smW=t=>L.filter(l=>l.tipo===t).reduce((a,l)=>a+circ[l.id].kW,0);
-  const al=sm('alumbrado'),ct=sm('contactos'),ot=sm('otros')+sm('transformador seco')+sm('alumbrado y contactos'),mo=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+circ[l.id].kVA,0);
-  const alW=smW('alumbrado'),ctW=smW('contactos'),otW=smW('otros')+smW('transformador seco')+smW('alumbrado y contactos'),moW=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+circ[l.id].kW,0);
-  const bigL=L.filter(l=>isM(l.tipo)).sort((a,b)=>circ[b.id].kVA-circ[a.id].kVA)[0];
-  const big=bigL?circ[bigL.id].kVA:0,bigW=bigL?circ[bigL.id].kW:0;
+  const isRes=!!(d&&d.modoCalculo==='resolutivo');
+  const kVAf=l=>isRes&&circ[l.id].demKVA!=null?circ[l.id].demKVA:circ[l.id].kVA;
+  const kWf=l=>isRes&&circ[l.id].demKW!=null?circ[l.id].demKW:circ[l.id].kW;
+  const sm=t=>L.filter(l=>l.tipo===t).reduce((a,l)=>a+kVAf(l),0);
+  const smW=t=>L.filter(l=>l.tipo===t).reduce((a,l)=>a+kWf(l),0);
+  const al=sm('alumbrado'),ct=sm('contactos'),ot=sm('otros')+sm('transformador seco')+sm('alumbrado y contactos'),mo=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+kVAf(l),0);
+  const alW=smW('alumbrado'),ctW=smW('contactos'),otW=smW('otros')+smW('transformador seco')+smW('alumbrado y contactos'),moW=L.filter(l=>isM(l.tipo)).reduce((a,l)=>a+kWf(l),0);
+  const bigL=L.filter(l=>isM(l.tipo)).sort((a,b)=>kVAf(b)-kVAf(a))[0];
+  const big=bigL?kVAf(bigL):0,bigW=bigL?kWf(bigL):0;
   const dAl=d.inmueble==='Vivienda'?Math.min(al,3)+Math.max(al-3,0)*.35:al,dAlW=al?alW*(dAl/al):0;
   const dCt=Math.min(ct,10)+Math.max(ct-10,0)*.5,dCtW=ct?ctW*(dCt/ct):0;
   const extra=kids.reduce((a,k)=>a+k.dem,0),extraW=kids.reduce((a,k)=>a+k.demKW,0),fd=(+(d&&d.fdGlobal)>0&&+(d&&d.fdGlobal)<=100)?(+d.fdGlobal)/100:1;
-  const dem=(dAl+dCt+ot+mo)*fd+extra,demKW=(dAlW+dCtW+otW+moW)*fd+extraW;
-  const inst=L.reduce((a,l)=>a+circ[l.id].kVA,0)+kids.reduce((a,k)=>a+k.inst,0);
-  const instKW=L.reduce((a,l)=>a+circ[l.id].kW,0)+kids.reduce((a,k)=>a+k.instKW,0);
+  const dem=(isRes?(al+ct+ot+mo):(dAl+dCt+ot+mo+.25*big))*fd+extra;
+  const demKW=(isRes?(alW+ctW+otW+moW):(dAlW+dCtW+otW+moW+.25*bigW))*fd+extraW;
+  const inst=L.reduce((a,l)=>a+kVAf(l),0)+kids.reduce((a,k)=>a+k.inst,0);
+  const instKW=L.reduce((a,l)=>a+kWf(l),0)+kids.reduce((a,k)=>a+k.instKW,0);
   const byC=(fn,c)=>L.filter(l=>(l.cond||'nueva')===c).reduce((a,l)=>a+fn(l),0)+kids.reduce((a,k)=>a+(k[c==='nueva'?(fn===kVAf?'nuevaKVA':'nuevaKW'):c==='existente'?(fn===kVAf?'existKVA':'existKW'):(fn===kVAf?'futKVA':'futKW')]||0),0);
-  const kVAf=l=>circ[l.id].kVA,kWf=l=>circ[l.id].kW;
   const nuevaKVA=byC(kVAf,'nueva'),nuevaKW=byC(kWf,'nueva'),existKVA=byC(kVAf,'existente'),existKW=byC(kWf,'existente'),futKVA=byC(kVAf,'futuro'),futKW=byC(kWf,'futuro');
   const Ia=s.f===3?dem*1000/(Math.sqrt(3)*s.ll):dem*1000/s.ll;
   const vals=ph.map(p=>P[p]), avg=vals.reduce((a,b)=>a+b,0)/ph.length;
@@ -420,7 +425,7 @@ const cargas0=[
   C(12,'Contactos oficina','TD-2','contactos',1,'A',2400,'VA',.9,22),
   C(13,'Contactos taller','TD-2','contactos',1,'B',2800,'VA',.9,30),
   C(14,'Contactos servicio','TD-2','contactos',1,'C',1800,'VA',.9,18)];
-const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F-4H',kv:'23',inmueble:'Industrial',alt:1800,temp:35,detExist:false,fdGlobal:'100'};
+const datos0={ciudad:'Los Mochis',sup:'',sinsub:'auto',tension:'220Y/127 V · 3F-4H',kv:'23',inmueble:'Industrial',alt:1800,temp:35,detExist:false,fdGlobal:'100',modoCalculo:'nom',cfeOficio:'',cfeAutKW:'',cfeAutKVA:''};
 const isSinSub=d=>d.sinsub==='si'||(d.sinsub!=='no'&&d.inmueble==='Vivienda');
 const tr0={kSel:'1',sub:'Pedestal',distTipo:'TG',medBT:'none',itmOv:'',res:'25',z:'5',kvaOv:'',kf:13,ka:4,kc:4,ko:1,mvC:'',mvMat:'Cu',mvIns:'XLP',mvNiv:'100 %',mvCal:'',mvL:'50'};
 const PV_MODS=[
@@ -769,6 +774,38 @@ function Datos({s,dp,TR,RS}){
       <div className="sm:col-span-2 text-sm font-semibold text-green-900">Ubicación y alcance del proyecto</div>
       <${Fld} l="Ciudad (clima y sol para el fotovoltaico)"><select className=${inp} value=${s.datos.ciudad} onChange=${e=>{const c=CIUDADES.find(x=>x[0]===e.target.value);dp({t:'dset',p:{ciudad:e.target.value}});if(c)dp({t:'ex',k:'f',p:{lat:String(c[1]),lon:String(c[2]),fuente:''}})}}>${CIUDADES.map(c=>html`<option key=${c[0]} value=${c[0]}>${c[0]}</option>`)}</select><//>
       <${Fld} l="Superficie útil alimentada (m²)"><input type="number" className=${inp} value=${s.datos.sup} onChange=${e=>dp({t:'dset',p:{sup:e.target.value}})}/><//></div>
+    <div className=${cx(card,'p-5 space-y-3')}>
+      <div className="text-sm font-semibold text-green-900">Modo de cálculo del proyecto</div>
+      ${(()=>{const mc=d.modoCalculo==='resolutivo'?'resolutivo':'nom';
+        const roots=s.tabs.filter(t=>!t.from||t.from==='main'||String(t.from).startsWith('SE:'));
+        const totDemKW=roots.reduce((a,t)=>a+(RS[t.id]?RS[t.id].demKW:0),0);
+        const totDemKVA=roots.reduce((a,t)=>a+(RS[t.id]?RS[t.id].dem:0),0);
+        const autKW=+d.cfeAutKW||0,autKVA=+d.cfeAutKVA||0;
+        const okKW=!autKW||totDemKW<=autKW+0.01,okKVA=!autKVA||totDemKVA<=autKVA+0.01;
+        return html`
+        <div className="grid sm:grid-cols-2 gap-3">
+          <button type="button" onClick=${()=>set({modoCalculo:'nom'})} className=${cx('text-left p-3.5 rounded-lg border transition-colors',mc==='nom'?'border-green-800 bg-green-50 ring-1 ring-green-800':'border-gray-200 bg-white hover:bg-gray-50')}>
+            <div className="flex items-center gap-2 text-sm font-semibold text-green-950"><input type="radio" readOnly checked=${mc==='nom'}/>Proyecto desde 0 (NOM-001-SEDE-2012)</div>
+            <div className="text-xs text-gray-600 mt-1.5 leading-relaxed">Calcula motores con corriente FLC de tablas 430-248/250, aplica factor 1.25 en cargas continuas (Arts. 210-19 / 430-22), sobrecarga (Art. 430-32), ITM máx. 250 % FLC (Art. 430-52) y suma +25 % del motor mayor por tablero en demanda (Art. 430-24).</div>
+          </button>
+          <button type="button" onClick=${()=>set({modoCalculo:'resolutivo'})} className=${cx('text-left p-3.5 rounded-lg border transition-colors',mc==='resolutivo'?'border-green-800 bg-green-50 ring-1 ring-green-800':'border-gray-200 bg-white hover:bg-gray-50')}>
+            <div className="flex items-center gap-2 text-sm font-semibold text-green-950"><input type="radio" readOnly checked=${mc==='resolutivo'}/>Cargas entregadas / Resolutivo CFE</div>
+            <div className="text-xs text-gray-600 mt-1.5 leading-relaxed">Calcula la demanda con potencia directa (HP × 0.746 kW) y Factor de Demanda global directo sobre la carga conectada, sin +25 % del motor mayor ni reducciones parciales, para cuadrar con el oficio de CFE. Los conductores y protecciones siguen verificándose conforme a NOM-001-SEDE-2012.</div>
+          </button>
+        </div>
+        ${mc==='resolutivo'&&html`<div className="pt-2 border-t border-gray-100 space-y-3">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <${Fld} l="No. de oficio / Resolutivo CFE (opcional)"><input className=${inp} placeholder="Ej. DD-123/2026" value=${d.cfeOficio||''} onChange=${e=>dp({t:'dset',p:{cfeOficio:e.target.value}})}/><//>
+            <${Fld} l="Demanda autorizada CFE (kW)"><input type="number" step="0.01" className=${inp} placeholder="Opcional" value=${d.cfeAutKW||''} onChange=${e=>dp({t:'dset',p:{cfeAutKW:e.target.value}})}/><//>
+            <${Fld} l="Capacidad autorizada CFE (kVA)"><input type="number" step="0.01" className=${inp} placeholder="Opcional" value=${d.cfeAutKVA||''} onChange=${e=>dp({t:'dset',p:{cfeAutKVA:e.target.value}})}/><//>
+          </div>
+          ${(autKW>0||autKVA>0)&&html`<div className=${cx('text-xs rounded-lg px-3 py-2 border font-medium',okKW&&okKVA?'bg-green-50 border-green-200 text-green-900':'bg-red-50 border-red-200 text-red-900')}>
+            ${okKW&&okKVA?'✓ Cuadra con Resolutivo CFE: ':'⚠ Excede Resolutivo CFE: '}
+            Demanda actual <strong>${fmt(totDemKW,2)} kW</strong>${autKW>0?' vs '+fmt(autKW,2)+' kW autorizados ('+(okKW?'holgura '+fmt(autKW-totDemKW,2)+' kW':'exceso '+fmt(totDemKW-autKW,2)+' kW')+')':''}
+            {' · '}<strong>${fmt(totDemKVA,2)} kVA</strong>${autKVA>0?' vs '+fmt(autKVA,2)+' kVA autorizados ('+(okKVA?'holgura '+fmt(autKVA-totDemKVA,2)+' kVA':'exceso '+fmt(totDemKVA-autKVA,2)+' kVA')+')':''}
+          </div>`}
+        </div>`}`})()}
+    </div>
     <div className=${cx(card,'p-5 space-y-2')}>
       <div className="text-sm font-semibold text-green-900">Estudios para proyectos de más de 100 kW</div>
       <label className="flex items-center gap-2 text-sm text-gray-700"><input type="checkbox" checked=${estOn(s,RS).on} disabled=${estOn(s,RS).auto} onChange=${e=>dp({t:'ex',k:'e',p:{inc:e.target.checked}})}/> Incluir estudio de cortocircuito y malla de tierra</label>
