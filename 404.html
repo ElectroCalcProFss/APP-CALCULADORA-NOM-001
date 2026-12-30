@@ -487,7 +487,8 @@ const ex0={u:{inc:false,hasPlanta:true,hasUps:true,sys:'700',pk:'20',fp:'0.9',re
   d:{inc:false,enUPS:false,sys:'700',v:'24',sim:'100',res:'25',eta:'90',vac:'127',fp:'0.9',red:'no',min:'60',dod:'0.8',kf:'1.25',len:'15',
     cargas:[{id:1,n:'CPU del PLC',val:'0.5',u:'A',cant:'1'},{id:2,n:'Módulos de E/S',val:'0.3',u:'A',cant:'4'},{id:3,n:'Relevadores auxiliares',val:'0.04',u:'A',cant:'12'},{id:4,n:'Sensores y transmisores',val:'0.1',u:'A',cant:'10'},{id:5,n:'Electroválvulas',val:'0.5',u:'A',cant:'4'},{id:6,n:'Pilotos y señalización',val:'0.02',u:'A',cant:'8'}]},
   p:{pr:{},nof:'1',sal:'450',ay:'300',dof:'20',nay:'2',agu:'15',vac:'12',pvac:'25',dom:'52',fest:'7',inc:'3',imss:'21',inf:'5',sar:'2',isn:'3',imo:'2.5',isr:'6',ind:'10',ut:'10'},
-  cat:{tabs:[],itms:[]},tcc:{inc:false,cfg:{},show:{},fault:'',cti:'0.2',shTrafo:true,shCab:true,shMot:true,shIcc:true},m:{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1},uvie:{rev:false,i2t:false,arc:false,arm:false,tFalla:'0.05'}};
+  cat:{tabs:[],itms:[]},tcc:{inc:false,cfg:{},show:{},fault:'',cti:'0.2',shTrafo:true,shCab:true,shMot:true,shIcc:true},m:{theme:'marfil',bg:'',locImg:'',locW:0,locH:0,locSz:1},uvie:{rev:false,i2t:false,arc:false,arm:false,tFalla:'0.05'},
+  ap:{inc:false,V:'220',f:'2',fp:'0.95',mat:'Cu',cal:'8',lim:'3',tramos:[{id:1,n:'Tramo 1 (Tablero → Poste 1)',L:'35',w:'150',cant:'1'},{id:2,n:'Tramo 2 (Poste 1 → Poste 2)',L:'35',w:'150',cant:'1'},{id:3,n:'Tramo 3 (Poste 2 → Poste 3)',L:'35',w:'150',cant:'1'}]}};
 let lg0=null,fm0=null;try{lg0=JSON.parse(localStorage.getItem('nomLogo'))}catch(e){}try{fm0=JSON.parse(localStorage.getItem('nomFirma'))}catch(e){}
 const proy0={proyecto:'',cliente:'',domicilio:'',contacto:'',ing:'',ced:'',icontacto:'',fecha:'',logo:lg0,firma:fm0};
 const init={tabs:tabs0,ex:ex0,tr:tr0,subs:[],proy:proy0,datos:datos0,cargas:cargas0,circ:mk(cargas0,datos0,tabs0),rev:{},log:null};
@@ -1081,7 +1082,74 @@ function Circuitos({s,dp,tb,setTb}){
         <${Btn} c=${1} onClick=${()=>{dp({t:'bulkCal',ids:selIds,cal:bulkCal});setSelIds([])}}>Aplicar a ${selIds.length}<//>
         <${Btn} onClick=${()=>setSelIds([])}>Limpiar<//>
       </div>
-    </div>`}</div>`;
+    </div>`}
+    <${ApTramos} ex=${s.ex} dp=${dp}/>
+  </div>`;
+}
+function apCalc(ex){
+  const a=(ex&&ex.ap)||{},V=Math.max(1,+a.V||220),f=+(a.f||2),fp=Math.max(.5,Math.min(1,+a.fp||.95)),mat=a.mat==='Al'?'Al':'Cu',lim=Math.max(.5,+a.lim||3);
+  const tr=(a.tramos||[]),cal=a.cal||'8',kI=f===3?Math.sqrt(3):1,kD=f===3?Math.sqrt(3):2,sn=Math.sqrt(Math.max(0,1-fp*fp));
+  const wTr=tr.map(t=>(+t.w||0)*(+t.cant||0)),wAc=new Array(tr.length).fill(0);
+  for(let i=tr.length-1;i>=0;i--)wAc[i]=wTr[i]+(i<tr.length-1?wAc[i+1]:0);
+  const evalCal=c=>{
+    const r0=(CT.find(q=>q[0]===c)||CT[0])[7]*(mat==='Al'?1.64:1),x0=XL[c]||.15;
+    let ac=0;
+    const rows=tr.map((t,i)=>{
+      const L=Math.max(0,+t.L||0),I=wAc[i]/(kI*V*fp),dv=kD*I*(r0*fp+x0*sn)*L/1000/V*100;
+      ac+=dv;
+      return{...t,i:i+1,L,wT:wTr[i],wA:wAc[i],I,dv,dvA:ac,ok:ac<=lim+1e-9};
+    });
+    return{rows,tot:ac,ok:ac<=lim+1e-9};
+  };
+  const res=evalCal(cal),minCal=(CN.find(c=>evalCal(c).ok)||CN[CN.length-1]);
+  return{V,f,fp,mat,cal,lim,rows:res.rows,tot:res.tot,ok:res.ok,minCal,wTot:wAc[0]||0,lenTot:tr.reduce((s,t)=>s+(+t.L||0),0)};
+}
+function ApTramos({ex,dp}){
+  const a=(ex&&ex.ap)||{inc:false,V:'220',f:'2',fp:'0.95',mat:'Cu',cal:'8',lim:'3',tramos:[]};
+  const setA=p=>dp({t:'ex',k:'ap',p});
+  const tr=a.tramos||[],R=apCalc(ex);
+  const upd=(id,p)=>setA({tramos:tr.map(t=>t.id===id?{...t,...p}:t)});
+  const add=()=>{const mx=tr.reduce((m,t)=>Math.max(m,+t.id||0),0),n=tr.length+1;setA({tramos:[...tr,{id:mx+1,n:'Tramo '+n+' (Poste '+(n-1)+' → Poste '+n+')',L:'35',w:'150',cant:'1'}]})};
+  const del=id=>setA({tramos:tr.filter(t=>t.id!==id)});
+  return html`<div className=${cx(card,'p-4 space-y-3')}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <label className="flex items-center gap-2 text-sm font-semibold text-green-900 cursor-pointer">
+        <input type="checkbox" checked=${!!a.inc} onChange=${e=>setA({inc:e.target.checked})}/>
+        Caída de tensión por tramos · Alumbrado Público (opcional · incluir en Memoria PDF)
+      </label>
+      ${a.inc&&html`<span className=${cx('text-xs font-medium px-2.5 py-0.5 rounded border',R.ok?'bg-green-50 border-green-300 text-green-900':'bg-red-50 border-red-300 text-red-800')}>${R.ok?'✓ CUMPLE: '+fmt(R.tot,2)+' % ≤ '+R.lim+' %':'⚠ EXCEDE: '+fmt(R.tot,2)+' % > '+R.lim+' % (sugerido #'+R.minCal+' '+R.mat+')'}</span>`}
+    </div>
+    ${a.inc&&html`<div className="space-y-3 pt-2 border-t border-gray-100">
+      <div className="grid sm:grid-cols-6 gap-2 text-xs">
+        <${Fld} l="Tensión (V)"><input type="number" className=${inp} value=${a.V||'220'} onChange=${e=>setA({V:e.target.value})}/><//>
+        <${Fld} l="Fases"><select className=${inp} value=${a.f||'2'} onChange=${e=>setA({f:e.target.value})}><option value="1">1F (F+N)</option><option value="2">2F (F-F)</option><option value="3">3F (4H)</option></select><//>
+        <${Fld} l="FP"><input type="number" step="0.01" min="0.5" max="1" className=${inp} value=${a.fp||'0.95'} onChange=${e=>setA({fp:e.target.value})}/><//>
+        <${Fld} l="Material"><select className=${inp} value=${a.mat||'Cu'} onChange=${e=>setA({mat:e.target.value})}><option value="Cu">Cu</option><option value="Al">Al</option></select><//>
+        <${Fld} l="Calibre AWG"><select className=${inp} value=${a.cal||'8'} onChange=${e=>setA({cal:e.target.value})}>${CN.map(c=>html`<option key=${c} value=${c}>#${c} AWG</option>`)}</select><//>
+        <${Fld} l="Límite máx. (%)"><input type="number" step="0.5" min="1" max="10" className=${inp} value=${a.lim||'3'} onChange=${e=>setA({lim:e.target.value})}/><//>
+      </div>
+      <div className="overflow-x-auto"><table className="w-full text-xs">
+        <thead className="bg-gray-50"><tr>${['Tramo / Poste','Long. (m)','W / lum.','Cant.','W tramo','W acum.','I tramo (A)','dV tramo (%)','dV acum. (%)','Estado',''].map(h=>html`<${TH} key=${h}>${h}<//>`)}</tr></thead>
+        <tbody>${R.rows.map(r=>html`<tr key=${r.id} className="border-t border-gray-100">
+          <td className="px-2 py-1"><input className=${cx(inp,'!w-56 text-xs')} value=${r.n} onChange=${e=>upd(r.id,{n:e.target.value})}/></td>
+          <td className="px-2 py-1"><input type="number" min="0" step="0.5" className=${cx(inp,'!w-20 text-xs')} value=${r.L} onChange=${e=>upd(r.id,{L:e.target.value})}/></td>
+          <td className="px-2 py-1"><input type="number" min="0" className=${cx(inp,'!w-20 text-xs')} value=${r.w} onChange=${e=>upd(r.id,{w:e.target.value})}/></td>
+          <td className="px-2 py-1"><input type="number" min="0" className=${cx(inp,'!w-16 text-xs')} value=${r.cant} onChange=${e=>upd(r.id,{cant:e.target.value})}/></td>
+          <td className="px-2 py-1 font-mono">${fmt(r.wT,0)}</td>
+          <td className="px-2 py-1 font-mono">${fmt(r.wA,0)}</td>
+          <td className="px-2 py-1 font-mono">${fmt(r.I,2)}</td>
+          <td className="px-2 py-1 font-mono">${fmt(r.dv,3)} %</td>
+          <td className=${cx('px-2 py-1 font-mono font-semibold',r.ok?'text-green-800':'text-red-700')}>${fmt(r.dvA,2)} %</td>
+          <td className=${cx('px-2 py-1',r.ok?'text-green-800':'text-red-700 font-medium')}>${r.ok?'✓':'⚠'}</td>
+          <td className="px-2 py-1"><button onClick=${()=>del(r.id)} className="text-gray-400 hover:text-red-600" title="Eliminar tramo">🗑</button></td>
+        </tr>`)}</tbody>
+      </table></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600">
+        <${Btn} onClick=${add}>+ Agregar tramo / poste<//>
+        <span>Total: <strong>${fmt(R.lenTot,1)} m</strong> · <strong>${fmt(R.wTot,0)} W</strong> · dV final: <strong className=${R.ok?'text-green-800':'text-red-700'}>${fmt(R.tot,2)} %</strong> (límite ≤ ${R.lim} %)</span>
+      </div>
+    </div>`}
+  </div>`;
 }
 
 function canal(l,c,Aov){
@@ -5734,6 +5802,11 @@ function memoriaPdf(s,RS,TR,ex,ov,trial){
     P('VII.3 Puesta a tierra (PEC 7.2-VII.3 / Art. 250): Proyecto con potencia instalada de '+f(ES.inst,1)+' kW (<= 100 kW). Se aplican conductores de puesta a tierra de equipos conforme a la Tabla 250-122 indicados en las tablas VI.2 y VI.5, y electrodo de puesta a tierra conforme al Art. 250-50 y Tabla 250-66. Para incluir estudio de malla IEEE 80, active estudios avanzados en la pestana Datos.');
   }
   T('VII.4 Verificacion de caida de tension acumulada (PEC 7.2-VII.4 / Art. 210-19 y 215-2)',['Alimentador','Conductor','Caida tramo (<= 2 %)','Acum. alim.','Mayor deriv. (<= 3 %)','Total desde transf. (<= 5 %)','Dictamen'],fdRows.map(r=>{const eT=parseFloat(r[9].replace(',','.')),eA=r[11],eD=Math.max(0,eT-eA);return[r[0],r[4],r[8],f(eA,2)+' %',f(eD,2)+' %',r[9],eA<=2&&eT<=5?'CUMPLE':'REVISAR']}));
+  if(ex.ap&&ex.ap.inc){
+    const AP=apCalc(ex);
+    T('VII.5 Calculo de caida de tension por tramos - Alumbrado Publico (limite <= '+AP.lim+' %)',['Tramo / Poste','Long. (m)','W tramo','W acum.','I tramo (A)','dV tramo (%)','dV acum. (%)','Dictamen'],AP.rows.map(r=>[r.n,f(r.L,1),f(r.wT,0),f(r.wA,0),f(r.I,2),f(r.dv,3)+' %',f(r.dvA,2)+' %',r.ok?'CUMPLE':'EXCEDE']),1);
+    P('Resumen Alumbrado Publico: '+AP.V+' V ('+AP.f+'F), FP '+AP.fp+', conductor #'+AP.cal+' '+AP.mat+'. Longitud total: '+f(AP.lenTot,1)+' m · Carga total: '+f(AP.wTot,0)+' W · Caida final acumulada: '+f(AP.tot,2)+' % ('+(AP.ok?'CUMPLE <= '+AP.lim+' %':'EXCEDE '+AP.lim+' % - calibre sugerido #'+AP.minCal+' '+AP.mat)+').');
+  }
   const dash=x=>x?x:'-',ar=q=>Math.PI/4*q*q;
   T('Anexo A. Tabla 310-15(b)(16) - Ampacidad de conductores (A)',['AWG/kcmil','Cu 60 C','Cu 75 C','Cu 90 C','Al 60 C','Al 75 C','Al 90 C','R Cu (ohm/km)'],CT.map(r=>r.map(dash)),1);
   T('Anexo B. Tabla 310-15(b)(2)(a) - Factores de correccion por temperatura',['Ambiente (C)','60 C','75 C','90 C'],['<=10','11-15','16-20','21-25','26-30','31-35','36-40','41-45','46-50','51-55','56-60','61-70','71-80'].map((b,i)=>[b,dash(FT2[60][i]),dash(FT2[75][i]),dash(FT2[90][i])]),1);
@@ -6242,15 +6315,28 @@ function ImportarUnifilar({s,dp,prof,hasSub,setTab}){
 
 /* ---------- Pantalla de acceso ---------- */
 const pack=s=>({tabs:s.tabs,cargas:s.cargas,datos:s.datos,tr:s.tr,subs:s.subs||[],ex:{...s.ex,f:{...s.ex.f,renderImg:''},g:{...s.ex.g,renderImg:''}},proy:{...s.proy,logo:null}});
-async function saveProject(st,uid,pj,nombre,asNew){
+const saveBak=(st,nombre)=>{try{if(!st||!(st.cargas&&st.cargas.length))return;localStorage.setItem('nomBackup',JSON.stringify({nombre:nombre||(st.proy&&st.proy.proyecto)||'Borrador',ts:new Date().toISOString(),n:st.cargas.length,data:pack(st)}))}catch(e){}};
+const readBak=()=>{try{return JSON.parse(localStorage.getItem('nomBackup'))}catch(e){return null}};
+async function saveProject(st,uid,pj,nombre,asNew,isAuto=false){
   const data=pack(st),name=(nombre||'').trim().slice(0,120)||'Proyecto sin nombre';
-  if(pj.id&&!asNew){const r=await sb.from('projects').update({nombre:name,data,updated_at:new Date().toISOString()}).eq('id',pj.id).select('id,nombre').single();return r.error?{error:r.error.message}:{pj:{id:r.data.id,nombre:r.data.nombre},snap:JSON.stringify(data)}}
+  if(pj.id&&!asNew){
+    const old=await sb.from('projects').select('data').eq('id',pj.id).maybeSingle();
+    const oldN=(old&&old.data&&old.data.data&&Array.isArray(old.data.data.cargas))?old.data.data.cargas.length:0;
+    const newN=Array.isArray(data.cargas)?data.cargas.length:0;
+    if(oldN>=5&&newN<Math.max(2,Math.floor(oldN*0.5))){
+      if(isAuto)return{error:'Autoguardado omitido para evitar sobrescribir '+oldN+' cargas con '+newN+'.'};
+      if(!window.confirm('⚠ ADVERTENCIA DE SEGURIDAD:\n\nEl proyecto guardado «'+name+'» tiene '+oldN+' cargas y vas a sobrescribirlo con solo '+newN+' carga(s).\n\n¿Seguro que deseas reemplazarlo? (Cancelar para proteger tu proyecto)'))return{error:'Guardado cancelado para proteger el proyecto anterior.'};
+      saveBak(old.data.data,name+' (antes de sobrescribir)');
+    }
+    const r=await sb.from('projects').update({nombre:name,data,updated_at:new Date().toISOString()}).eq('id',pj.id).select('id,nombre').single();
+    return r.error?{error:r.error.message}:{pj:{id:r.data.id,nombre:r.data.nombre},snap:JSON.stringify(data)};
+  }
   const r=await sb.from('projects').insert({user_id:uid,nombre:name,data}).select('id,nombre').single();
   return r.error?{error:r.error.message.indexOf('row-level')>=0?'No se pudo guardar: llegaste al máximo de 500 proyectos o tu acceso venció.':r.error.message}:{pj:{id:r.data.id,nombre:r.data.nombre},snap:JSON.stringify(data)};
 }
 const MESES_ES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
-  const [list,setList]=useState(null),[msg,setMsg]=useState(''),[nm,setNm]=useState(pj.nombre||s.proy.proyecto||''),[busy,setBusy]=useState(false);
+  const [list,setList]=useState(null),[msg,setMsg]=useState(''),[nm,setNm]=useState(pj.nombre||s.proy.proyecto||''),[busy,setBusy]=useState(false),[bak,setBak]=useState(()=>readBak());
   const now=new Date(),defMk=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
   const [openM,setOpenM]=useState(defMk);
   const refresh=async()=>{const r=await sb.from('projects').select('id,nombre,updated_at').order('updated_at',{ascending:false});if(r.error)setMsg('No se pudo leer tu lista: '+r.error.message);const rows=r.data||[];setList(rows);if(rows.length&&!rows.some(x=>(x.updated_at||'').slice(0,7)===openM))setOpenM((rows[0].updated_at||'').slice(0,7));};
@@ -6258,6 +6344,7 @@ function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
   const save=async asNew=>{setBusy(true);setMsg('');const r=await saveProject(s,prof.id,pj,nm,asNew);setBusy(false);
     if(r.error){setMsg(r.error);return}setPj(r.pj);setSaved(r.snap);setMsg('Proyecto guardado.');refresh()};
   const open=async id=>{if(dirty&&!window.confirm('Tienes cambios sin guardar en el proyecto actual. ¿Abrir otro de todos modos?'))return;
+    saveBak(s,pj.nombre||s.proy.proyecto||'Borrador');setBak(readBak());
     setBusy(true);const r=await sb.from('projects').select('id,nombre,data').eq('id',id).single();setBusy(false);
     if(r.error){setMsg('No se pudo abrir: '+r.error.message);return}
     dp({t:'load',data:r.data.data});setPj({id:r.data.id,nombre:r.data.nombre});setSaved('__load__');setNm(r.data.nombre);onClose()};
@@ -6271,7 +6358,10 @@ function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
     const r=await sb.from('projects').delete().eq('id',id);if(r.error){setMsg('No se pudo eliminar: '+r.error.message);return}
     if(pj.id===id)setPj({id:null,nombre:''});setMsg('Proyecto eliminado.');refresh()};
   const nuevo=()=>{if(dirty&&!window.confirm('Tienes cambios sin guardar. ¿Empezar un proyecto nuevo de todos modos?'))return;
+    saveBak(s,pj.nombre||s.proy.proyecto||'Borrador');setBak(readBak());
     dp({t:'reset'});setPj({id:null,nombre:''});setSaved('__load__');setNm('');onClose()};
+  const restoreBak=()=>{if(!bak||!bak.data)return;if(dirty&&!window.confirm('Esto reemplazará lo que tienes en pantalla con el respaldo local. ¿Continuar?'))return;
+    dp({t:'load',data:bak.data});setPj({id:null,nombre:''});setSaved('__load__');setNm(bak.nombre||'');setMsg('✓ Respaldo local restaurado. Guárdalo con «Guardar proyecto».');onClose()};
   const folders=(list||[]).reduce((acc,r)=>{const dt=r.updated_at?new Date(r.updated_at):new Date(),mk=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0'),lbl=MESES_ES[dt.getMonth()]+' '+dt.getFullYear();let f=acc.find(x=>x.k===mk);if(!f){f={k:mk,lbl,items:[]};acc.push(f)}f.items.push(r);return acc},[]);
   return html`<div className="fixed inset-0 z-50 grid place-items-center p-4" style=${{background:'rgba(8,12,30,.6)'}} onClick=${e=>{if(e.target===e.currentTarget)onClose()}}>
     <div className=${cx(card,'w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 space-y-4')} role="dialog" aria-label="Mis proyectos">
@@ -6279,6 +6369,7 @@ function ProjPanel({s,dp,prof,pj,setPj,setSaved,dirty,auto,setAuto,onClose}){
       <${Fld} l=${pj.id?'Nombre del proyecto abierto':'Nombre para guardar este proyecto'}><input className=${inp} value=${nm} onChange=${e=>setNm(e.target.value)} placeholder="Ej. Nave industrial Los Mochis"/><//>
       <div className="flex flex-wrap gap-2"><${Btn} c=${1} onClick=${()=>save(false)} disabled=${busy}>${pj.id?'Guardar cambios':'Guardar proyecto'}<//>${pj.id?html`<${Btn} onClick=${()=>save(true)} disabled=${busy}>Guardar como copia<//>`:''}<${Btn} onClick=${nuevo}>Proyecto nuevo<//></div>
       <label className="flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked=${auto} onChange=${e=>setAuto(e.target.checked)} disabled=${!pj.id}/> Autoguardar cada 15 s de inactividad (solo en proyectos ya guardados)</label>
+      ${bak&&bak.data&&html`<div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950"><div><strong>Respaldo local automático:</strong> ${bak.nombre} (${bak.n} cargas · ${fdt(bak.ts)})</div><${Btn} onClick=${restoreBak}>Restaurar<//></div>`}
       ${msg&&html`<div className="text-xs text-gray-600">${msg}</div>`}
       <div className="border-t border-gray-100 pt-3"><div className="text-xs text-gray-500 mb-2">Proyectos guardados (${list?list.length:0} / máx. 500) · Carpetas por mes.</div>
         ${list===null?html`<div className="text-sm text-gray-500">Cargando…</div>`:list.length===0?html`<div className="text-sm text-gray-500">Aún no tienes proyectos guardados.</div>`:
@@ -6347,7 +6438,8 @@ function App({prof,onOut}){
   useEffect(()=>{if(saved==='__load__')setSaved(cur)},[cur,saved]);
   const dirty=saved!=='__load__'&&cur!==saved;
   useEffect(()=>{const h=e=>{if(dirty){e.preventDefault();e.returnValue=''}};window.addEventListener('beforeunload',h);return()=>window.removeEventListener('beforeunload',h)},[dirty]);
-  useEffect(()=>{if(!auto||!pj.id||!dirty)return;const t=setTimeout(async()=>{const r=await saveProject(s,prof.id,pj,pj.nombre,false);if(!r.error)setSaved(r.snap)},15000);return()=>clearTimeout(t)},[cur,auto,pj.id,dirty]);
+  useEffect(()=>{if(!auto||!pj.id||!dirty)return;const t=setTimeout(async()=>{const r=await saveProject(s,prof.id,pj,pj.nombre,false,true);if(!r.error)setSaved(r.snap)},15000);return()=>clearTimeout(t)},[cur,auto,pj.id,dirty]);
+  useEffect(()=>{if(s.cargas&&s.cargas.length>=3)saveBak(s,pj.nombre||s.proy.proyecto||'Borrador')},[cur]);
   useEffect(()=>{trackOpen();if(isTrial)sb.from('usage_events').select('id',{count:'exact',head:true}).eq('user_id',prof.id).neq('action','open').then(r=>setExpUsed(r.count||0))},[]);
   useEffect(()=>{if(own)Promise.all([sb.from('profiles').select('id',{count:'exact',head:true}).eq('status','pendiente'),sb.from('transferencias').select('id',{count:'exact',head:true}).eq('estado','pendiente')]).then(([a,b])=>setPend((a.count||0)+(b.count||0)))},[tab,own]);
   const RS=useMemo(()=>RSall(s.cargas,s.circ,s.datos,s.tabs,bsys(s.tabs,s.cargas,s.datos,s.subs)),[s.cargas,s.circ,s.datos,s.tabs,s.subs]);
