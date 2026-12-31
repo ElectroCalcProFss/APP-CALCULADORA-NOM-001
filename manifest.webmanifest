@@ -1,0 +1,20 @@
+{
+  "name": "RECS ELECTRIC PRO — Calculadora NOM-001",
+  "short_name": "RECS PRO",
+  "description": "Calculadora eléctrica NOM-001-SEDE-2012, diagramas unifilares, cortes de subestación y memoria de cálculo.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0D1530",
+  "theme_color": "#192853",
+  "lang": "es-MX",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
